@@ -31,6 +31,23 @@ The four actions are identical on every surface: `check_mandate_freshness`,
 `explain_mandate_hold`, `get_mandate_lineage` (includes receipt-chain
 verification), `request_reapproval`.
 
+## Enforcement hardening (18 Dec 2026)
+
+- **Fail-closed UNVERIFIED:** an unreadable required live source (Jira
+  blocker/decision, Confluence SOP) can never produce ALLOW from
+  snapshot data.
+- **Execution gate:** the consequential action runs only on ALLOW;
+  HOLD/REAPPROVE/UNVERIFIED block before anything executes.
+- **Reapproval guard:** refused on ALLOW and UNVERIFIED.
+- **Serialized receipts:** concurrent checks cannot fork the hash chain.
+- **Agent binding + cryptographic proof + decision replay:** rule 12
+  binds one agent/action/target; receipts bind agent, policy version,
+  context hash, verdict, and timestamp; stored input bundles replay.
+- **Continuous monitoring + Change Impact Graph:** live-context
+  fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
+  each dependency puts at risk.
+- 61/61 tests passing; development v2.9.0, production v2.6.0.
+
 ## Architecture
 
 ```
