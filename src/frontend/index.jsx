@@ -183,6 +183,18 @@ const App = () => {
     } finally { setBusy(false); }
   };
 
+  const attemptExternalPayment = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await invoke('attemptExternalPayment', { scenario: demo?.scenario });
+      setGateResult(r);
+      if (r.demo) setDemoResult(r.demo);
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally { setBusy(false); }
+  };
+
   const attemptExecution = async () => {
     setBusy(true);
     setError(null);
@@ -290,7 +302,7 @@ const App = () => {
               sets a labelled demo-scenario state on demo mandate {demo.mandateId}
               and runs the same deterministic engine; the receipt is issued,
               hash-chained, and marked demo-scenario inside its payload. Start
-              with “Blocker open” — the first check is HOLD 11/12 — then close
+              with “Blocker open” — the first check is HOLD 13/14 — then close
               the blocker, drift the SOP, and supersede the decision.
             </Text>
           </SectionMessage>
@@ -309,6 +321,9 @@ const App = () => {
           <Inline space="space.100" shouldWrap>
             <Button appearance="warning" onClick={attemptDemoExecution} isDisabled={busy}>
               Attempt demo payment execution
+            </Button>
+            <Button appearance="warning" onClick={attemptExternalPayment} isDisabled={busy}>
+              Attempt external payment API call (gated)
             </Button>
             <Text>
               Enforcement boundary: the payment runs only on ALLOW; HOLD,

@@ -15,8 +15,45 @@ export function withMandateLock(mandateId, fn) {
 
 // kv: { get(key), set(key, value) } — injected for tests.
 // build(previousReceipt) must return the evaluation result with .receipt.
+// Cross-instance lock: Forge runs many function instances and KVS plain
+// keys offer no atomic compare-and-set, so we take a KVS lock record
+// {owner, expiresAt}, then re-read to confirm we still own it before
+// entering, and release only our own record. This is best-effort
+// mutual exclusion with expiry (a crashed holder cannot deadlock the
+// chain); the head-verify/rebuild loop below remains the last line of
+// defence against a fork. Honest limit: without CAS this narrows the
+// race window to the lock-write/read gap, it does not erase it.
+async function acquireKvLock(kv, mandateId) {
+  const key = `receipt-lock:${mandateId}`;
+  const owner = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  for (let i = 0; i < 20; i += 1) {
+    const current = await kv.get(key);
+    if (!current || current.expiresAt < Date.now() || current.owner === owner) {
+      await kv.set(key, { owner, expiresAt: Date.now() + 10_000 });
+      const confirm = await kv.get(key);
+      if (confirm?.owner === owner) return { key, owner };
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return null; // proceed under head-verify/rebuild rather than deadlock
+}
+
 export async function appendReceiptSerialized(kv, mandateId, build) {
   return withMandateLock(mandateId, async () => {
+    const lock = await acquireKvLock(kv, mandateId);
+    try {
+      return await appendUnderLock(kv, mandateId, build);
+    } finally {
+      if (lock) {
+        const current = await kv.get(lock.key);
+        if (current?.owner === lock.owner) await kv.set(lock.key, null);
+      }
+    }
+  });
+}
+
+async function appendUnderLock(kv, mandateId, build) {
+  {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const previousReceipt = await kv.get(`receipt-head:${mandateId}`);
       const result = await build(previousReceipt ?? null);
@@ -28,5 +65,5 @@ export async function appendReceiptSerialized(kv, mandateId, build) {
       // rebuild on the new head instead of leaving a fork.
     }
     throw new Error(`Receipt append for ${mandateId} could not serialize after 5 attempts.`);
-  });
+  }
 }

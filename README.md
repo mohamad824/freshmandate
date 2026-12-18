@@ -24,7 +24,7 @@ explained, and evidence that can be verified independently.
 | Pillar | What it is | Where it lives |
 |---|---|---|
 | **Intelligence** | Rovo, MCP, Teamwork Graph surface the mandate, lineage, and approver team/goal context to humans and agents | `rovo:agent`, `rovo:skill`, `rovo:mcp`, `src/teamwork-graph.js` |
-| **Control** | Deterministic authorization engine: 12 rules, ALLOW/HOLD/REAPPROVE/UNVERIFIED, exact reasons | `src/core/engine.js` |
+| **Control** | Deterministic authorization engine: 14 rules, ALLOW/HOLD/REAPPROVE/UNVERIFIED, exact reasons | `src/core/engine.js` |
 | **Trust** | Cryptographic receipt per check, hash-chained, verifiable audit anyone can recompute | `src/core/trust.js`, UI "Verify receipt chain", `get_mandate_lineage` |
 
 The four actions are identical on every surface: `check_mandate_freshness`,
@@ -46,7 +46,20 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 61/61 tests passing; development v2.9.0, production v2.6.0.
+- 69/69 tests passing; development v2.9.0, production v2.6.0.
+
+- **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
+  60-second single-use permit bound to agent/action/target/amount/
+  receipt; execution re-checks live context immediately before the
+  outbound call; revoking a mandate kills outstanding permits.
+- **Trusted identity + deterministic time + revocation rule:** agent
+  identity derives from the authenticated Forge principal, never caller
+  payload; missing check time is UNVERIFIED, never local clock;
+  `mandate_not_revoked` always refuses a revoked mandate.
+- **Cross-instance receipt lock:** KVS lock record with owner/expiry
+  plus head-verify/rebuild (KVS has no CAS; honest limit documented).
+- **External action flow:** gated outbound payment API call
+  (httpbin.org/post echo) — no permit, no HTTP request leaves the app.
 
 ## Architecture
 

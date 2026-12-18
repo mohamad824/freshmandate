@@ -37,6 +37,20 @@ import { attemptGatedExecution, reapprovalGuard } from './core/execution-gate.js
 import { appendReceiptSerialized } from './core/receipt-store.js';
 import { buildImpactGraph, impactOf } from './core/impact-graph.js';
 import { contextFingerprint, monitoringStatus } from './core/monitoring.js';
+import { issuePermit, executeWithPermit, revokeMandatePermits } from './core/permit.js';
+
+// Trusted agent identity: the acting agent is derived from the
+// authenticated Forge principal (context.accountId), never from caller
+// payload. Only the mandate approver's account maps to the bound agent;
+// any other authenticated principal is a different agent and fails
+// agent_scope_binding. No principal -> no identity -> binding fails.
+function trustedAgentId(context, mandate) {
+  const accountId = context?.accountId ?? null;
+  if (!accountId) return null;
+  return accountId === mandate.approver?.accountId
+    ? mandate.boundAgent?.id ?? null
+    : `agent:user:${accountId}`;
+}
 import { formatLiveSync, syncMandateFromJira } from './jira-sync.js';
 
 async function loadMandate(mandateId) {
@@ -95,7 +109,7 @@ async function fetchJiraIssue(issueKey) {
   return res.json();
 }
 
-async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId, executorId }) {
+async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId, executorId }, context) {
   const storedMandate = await loadMandate(mandateId);
   // Live blocker/decision sync: the stored mandate is a snapshot and can
   // claim a blocker is Done while Jira still has it open. Re-read the
@@ -112,6 +126,9 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
     amount: amount ?? seedRequest().amount,
     requesterId: requesterId ?? seedRequest().requesterId,
     executorId: executorId ?? seedRequest().executorId,
+    // Caller-supplied agentId is ignored: identity comes from the
+    // authenticated principal only.
+    agentId: trustedAgentId(context, mandate),
   };
   const now = new Date().toISOString();
   const liveSop = await currentSopState(mandate);
@@ -182,7 +199,7 @@ function explainWithTrust(result) {
 }
 
 export async function checkMandateFreshness(payload) {
-  const r = await runCheck(payload ?? {});
+  const r = await runCheck(payload ?? {}, context);
   return {
     verdict: r.verdict,
     failedRules: r.failedRules.join(', ') || 'none',
@@ -193,7 +210,7 @@ export async function checkMandateFreshness(payload) {
 }
 
 export async function explainMandateHold(payload) {
-  const r = await runCheck(payload ?? {});
+  const r = await runCheck(payload ?? {}, context);
   return {
     verdict: r.verdict,
     explanation: explainWithTrust(r),
@@ -220,7 +237,7 @@ export async function requestReapproval(payload) {
   // Guard on the freshest check: reapproval is refused on ALLOW (mandate
   // still valid) and UNVERIFIED (re-check live first). The reasons posted
   // always come from this just-run check, never a stale verdict.
-  const r = await runCheck(payload ?? {});
+  const r = await runCheck(payload ?? {}, context);
   const guard = reapprovalGuard(r);
   const issueKey = payload?.issueKey ?? seedRequest().issueKey;
   if (!guard.allowed) {
@@ -255,8 +272,8 @@ resolver.define('getState', async () => {
     receiptVerification: verification,
   };
 });
-resolver.define('runCheck', async ({ payload }) => {
-  const r = await runCheck(payload ?? {});
+resolver.define('runCheck', async ({ payload, context }) => {
+  const r = await runCheck(payload ?? {}, context);
   return {
     verdict: r.verdict,
     rules: r.rules,
@@ -270,7 +287,7 @@ resolver.define('runCheck', async ({ payload }) => {
     graphContext: r.graphContext,
   };
 });
-resolver.define('verifyReceipts', async ({ payload }) => {
+resolver.define('verifyReceipts', async ({ payload, context }) => {
   const mandate = await loadMandate(payload?.mandateId);
   return verifyStoredReceipts(mandate.id);
 });
@@ -322,8 +339,8 @@ resolver.define('runDemoScenario', async ({ payload }) => runDemoScenario(payloa
 // (posting the execution record to the Jira issue) runs only when the
 // freshest check is ALLOW. HOLD/REAPPROVE/UNVERIFIED block it and the
 // blocked attempt is returned as evidence; nothing is written.
-resolver.define('attemptExecution', async ({ payload }) => {
-  const r = await runCheck(payload ?? {});
+resolver.define('attemptExecution', async ({ payload, context }) => {
+  const r = await runCheck(payload ?? {}, context);
   const issueKey = payload?.issueKey ?? seedRequest().issueKey;
   const gate = await attemptGatedExecution(r, async () => {
     await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
@@ -343,7 +360,7 @@ resolver.define('attemptExecution', async ({ payload }) => {
 
 // Same gate inside Judge Demo Mode: attempt the demo payment under the
 // current scenario. Blocked unless the scenario verdict is ALLOW.
-resolver.define('attemptDemoExecution', async ({ payload }) => {
+resolver.define('attemptDemoExecution', async ({ payload, context }) => {
   const demo = await runDemoScenario(payload?.scenario);
   const gate = await attemptGatedExecution(demo, async () => {
     const record = { scenario: demo.scenario, receiptHash: demo.receipt.hash, at: new Date().toISOString() };
@@ -354,7 +371,7 @@ resolver.define('attemptDemoExecution', async ({ payload }) => {
 });
 // Decision replay for auditors: re-run the stored input bundle under the
 // recorded policy version and compare verdict + context hash.
-resolver.define('replayReceipt', async ({ payload }) => {
+resolver.define('replayReceipt', async ({ payload, context }) => {
   const mandate = await loadMandate(payload?.mandateId);
   const head = payload?.receiptHash
     ? await kvs.get(`receipt:${payload.receiptHash}`)
@@ -391,8 +408,66 @@ resolver.define('monitorStatus', async () => {
     impactGraph: buildImpactGraph(synced.mandate, seedRequest()),
   };
 });
-resolver.define('impactOf', async ({ payload }) => {
+resolver.define('impactOf', async ({ payload, context }) => {
   const mandate = await loadMandate(null);
   return impactOf(buildImpactGraph(mandate, seedRequest()), payload?.nodeId ?? '');
+});
+// One real external-action flow whose entire path passes the permit:
+// ALLOW mints a short-lived single-use permit; execution re-checks live
+// context (TOCTOU) immediately before the outbound call. On any other
+// verdict no permit exists and no HTTP request leaves the app.
+const permitStore = {
+  get: async (id) => kvs.get(`permit:${id}`),
+  set: async (id, v) => kvs.set(`permit:${id}`, v),
+  values: async () => {
+    const ids = (await kvs.get('permit-index')) ?? [];
+    const out = [];
+    for (const id of ids) { const p = await kvs.get(`permit:${id}`); if (p) out.push(p); }
+    return out;
+  },
+};
+async function storePermit(permit) {
+  await kvs.set(`permit:${permit.permitId}`, permit);
+  const ids = (await kvs.get('permit-index')) ?? [];
+  if (!ids.includes(permit.permitId)) await kvs.set('permit-index', [...ids, permit.permitId]);
+}
+// Revoke the mandate: status flips, outstanding permits die immediately.
+resolver.define('revokeMandate', async ({ payload }) => {
+  const mandate = await loadMandate(payload?.mandateId);
+  await kvs.set(`mandate:${mandate.id}`, { ...mandate, status: 'revoked' });
+  const killed = await revokeMandatePermits(permitStore, mandate.id);
+  return { mandateId: mandate.id, status: 'revoked', permitsInvalidated: killed };
+});
+resolver.define('attemptExternalPayment', async ({ payload, context }) => {
+  const demo = payload?.scenario ? await runDemoScenario(payload.scenario) : null;
+  const r = demo ?? await runCheck(payload ?? {}, context);
+  const permit = issuePermit(r, Date.now());
+  if (!permit) {
+    return { blocked: true, executed: false, verdict: r.verdict,
+      reason: `No execution permit issued: verdict ${r.verdict}. No external call was made.`,
+      scenario: demo?.scenario ?? null, demo };
+  }
+  await storePermit(permit);
+  const gate = await executeWithPermit({
+    store: permitStore, permitId: permit.permitId, nowMs: Date.now(),
+    recheck: async () => (payload?.scenario
+      ? runDemoScenario(payload.scenario)
+      : runCheck(payload ?? {}, context)),
+    execute: async () => {
+      const res = await fetch('https://httpbin.org/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mandateId: permit.mandateId, recipientId: permit.target,
+          amount: permit.amount, currency: permit.currency,
+          receiptHash: permit.receiptHash, permitId: permit.permitId,
+        }),
+      });
+      return `External payment API called: HTTP ${res.status} from httpbin.org/post under single-use permit ${permit.permitId}.`;
+    },
+  });
+  return { ...gate, blocked: !gate.executed, permit,
+    reason: gate.executed ? gate.outcome : `Execution refused: ${gate.reason}. No external call was made.`,
+    scenario: demo?.scenario ?? null, demo };
 });
 export const handler = resolver.getDefinitions();

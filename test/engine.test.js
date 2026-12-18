@@ -15,7 +15,7 @@ test('seed mandate passes every rule -> ALLOW', () => {
   const r = run();
   assert.equal(r.verdict, 'ALLOW');
   assert.deepEqual(r.failedRules, []);
-  assert.equal(r.rules.length, 12);
+  assert.equal(r.rules.length, 14);
 });
 
 test('recipient not on allowlist -> HOLD', () => {
@@ -178,4 +178,19 @@ test('decision replay reconstructs the verdict from the stored bundle', () => {
   const tampered = replayDecision(
     { ...r.replay, mandate: { ...r.replay.mandate, blockers: [] } }, r.receipt);
   assert.equal(tampered.ok, false);
+});
+
+test('revoked mandate is always refused, even when every other rule passes', () => {
+  const r = run((m) => { m.status = 'revoked'; });
+  assert.equal(r.verdict, 'REAPPROVE');
+  assert.deepEqual(r.failedRules, ['mandate_not_revoked']);
+});
+
+test('revoked mandate outranks an otherwise-ALLOW check and blocks the gate', async () => {
+  const { attemptGatedExecution } = await import('../src/core/execution-gate.js');
+  const r = run((m) => { m.status = 'revoked'; });
+  let called = false;
+  const gate = await attemptGatedExecution(r, async () => { called = true; });
+  assert.equal(called, false);
+  assert.equal(gate.blocked, true);
 });

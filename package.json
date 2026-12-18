@@ -15,7 +15,7 @@
   "private": true,
   "scripts": {
     "demo": "node src/demo.js",
-    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js"
+    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js"
   },
   "type": "module",
   "version": "0.1.0",

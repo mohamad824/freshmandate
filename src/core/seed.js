@@ -70,6 +70,7 @@ export function seedMandate() {
     budgetTotal: 40000,
     budgetSpent: 12750,
     expiresAt: '2027-03-31T23:59:59.000Z',
+    status: 'active', // 'revoked' mandates are always refused (rule mandate_not_revoked)
     decision: {
       id: 'DEC-118',
       issueKey: DEMO_SITE.issues.decision.key,

@@ -265,6 +265,10 @@ resources:
   - key: main
     path: src/frontend/index.jsx
 permissions:
+  external:
+    fetch:
+      backend:
+        - https://httpbin.org
   scopes:
     - read:chat:rovo
     - read:jira-work

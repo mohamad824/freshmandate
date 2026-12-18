@@ -1,6 +1,6 @@
 // Regression tests for live Jira blocker/decision synchronisation.
 // The bug: seed modelled blocker KAN-6 as Done while Jira had it open,
-// so the live panel returned ALLOW 12/12 against an open blocker.
+// so the live panel returned ALLOW 13/13 against an open blocker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateMandate } from '../src/core/engine.js';
@@ -55,7 +55,7 @@ test('done-category live blocker clears the rule back to ALLOW', () => {
     mandate: synced, request: seedRequest(), context: seedContext(),
   });
   assert.equal(result.verdict, 'ALLOW');
-  assert.equal(result.rules.length, 12);
+  assert.equal(result.rules.length, 14);
 });
 
 test('in-progress category blocker stays open', () => {

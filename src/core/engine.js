@@ -46,7 +46,11 @@ const time = (iso) => {
  * previousReceipt: receipt object or null (hash chain anchor)
  */
 export function evaluateMandate({ mandate, request, context, previousReceipt = null }) {
-  const now = time(context?.now) || Date.now();
+  // Deterministic time: the caller must supply a valid check time.
+  // Missing/invalid time is never silently replaced with local clock;
+  // it makes the verdict UNVERIFIED (fail-closed).
+  const suppliedNow = time(context?.now);
+  const now = suppliedNow || 0;
   const rules = [];
   const rule = (key, pass, severity, reason, evidence = {}) =>
     rules.push({ key, pass: Boolean(pass), severity, reason, evidence });
@@ -147,6 +151,20 @@ export function evaluateMandate({ mandate, request, context, previousReceipt = n
             : `Mandate is bound to agent ${boundAgent.id ?? '(none)'} for actions [${(boundAgent.actions ?? []).join(', ')}] against targets [${(boundAgent.targets ?? []).join(', ')}]; request is agent ${actingAgent}, action ${request.action}, target ${request.recipientId}.`,
     { boundAgentId: boundAgent.id ?? null, actingAgent, action: request.action, target: request.recipientId });
 
+  // 12. Mandate revocation: a revoked (or otherwise non-active) mandate
+  // is always refused, whatever the other rules say. Revocation is a
+  // first-class rule, not a side effect of expiry or decision status.
+  const mandateActive = (mandate.status ?? 'active') === 'active';
+  rule('mandate_not_revoked', mandateActive, 'REAPPROVE',
+    mandateActive ? `Mandate ${mandate.id} is active and not revoked.`
+                  : `Mandate ${mandate.id} has been revoked (status "${mandate.status}"); it can never authorize an action again. A new mandate is required.`,
+    { mandateId: mandate.id, status: mandate.status ?? 'active' });
+
+  rule('check_time_supplied', suppliedNow > 0, 'HOLD',
+    suppliedNow > 0 ? `Check time supplied deterministically: ${new Date(now).toISOString()}.`
+                    : 'No valid check time was supplied; deterministic evaluation is impossible.',
+    { now: context?.now ?? null });
+
   const failed = rules.filter((r) => !r.pass);
   // Fail closed: when a required live source (Jira blocker/decision,
   // Confluence SOP) could not be read, snapshot values may still explain
@@ -154,7 +172,8 @@ export function evaluateMandate({ mandate, request, context, previousReceipt = n
   // freshness cannot be confirmed is UNVERIFIED, not approved.
   const unavailableSources = Array.isArray(context?.unavailableSources)
     ? context.unavailableSources.filter(Boolean) : [];
-  const verdict = failed.some((r) => r.severity === 'REAPPROVE') ? VERDICTS.REAPPROVE
+  const verdict = !suppliedNow ? VERDICTS.UNVERIFIED
+    : failed.some((r) => r.severity === 'REAPPROVE') ? VERDICTS.REAPPROVE
     : failed.length > 0 ? VERDICTS.HOLD
     : unavailableSources.length > 0 ? VERDICTS.UNVERIFIED
     : VERDICTS.ALLOW;
