@@ -17,7 +17,7 @@ import apiModule, { route } from '@forge/api';
 const Resolver = ResolverModule?.default ?? ResolverModule;
 const api = apiModule?.default ?? apiModule;
 import { kvs } from '@forge/kvs';
-import { evaluateMandate, explainHold, sha256, verifyReceipt } from './core/engine.js';
+import { evaluateMandate, explainHold, replayDecision, sha256, verifyReceipt } from './core/engine.js';
 import {
   PILLARS,
   POSITIONING,
@@ -35,6 +35,8 @@ import {
 import { fetchApproverContext, formatGraphContext } from './teamwork-graph.js';
 import { attemptGatedExecution, reapprovalGuard } from './core/execution-gate.js';
 import { appendReceiptSerialized } from './core/receipt-store.js';
+import { buildImpactGraph, impactOf } from './core/impact-graph.js';
+import { contextFingerprint, monitoringStatus } from './core/monitoring.js';
 import { formatLiveSync, syncMandateFromJira } from './jira-sync.js';
 
 async function loadMandate(mandateId) {
@@ -145,6 +147,13 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
       context: { now, currentSop: liveSop, unavailableSources },
       previousReceipt,
     }));
+  await kvs.set(`replay:${result.receipt.hash}`, result.replay);
+  result.monitoring = {
+    fingerprint: contextFingerprint({ mandate, currentSop: liveSop, unavailableSources }),
+    status: 'BASELINE_RECORDED',
+  };
+  await kvs.set(`monitor:${mandate.id}`, result.monitoring);
+  result.impactGraph = buildImpactGraph(mandate, request);
   result.liveSync = synced.sources;
   result.sopBaseline = { captured: baseline.captured, reason: baseline.reason, sopSource: liveSop.source };
   result.receiptSelfCheck = verifyReceipt(result.receipt);
@@ -255,6 +264,8 @@ resolver.define('runCheck', async ({ payload }) => {
     receiptSelfCheck: r.receiptSelfCheck,
     liveSync: r.liveSync,
     unavailableSources: r.unavailableSources,
+    monitoring: r.monitoring,
+    impactGraph: r.impactGraph,
     sopBaseline: r.sopBaseline,
     graphContext: r.graphContext,
   };
@@ -281,6 +292,7 @@ async function runDemoScenario(scenarioKey) {
       context: { now, currentSop: s.currentSop, source: s.source, scenario: s.scenario },
       previousReceipt,
     }));
+  await kvs.set(`replay:${result.receipt.hash}`, result.replay);
   await kvs.set(`demo-scenario:${DEMO_MANDATE_ID}`, s.scenario);
   return {
     source: s.source,
@@ -339,5 +351,48 @@ resolver.define('attemptDemoExecution', async ({ payload }) => {
     return 'Demo payment executed and recorded under the ALLOW receipt.';
   });
   return { ...gate, scenario: demo.scenario, demo };
+});
+// Decision replay for auditors: re-run the stored input bundle under the
+// recorded policy version and compare verdict + context hash.
+resolver.define('replayReceipt', async ({ payload }) => {
+  const mandate = await loadMandate(payload?.mandateId);
+  const head = payload?.receiptHash
+    ? await kvs.get(`receipt:${payload.receiptHash}`)
+    : await kvs.get(`receipt-head:${mandate.id}`);
+  if (!head) return { ok: false, reason: 'no receipt to replay yet' };
+  const bundle = await kvs.get(`replay:${head.hash}`);
+  if (!bundle) return { ok: false, reason: 'replay bundle not stored for this receipt (issued before replay support)' };
+  return { ...replayDecision(bundle, head), receiptHash: head.hash };
+});
+// Continuous Mandate Monitoring probe: re-read live context, fingerprint
+// it, and flag NEEDS_RECHECK when anything the last verdict depended on
+// has changed. No verdict is issued here; the flag forces a fresh check.
+resolver.define('monitorStatus', async () => {
+  const storedMandate = await loadMandate(null);
+  const synced = await syncMandateFromJira(fetchJiraIssue, storedMandate);
+  const liveSop = await currentSopState(synced.mandate);
+  const unavailableSources = [];
+  for (const b of synced.sources?.blockers ?? []) {
+    if (b.source === 'snapshot-fallback') unavailableSources.push(`jira-blocker:${b.id}`);
+  }
+  if (synced.sources?.decision?.source === 'snapshot-fallback') {
+    unavailableSources.push(`jira-decision:${synced.sources.decision.id}`);
+  }
+  if (liveSop.source === 'approved-snapshot-fallback') unavailableSources.push('confluence-sop');
+  const fingerprint = contextFingerprint({
+    mandate: synced.mandate, currentSop: liveSop, unavailableSources,
+  });
+  const previous = await kvs.get(`monitor:${synced.mandate.id}`);
+  return {
+    ...monitoringStatus(previous?.fingerprint ?? null, fingerprint),
+    fingerprint,
+    previousFingerprint: previous?.fingerprint ?? null,
+    unavailableSources,
+    impactGraph: buildImpactGraph(synced.mandate, seedRequest()),
+  };
+});
+resolver.define('impactOf', async ({ payload }) => {
+  const mandate = await loadMandate(null);
+  return impactOf(buildImpactGraph(mandate, seedRequest()), payload?.nodeId ?? '');
 });
 export const handler = resolver.getDefinitions();

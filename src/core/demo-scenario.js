@@ -11,10 +11,10 @@
 //
 // Each scenario is absolute (not cumulative), so the verdict is the same
 // whatever order the buttons are pressed in:
-//   blocker-open        -> HOLD      10/11 (no_open_blockers)
-//   close-blocker       -> ALLOW     11/11
-//   sop-drift           -> HOLD      10/11 (sop_unchanged_since_approval)
-//   decision-superseded -> REAPPROVE 10/11 (decision_accepted)
+//   blocker-open        -> HOLD      11/12 (no_open_blockers)
+//   close-blocker       -> ALLOW     12/12
+//   sop-drift           -> HOLD      11/12 (sop_unchanged_since_approval)
+//   decision-superseded -> REAPPROVE 11/12 (decision_accepted)
 //   reset               -> back to blocker-open (the initial state)
 import { sha256 } from './engine.js';
 import { SOP_V1_TEXT, SOP_V2_TEXT, seedMandate, seedRequest } from './seed.js';

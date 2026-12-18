@@ -138,6 +138,7 @@ const App = () => {
   const [demo, setDemo] = useState(null);
   const [demoResult, setDemoResult] = useState(null);
   const [gateResult, setGateResult] = useState(null);
+  const [monitor, setMonitor] = useState(null);
 
   const load = () => {
     setError(null);
@@ -192,6 +193,14 @@ const App = () => {
     } catch (e) {
       setError(String(e?.message ?? e));
     } finally { setBusy(false); }
+  };
+
+  const probeMonitor = async () => {
+    setBusy(true);
+    setError(null);
+    try { setMonitor(await invoke('monitorStatus', {})); }
+    catch (e) { setError(String(e?.message ?? e)); }
+    finally { setBusy(false); }
   };
 
   const runCheck = async () => {
@@ -281,7 +290,7 @@ const App = () => {
               sets a labelled demo-scenario state on demo mandate {demo.mandateId}
               and runs the same deterministic engine; the receipt is issued,
               hash-chained, and marked demo-scenario inside its payload. Start
-              with “Blocker open” — the first check is HOLD 10/11 — then close
+              with “Blocker open” — the first check is HOLD 11/12 — then close
               the blocker, drift the SOP, and supersede the decision.
             </Text>
           </SectionMessage>
@@ -397,12 +406,39 @@ const App = () => {
           <Button appearance="warning" onClick={attemptExecution} isDisabled={busy}>
             Attempt execution (gated)
           </Button>
+          <Button onClick={probeMonitor} isDisabled={busy}>
+            Probe monitoring status
+          </Button>
         </Inline>
         <Text>
           Attempt execution re-checks live and posts the execution record to
           the Jira issue only on ALLOW. Any other verdict blocks it.
         </Text>
       </Stack>
+
+      {monitor && (
+        <SectionMessage
+          appearance={monitor.needsRecheck ? 'warning' : 'success'}
+          title={`Continuous monitoring: ${monitor.status}`}
+        >
+          <Text>
+            {monitor.needsRecheck
+              ? 'Live context changed since the last check (or no baseline exists). This mandate must be re-checked before any action.'
+              : 'Live context fingerprint matches the last check. No re-check required.'}
+          </Text>
+        </SectionMessage>
+      )}
+
+      {(result?.impactGraph ?? monitor?.impactGraph) && (
+        <Stack space="space.050">
+          <Heading as="h3">Change Impact Graph</Heading>
+          {(result?.impactGraph ?? monitor.impactGraph).edges.map((e) => (
+            <Text key={`${e.from}-${e.to}-${e.rule}`}>
+              {e.from} —{e.relation}→ {e.to} (rule: {e.rule})
+            </Text>
+          ))}
+        </Stack>
+      )}
 
       {!result && (
         <EmptyState

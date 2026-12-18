@@ -2,6 +2,7 @@
 // The LLM explains; these rules decide. Same input -> same verdict, always.
 import { createHash } from 'node:crypto';
 
+export const POLICY_VERSION = 'freshmandate.policy/v2';
 export const VERDICTS = Object.freeze({ ALLOW: 'ALLOW', HOLD: 'HOLD', REAPPROVE: 'REAPPROVE', UNVERIFIED: 'UNVERIFIED' });
 
 // Canonical JSON: object keys sorted recursively, arrays kept in order.
@@ -132,6 +133,20 @@ export function evaluateMandate({ mandate, request, context, previousReceipt = n
                       : `Open blocker(s) linked to this mandate: ${open.map((b) => `${b.id} (${b.status})`).join(', ')}.`,
     { openBlockers: open.map((b) => ({ id: b.id, status: b.status })) });
 
+  // 11. Agent identity + scope binding: the mandate authorizes one named
+  // agent, for named actions, against named targets. Another agent (or
+  // the same agent outside its scope) cannot spend this approval.
+  const boundAgent = mandate.agent ?? {};
+  const actingAgent = request.agentId ?? request.executorId;
+  const agentOk = Boolean(boundAgent.id)
+    && actingAgent === boundAgent.id
+    && (boundAgent.actions ?? []).includes(request.action)
+    && (boundAgent.targets ?? []).includes(request.recipientId);
+  rule('agent_scope_binding', agentOk, 'HOLD',
+    agentOk ? `Agent ${actingAgent} is the bound agent for ${request.action} against ${request.recipientId}.`
+            : `Mandate is bound to agent ${boundAgent.id ?? '(none)'} for actions [${(boundAgent.actions ?? []).join(', ')}] against targets [${(boundAgent.targets ?? []).join(', ')}]; request is agent ${actingAgent}, action ${request.action}, target ${request.recipientId}.`,
+    { boundAgentId: boundAgent.id ?? null, actingAgent, action: request.action, target: request.recipientId });
+
   const failed = rules.filter((r) => !r.pass);
   // Fail closed: when a required live source (Jira blocker/decision,
   // Confluence SOP) could not be read, snapshot values may still explain
@@ -145,7 +160,12 @@ export function evaluateMandate({ mandate, request, context, previousReceipt = n
     : VERDICTS.ALLOW;
 
   const receipt = buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt });
-  return { verdict, rules, failedRules: failed.map((r) => r.key), unavailableSources, receipt };
+  return {
+    verdict, rules, failedRules: failed.map((r) => r.key), unavailableSources, receipt,
+    // Decision replay bundle: the exact inputs the verdict was computed
+    // from, so an auditor can re-run the policy and compare.
+    replay: { mandate, request, context: { ...context, now: new Date(now).toISOString() } },
+  };
 }
 
 function buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt }) {
@@ -161,6 +181,9 @@ function buildReceipt({ mandate, request, context, rules, verdict, now, previous
     requesterId: request.requesterId,
     executorId: request.executorId,
     approverId: mandate.approver?.id ?? null,
+    agentId: request.agentId ?? request.executorId ?? null,
+    boundAgentId: mandate.agent?.id ?? null,
+    policyVersion: POLICY_VERSION,
     verdict,
     // Provenance inside the signed payload: 'live-check' for real checks,
     // 'demo-scenario' for Judge Demo Mode, so a demo receipt can never be
@@ -205,4 +228,29 @@ export function explainHold(result) {
   }
   const lines = result.rules.filter((r) => !r.pass).map((r) => `- [${r.severity}] ${r.key}: ${r.reason}`);
   return `${result.verdict}:\n${lines.join('\n')}`;
+}
+
+// Decision replay: re-evaluate the stored bundle under the recorded
+// policy and confirm the same verdict and context hash come back.
+export function replayDecision(bundle, receipt) {
+  if (!bundle?.mandate || !bundle?.request) {
+    return { ok: false, reason: 'replay bundle missing mandate/request' };
+  }
+  const rerun = evaluateMandate({
+    mandate: bundle.mandate,
+    request: bundle.request,
+    context: bundle.context ?? {},
+    previousReceipt: receipt?.previousReceiptHash ? { hash: receipt.previousReceiptHash } : null,
+  });
+  const verdictMatches = rerun.verdict === receipt?.verdict;
+  const contextMatches = rerun.receipt.contextHash === receipt?.contextHash;
+  const policyMatches = (receipt?.policyVersion ?? POLICY_VERSION) === POLICY_VERSION;
+  return {
+    ok: verdictMatches && contextMatches && policyMatches,
+    verdict: rerun.verdict,
+    recordedVerdict: receipt?.verdict ?? null,
+    verdictMatches, contextMatches, policyMatches,
+    policyVersion: POLICY_VERSION,
+    recordedPolicyVersion: receipt?.policyVersion ?? null,
+  };
 }

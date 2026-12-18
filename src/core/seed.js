@@ -102,6 +102,14 @@ export function seedMandate() {
       authorities: ['payments:approve', 'change:approve'],
     },
     requiredAuthority: 'payments:approve',
+    // Agent identity + scope binding: this mandate authorizes exactly one
+    // agent, for named actions, against named targets. Another agent
+    // presenting the same approval fails agent_scope_binding.
+    agent: {
+      id: 'agent:payables-bot',
+      actions: ['supplier_payment'],
+      targets: ['supplier:acme-logistics', 'supplier:northwind-parts'],
+    },
     // Local baseline: blocker closed, so the demo isolates SOP drift.
     // On the live site KAN-6 is open (siteStatus) and the mandate is HOLD.
     blockers: [{

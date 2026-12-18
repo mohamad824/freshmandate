@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateMandate, verifyReceipt, verifyChain, explainHold, canonicalJson } from '../src/core/engine.js';
+import { evaluateMandate, verifyReceipt, verifyChain, explainHold, canonicalJson, replayDecision, POLICY_VERSION } from '../src/core/engine.js';
 import { seedMandate, seedRequest, seedContext, driftedContext } from '../src/core/seed.js';
 
 const run = (mutate = () => {}, context = seedContext(), previousReceipt = null) => {
@@ -15,7 +15,7 @@ test('seed mandate passes every rule -> ALLOW', () => {
   const r = run();
   assert.equal(r.verdict, 'ALLOW');
   assert.deepEqual(r.failedRules, []);
-  assert.equal(r.rules.length, 11);
+  assert.equal(r.rules.length, 12);
 });
 
 test('recipient not on allowlist -> HOLD', () => {
@@ -97,7 +97,7 @@ test('blocker reopened: ALLOW -> HOLD', () => {
 test('REAPPROVE outranks HOLD when both fail', () => {
   const r = run((m, q) => { q.recipientId = 'supplier:unknown'; m.decision.status = 'superseded'; });
   assert.equal(r.verdict, 'REAPPROVE');
-  assert.equal(r.failedRules.length, 2);
+  assert.equal(r.failedRules.length, 3); // allowlist + agent scope + decision
 });
 
 test('receipt verifies and is deterministic for identical input', () => {
@@ -144,4 +144,38 @@ test('fail-closed: known failure still HOLD/REAPPROVE when a source is unavailab
   assert.equal(hold.verdict, 'HOLD');
   const reapprove = run((m) => { m.decision.status = 'superseded'; }, context);
   assert.equal(reapprove.verdict, 'REAPPROVE');
+});
+
+test('agent scope binding: another agent cannot spend the approval', () => {
+  const r = run((m, q) => { q.executorId = 'agent:other-bot'; q.agentId = 'agent:other-bot'; });
+  assert.equal(r.verdict, 'HOLD');
+  assert.ok(failed(r, 'agent_scope_binding'));
+});
+
+test('agent scope binding: bound agent outside action scope is blocked', () => {
+  const r = run((m, q) => { q.action = 'wire_transfer'; });
+  assert.equal(r.verdict, 'HOLD');
+  assert.ok(failed(r, 'agent_scope_binding'));
+});
+
+test('receipt binds agent, policy version, mandate, request, context, verdict, time', () => {
+  const r = run();
+  assert.equal(r.receipt.agentId, 'agent:payables-bot');
+  assert.equal(r.receipt.boundAgentId, 'agent:payables-bot');
+  assert.equal(r.receipt.policyVersion, POLICY_VERSION);
+  assert.equal(r.receipt.mandateId, 'MND-2026-041');
+  assert.equal(r.receipt.requestId, 'REQ-9001');
+  assert.ok(r.receipt.contextHash);
+  assert.ok(r.receipt.checkedAt);
+  assert.equal(verifyReceipt(r.receipt), true);
+});
+
+test('decision replay reconstructs the verdict from the stored bundle', () => {
+  const r = run((m) => { m.blockers = [{ id: 'KAN-6', status: 'open' }]; });
+  const replay = replayDecision(r.replay, r.receipt);
+  assert.equal(replay.ok, true);
+  assert.equal(replay.verdict, 'HOLD');
+  const tampered = replayDecision(
+    { ...r.replay, mandate: { ...r.replay.mandate, blockers: [] } }, r.receipt);
+  assert.equal(tampered.ok, false);
 });

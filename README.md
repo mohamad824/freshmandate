@@ -24,7 +24,7 @@ explained, and evidence that can be verified independently.
 | Pillar | What it is | Where it lives |
 |---|---|---|
 | **Intelligence** | Rovo, MCP, Teamwork Graph surface the mandate, lineage, and approver team/goal context to humans and agents | `rovo:agent`, `rovo:skill`, `rovo:mcp`, `src/teamwork-graph.js` |
-| **Control** | Deterministic authorization engine: 11 rules, ALLOW/HOLD/REAPPROVE/UNVERIFIED, exact reasons | `src/core/engine.js` |
+| **Control** | Deterministic authorization engine: 12 rules, ALLOW/HOLD/REAPPROVE/UNVERIFIED, exact reasons | `src/core/engine.js` |
 | **Trust** | Cryptographic receipt per check, hash-chained, verifiable audit anyone can recompute | `src/core/trust.js`, UI "Verify receipt chain", `get_mandate_lineage` |
 
 The four actions are identical on every surface: `check_mandate_freshness`,

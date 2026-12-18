@@ -21,13 +21,13 @@ function runScenario(key, previousReceipt = null) {
   });
 }
 
-test('initial demo state is blocker open: first check HOLD 10/11', () => {
+test('initial demo state is blocker open: first check HOLD 11/12', () => {
   assert.equal(INITIAL_SCENARIO, 'blocker-open');
   const r = runScenario(INITIAL_SCENARIO);
   assert.equal(r.verdict, 'HOLD');
   assert.deepEqual(r.failedRules, ['no_open_blockers']);
-  assert.equal(r.rules.filter((x) => x.pass).length, 10);
-  assert.equal(r.rules.length, 11);
+  assert.equal(r.rules.filter((x) => x.pass).length, 11);
+  assert.equal(r.rules.length, 12);
 });
 
 test('judge sequence HOLD -> ALLOW -> HOLD -> REAPPROVE, receipts chained', () => {
@@ -61,7 +61,7 @@ test('scenarios are absolute: order does not change the verdict', () => {
   assert.equal(runScenario('decision-superseded').verdict, 'REAPPROVE');
   const r = runScenario('close-blocker');
   assert.equal(r.verdict, 'ALLOW');
-  assert.equal(r.rules.filter((x) => x.pass).length, 11);
+  assert.equal(r.rules.filter((x) => x.pass).length, 12);
 });
 
 test('unknown scenario falls back to initial HOLD, never ALLOW', () => {
