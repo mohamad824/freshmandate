@@ -46,7 +46,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 80/80 tests passing; development v2.9.0, production v2.6.0.
+- 80/80 tests passing; development v3.3.0, production v3.4.0.
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
