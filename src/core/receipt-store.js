@@ -46,7 +46,7 @@ export async function appendReceiptSerialized(kv, mandateId, build) {
     } finally {
       if (lock) {
         const current = await kv.get(lock.key);
-        if (current?.owner === lock.owner) await kv.set(lock.key, null);
+        if (current?.owner === lock.owner) await kv.set(lock.key, { owner: null, expiresAt: 0 });
       }
     }
   });
