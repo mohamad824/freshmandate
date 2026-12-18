@@ -74,10 +74,9 @@ modules:
       function: check-freshness-fn
       actionVerb: GET
       description: >
-        Deterministically checks if the mandate behind an AI agent spend/change
-        request is still fresh: allowlist, cap, budget, expiry, decision, SOP
-        drift, evidence, duties, authority, blockers. Returns ALLOW, HOLD, or
-        REAPPROVE plus a hash-chained receipt.
+        Checks if an AI agent spend/change mandate is still fresh: allowlist,
+        cap, budget, expiry, decision, SOP drift, evidence, duties, authority,
+        blockers. Returns ALLOW, HOLD, REAPPROVE, or UNVERIFIED + receipt.
       inputs:
         mandateId:
           title: Mandate ID
@@ -102,7 +101,7 @@ modules:
           description: Requested amount in the mandate currency.
       outputs:
         verdict:
-          description: ALLOW, HOLD, or REAPPROVE
+          description: ALLOW, HOLD, REAPPROVE, or UNVERIFIED
           type: string
           nullable: false
         failedRules:
@@ -147,7 +146,7 @@ modules:
           description: Jira issue carrying the request.
       outputs:
         verdict:
-          description: ALLOW, HOLD, or REAPPROVE
+          description: ALLOW, HOLD, REAPPROVE, or UNVERIFIED
           type: string
           nullable: false
         explanation:
@@ -232,7 +231,7 @@ modules:
           description: Jira issue to comment on, for example KAN-4.
       outputs:
         verdict:
-          description: ALLOW, HOLD, or REAPPROVE at request time
+          description: ALLOW, HOLD, REAPPROVE, or UNVERIFIED at request time
           type: string
           nullable: false
         issueKey:

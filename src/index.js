@@ -33,6 +33,8 @@ import {
   applyDemoScenario,
 } from './core/demo-scenario.js';
 import { fetchApproverContext, formatGraphContext } from './teamwork-graph.js';
+import { attemptGatedExecution, reapprovalGuard } from './core/execution-gate.js';
+import { appendReceiptSerialized } from './core/receipt-store.js';
 import { formatLiveSync, syncMandateFromJira } from './jira-sync.js';
 
 async function loadMandate(mandateId) {
@@ -42,9 +44,9 @@ async function loadMandate(mandateId) {
 
 async function currentSopState(mandate) {
   // Live drift check: read the Confluence page version + storage-body hash.
-  // Falls back to the approved snapshot when Confluence is not connected,
-  // so the Jira-only path never breaks (graceful degradation, and the
-  // fallback is labelled in the output, never silent).
+  // When Confluence cannot be read, the approved snapshot is returned only
+  // so the output can label the gap; runCheck marks the source unavailable
+  // and the engine fails closed (UNVERIFIED, never ALLOW from snapshot).
   try {
     const res = await api.asApp().requestConfluence(
       route`/wiki/api/v2/pages/${mandate.sop.pageId}?body-format=storage`,
@@ -121,15 +123,28 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
     // re-read from Jira on every check.
     await kvs.set(`mandate:${mandate.id}`, { ...storedMandate, sop: mandate.sop });
   }
-  const previousReceipt = await kvs.get(`receipt-head:${mandate.id}`);
-  const result = evaluateMandate({
-    mandate,
-    request,
-    context: { now, currentSop: liveSop },
-    previousReceipt,
-  });
-  await kvs.set(`receipt-head:${mandate.id}`, result.receipt);
-  await kvs.set(`receipt:${result.receipt.hash}`, result.receipt);
+  // Fail closed on unreadable required sources: any Jira blocker/decision
+  // or Confluence SOP read that fell back to snapshot makes the mandate
+  // unverifiable. Known rule failures still report HOLD/REAPPROVE, but an
+  // all-pass snapshot can never become ALLOW.
+  const unavailableSources = [];
+  for (const b of synced.sources?.blockers ?? []) {
+    if (b.source === 'snapshot-fallback') unavailableSources.push(`jira-blocker:${b.id}`);
+  }
+  if (synced.sources?.decision?.source === 'snapshot-fallback') {
+    unavailableSources.push(`jira-decision:${synced.sources.decision.id}`);
+  }
+  if (liveSop.source === 'approved-snapshot-fallback') unavailableSources.push('confluence-sop');
+  // Serialized append: concurrent checks queue per mandate and each
+  // receipt is built on the head read inside the critical section, so
+  // the chain cannot fork (see receipt-store.js).
+  const result = await appendReceiptSerialized(kvs, mandate.id, (previousReceipt) =>
+    evaluateMandate({
+      mandate,
+      request,
+      context: { now, currentSop: liveSop, unavailableSources },
+      previousReceipt,
+    }));
   result.liveSync = synced.sources;
   result.sopBaseline = { captured: baseline.captured, reason: baseline.reason, sopSource: liveSop.source };
   result.receiptSelfCheck = verifyReceipt(result.receipt);
@@ -148,7 +163,7 @@ function explainWithTrust(result) {
   const lines = [explainHold(result), formatLiveSync(result.liveSync)];
   if (result.sopBaseline?.captured) lines.push(`SOP baseline: ${result.sopBaseline.reason}`);
   if (result.sopBaseline?.sopSource === 'approved-snapshot-fallback') {
-    lines.push('SOP source: approved snapshot fallback (Confluence live read unavailable).');
+    lines.push('SOP source: approved snapshot fallback (Confluence live read unavailable) — fail-closed, no ALLOW from snapshot.');
   }
   lines.push(
     `Trust: receipt ${result.receipt.hash} hash self-check ` +
@@ -193,8 +208,15 @@ export async function getMandateLineage(payload) {
 }
 
 export async function requestReapproval(payload) {
+  // Guard on the freshest check: reapproval is refused on ALLOW (mandate
+  // still valid) and UNVERIFIED (re-check live first). The reasons posted
+  // always come from this just-run check, never a stale verdict.
   const r = await runCheck(payload ?? {});
+  const guard = reapprovalGuard(r);
   const issueKey = payload?.issueKey ?? seedRequest().issueKey;
+  if (!guard.allowed) {
+    return { verdict: r.verdict, issueKey, receiptHash: r.receipt.hash, explanation: guard.reason };
+  }
   // The one write action: a Jira comment carrying the exact hold reasons,
   // so a human re-approves against current text, not stale context.
   await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
@@ -232,6 +254,7 @@ resolver.define('runCheck', async ({ payload }) => {
     receipt: r.receipt,
     receiptSelfCheck: r.receiptSelfCheck,
     liveSync: r.liveSync,
+    unavailableSources: r.unavailableSources,
     sopBaseline: r.sopBaseline,
     graphContext: r.graphContext,
   };
@@ -251,15 +274,13 @@ resolver.define('verifyReceipts', async ({ payload }) => {
 async function runDemoScenario(scenarioKey) {
   const s = applyDemoScenario(scenarioKey);
   const now = new Date().toISOString();
-  const previousReceipt = await kvs.get(`receipt-head:${DEMO_MANDATE_ID}`);
-  const result = evaluateMandate({
-    mandate: s.mandate,
-    request: s.request,
-    context: { now, currentSop: s.currentSop, source: s.source, scenario: s.scenario },
-    previousReceipt,
-  });
-  await kvs.set(`receipt-head:${DEMO_MANDATE_ID}`, result.receipt);
-  await kvs.set(`receipt:${result.receipt.hash}`, result.receipt);
+  const result = await appendReceiptSerialized(kvs, DEMO_MANDATE_ID, (previousReceipt) =>
+    evaluateMandate({
+      mandate: s.mandate,
+      request: s.request,
+      context: { now, currentSop: s.currentSop, source: s.source, scenario: s.scenario },
+      previousReceipt,
+    }));
   await kvs.set(`demo-scenario:${DEMO_MANDATE_ID}`, s.scenario);
   return {
     source: s.source,
@@ -285,4 +306,38 @@ resolver.define('getDemoState', async () => {
   };
 });
 resolver.define('runDemoScenario', async ({ payload }) => runDemoScenario(payload?.scenario));
+// Enforcement boundary, demonstrated live: the consequential action
+// (posting the execution record to the Jira issue) runs only when the
+// freshest check is ALLOW. HOLD/REAPPROVE/UNVERIFIED block it and the
+// blocked attempt is returned as evidence; nothing is written.
+resolver.define('attemptExecution', async ({ payload }) => {
+  const r = await runCheck(payload ?? {});
+  const issueKey = payload?.issueKey ?? seedRequest().issueKey;
+  const gate = await attemptGatedExecution(r, async () => {
+    await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        body: {
+          type: 'doc', version: 1,
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: `FreshMandate ALLOW — execution authorized under mandate ${r.receipt.mandateId}. Receipt ${r.receipt.hash}.` }] }],
+        },
+      }),
+    });
+    return `Execution record posted to ${issueKey}.`;
+  });
+  return { ...gate, issueKey, explanation: explainWithTrust(r) };
+});
+
+// Same gate inside Judge Demo Mode: attempt the demo payment under the
+// current scenario. Blocked unless the scenario verdict is ALLOW.
+resolver.define('attemptDemoExecution', async ({ payload }) => {
+  const demo = await runDemoScenario(payload?.scenario);
+  const gate = await attemptGatedExecution(demo, async () => {
+    const record = { scenario: demo.scenario, receiptHash: demo.receipt.hash, at: new Date().toISOString() };
+    await kvs.set(`demo-execution:${DEMO_MANDATE_ID}`, record);
+    return 'Demo payment executed and recorded under the ALLOW receipt.';
+  });
+  return { ...gate, scenario: demo.scenario, demo };
+});
 export const handler = resolver.getDefinitions();

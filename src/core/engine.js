@@ -2,7 +2,7 @@
 // The LLM explains; these rules decide. Same input -> same verdict, always.
 import { createHash } from 'node:crypto';
 
-export const VERDICTS = Object.freeze({ ALLOW: 'ALLOW', HOLD: 'HOLD', REAPPROVE: 'REAPPROVE' });
+export const VERDICTS = Object.freeze({ ALLOW: 'ALLOW', HOLD: 'HOLD', REAPPROVE: 'REAPPROVE', UNVERIFIED: 'UNVERIFIED' });
 
 // Canonical JSON: object keys sorted recursively, arrays kept in order.
 // Two semantically equal payloads always produce the identical string.
@@ -133,12 +133,19 @@ export function evaluateMandate({ mandate, request, context, previousReceipt = n
     { openBlockers: open.map((b) => ({ id: b.id, status: b.status })) });
 
   const failed = rules.filter((r) => !r.pass);
-  const verdict = failed.length === 0 ? VERDICTS.ALLOW
-    : failed.some((r) => r.severity === 'REAPPROVE') ? VERDICTS.REAPPROVE
-    : VERDICTS.HOLD;
+  // Fail closed: when a required live source (Jira blocker/decision,
+  // Confluence SOP) could not be read, snapshot values may still explain
+  // a HOLD/REAPPROVE, but they can never justify ALLOW. A mandate whose
+  // freshness cannot be confirmed is UNVERIFIED, not approved.
+  const unavailableSources = Array.isArray(context?.unavailableSources)
+    ? context.unavailableSources.filter(Boolean) : [];
+  const verdict = failed.some((r) => r.severity === 'REAPPROVE') ? VERDICTS.REAPPROVE
+    : failed.length > 0 ? VERDICTS.HOLD
+    : unavailableSources.length > 0 ? VERDICTS.UNVERIFIED
+    : VERDICTS.ALLOW;
 
   const receipt = buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt });
-  return { verdict, rules, failedRules: failed.map((r) => r.key), receipt };
+  return { verdict, rules, failedRules: failed.map((r) => r.key), unavailableSources, receipt };
 }
 
 function buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt }) {
@@ -160,6 +167,7 @@ function buildReceipt({ mandate, request, context, rules, verdict, now, previous
     // passed off as a live one. Old receipts without these fields still
     // verify, because verification recomputes from the stored payload.
     source: context?.source ?? 'live-check',
+    unavailableSources: Array.isArray(context?.unavailableSources) ? context.unavailableSources : [],
     scenario: context?.scenario ?? null,
     checkedAt: new Date(now).toISOString(),
     contextHash: sha256(canonicalJson({ mandate, request, currentSop: context?.currentSop ?? null })),
@@ -191,6 +199,10 @@ export function verifyChain(receipts) {
 
 export function explainHold(result) {
   if (result.verdict === VERDICTS.ALLOW) return 'ALLOW: every mandate rule passed at check time.';
+  if (result.verdict === VERDICTS.UNVERIFIED) {
+    return `UNVERIFIED: required live source(s) unavailable (${(result.unavailableSources ?? []).join(', ')}). ` +
+      'Snapshot values were not trusted for an ALLOW; do not proceed until freshness can be confirmed live.';
+  }
   const lines = result.rules.filter((r) => !r.pass).map((r) => `- [${r.severity}] ${r.key}: ${r.reason}`);
   return `${result.verdict}:\n${lines.join('\n')}`;
 }

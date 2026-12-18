@@ -127,3 +127,21 @@ test('hash chain links receipts and detects a swapped predecessor', () => {
 test('canonical JSON is key-order independent', () => {
   assert.equal(canonicalJson({ b: 1, a: { d: 2, c: 3 } }), canonicalJson({ a: { c: 3, d: 2 }, b: 1 }));
 });
+
+test('fail-closed: unreadable required source -> UNVERIFIED, never ALLOW from snapshot', () => {
+  const context = { ...seedContext(), unavailableSources: ['jira-blocker:KAN-6', 'confluence-sop'] };
+  const r = run(() => {}, context);
+  assert.equal(r.verdict, 'UNVERIFIED');
+  assert.deepEqual(r.failedRules, []);
+  assert.deepEqual(r.receipt.unavailableSources, ['jira-blocker:KAN-6', 'confluence-sop']);
+  assert.equal(verifyReceipt(r.receipt), true);
+  assert.match(explainHold(r), /UNVERIFIED/);
+});
+
+test('fail-closed: known failure still HOLD/REAPPROVE when a source is unavailable', () => {
+  const context = { ...seedContext(), unavailableSources: ['confluence-sop'] };
+  const hold = run((m) => { m.blockers = [{ id: 'KAN-6', status: 'open' }]; }, context);
+  assert.equal(hold.verdict, 'HOLD');
+  const reapprove = run((m) => { m.decision.status = 'superseded'; }, context);
+  assert.equal(reapprove.verdict, 'REAPPROVE');
+});

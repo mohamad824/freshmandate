@@ -21,12 +21,13 @@ import { invoke, view } from '@forge/bridge';
 // SectionMessage banner plus a bold lozenge — pillars carry colour badges,
 // and every empty/error state says plainly what is missing and why, never
 // a bare blank.
-const verdictAppearance = { ALLOW: 'success', HOLD: 'moved', REAPPROVE: 'removed' };
-const verdictBanner = { ALLOW: 'success', HOLD: 'warning', REAPPROVE: 'error' };
+const verdictAppearance = { ALLOW: 'success', HOLD: 'moved', REAPPROVE: 'removed', UNVERIFIED: 'moved' };
+const verdictBanner = { ALLOW: 'success', HOLD: 'warning', REAPPROVE: 'error', UNVERIFIED: 'warning' };
 const verdictMeaning = {
   ALLOW: 'The mandate is still fresh. The agent may proceed within its cap, budget, and allowlist.',
   HOLD: 'Do not proceed. At least one freshness rule failed — fix the failing rule below, then check again.',
   REAPPROVE: 'Do not proceed. The mandate itself must be re-approved by a human against current context before any action.',
+  UNVERIFIED: 'Do not proceed. A required live source could not be read, so freshness cannot be confirmed — snapshot data is never enough for ALLOW.',
 };
 const pillarAppearance = { intelligence: 'discovery', control: 'inprogress', trust: 'success' };
 
@@ -136,6 +137,7 @@ const App = () => {
   const [isGlobalPage, setIsGlobalPage] = useState(false);
   const [demo, setDemo] = useState(null);
   const [demoResult, setDemoResult] = useState(null);
+  const [gateResult, setGateResult] = useState(null);
 
   const load = () => {
     setError(null);
@@ -163,6 +165,30 @@ const App = () => {
       const r = await invoke('runDemoScenario', { scenario });
       setDemoResult(r);
       setDemo((d) => (d ? { ...d, scenario: r.scenario, receiptVerification: r.receiptVerification } : d));
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally { setBusy(false); }
+  };
+
+  const attemptDemoExecution = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await invoke('attemptDemoExecution', { scenario: demo?.scenario });
+      setGateResult(r);
+      setDemoResult(r.demo);
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally { setBusy(false); }
+  };
+
+  const attemptExecution = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await invoke('attemptExecution', {});
+      setGateResult(r);
+      setVerification(await invoke('verifyReceipts', {}));
     } catch (e) {
       setError(String(e?.message ?? e));
     } finally { setBusy(false); }
@@ -271,6 +297,15 @@ const App = () => {
               </Button>
             ))}
           </Inline>
+          <Inline space="space.100" shouldWrap>
+            <Button appearance="warning" onClick={attemptDemoExecution} isDisabled={busy}>
+              Attempt demo payment execution
+            </Button>
+            <Text>
+              Enforcement boundary: the payment runs only on ALLOW; HOLD,
+              REAPPROVE, and UNVERIFIED block it before anything executes.
+            </Text>
+          </Inline>
           {!demoResult && (
             <Text>
               Current demo-scenario state: {demo.scenario}. No demo check run
@@ -323,6 +358,20 @@ const App = () => {
         </Stack>
       )}
 
+      {gateResult && (
+        <SectionMessage
+          appearance={gateResult.executed ? 'success' : 'error'}
+          title={gateResult.executed ? 'Execution authorized (ALLOW)' : `Execution blocked (${gateResult.verdict})`}
+        >
+          <Text>
+            {gateResult.executed
+              ? gateResult.outcome
+              : `${gateResult.reason} Nothing was executed or written.`}
+            {' '}Receipt: {gateResult.receiptHash}
+          </Text>
+        </SectionMessage>
+      )}
+
       <Stack space="space.100">
         <Inline space="space.100" alignBlock="center">
           <PillarBadge pillarKey="control" name="Control" />
@@ -339,11 +388,20 @@ const App = () => {
         <Text>
           No consequential action runs on a mandate that has expired, changed,
           been revoked, or is no longer valid. The deterministic engine decides
-          ALLOW, HOLD, or REAPPROVE; the agent only explains.
+          ALLOW, HOLD, REAPPROVE, or UNVERIFIED (fail-closed when a required live source is unreadable); the agent only explains.
         </Text>
-        <Button appearance="primary" onClick={runCheck} isDisabled={busy}>
-          {busy ? 'Checking…' : 'Check mandate freshness'}
-        </Button>
+        <Inline space="space.100" shouldWrap>
+          <Button appearance="primary" onClick={runCheck} isDisabled={busy}>
+            {busy ? 'Checking…' : 'Check mandate freshness'}
+          </Button>
+          <Button appearance="warning" onClick={attemptExecution} isDisabled={busy}>
+            Attempt execution (gated)
+          </Button>
+        </Inline>
+        <Text>
+          Attempt execution re-checks live and posts the execution record to
+          the Jira issue only on ALLOW. Any other verdict blocks it.
+        </Text>
       </Stack>
 
       {!result && (
