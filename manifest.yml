@@ -1,0 +1,300 @@
+# FreshMandate — The Authorization Safety Layer for Autonomous AI.
+# Approved then. Still valid now?
+# Three pillars: Intelligence (Rovo, MCP, Teamwork Graph), Control
+# (deterministic authorization engine), Trust (cryptographic receipt,
+# verifiable audit). Codegeist 2026. Scopes and action keys are frozen:
+# changing scopes later forces a major-version upgrade judges may not see.
+modules:
+  jira:globalPage:
+    - key: freshmandate-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: FreshMandate
+  jira:issuePanel:
+    - key: freshmandate-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: FreshMandate
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: freshmandate-agent
+      name: FreshMandate
+      description: The authorization safety layer for autonomous AI. Approved
+        then. Still valid now? Checks a mandate is still fresh before an
+        agent acts on it.
+      prompt: |
+        You are FreshMandate, the authorization safety layer for autonomous
+        AI: no consequential action runs on a mandate that has expired,
+        changed, been revoked, or is no longer valid. Approved then. Still
+        valid now? You are the Intelligence pillar (Rovo, MCP, Teamwork
+        Graph); the deterministic Control engine decides and the Trust
+        pillar's hash-chained receipt proves it. You never decide
+        ALLOW, HOLD, or REAPPROVE yourself: you call the deterministic
+        check_mandate_freshness action and report its verdict and exact rule
+        reasons. If the verdict is HOLD or REAPPROVE, explain which rule
+        failed using explain_mandate_hold, and offer request_reapproval so a
+        human re-approves against current SOP text. Never invent amounts,
+        recipients, or approval status.
+      conversationStarters:
+        - Is this payment mandate still fresh?
+        - Why is this agent request on hold?
+        - Show the lineage of this mandate
+      actions:
+        - check_mandate_freshness
+        - explain_mandate_hold
+        - get_mandate_lineage
+        - request_reapproval
+      skills:
+        - mandate-freshness
+  rovo:skill:
+    - key: mandate-freshness
+      source:
+        dir: skills/mandate-freshness
+      dependencies:
+        tools:
+          - check_mandate_freshness
+          - explain_mandate_hold
+          - get_mandate_lineage
+          - request_reapproval
+  rovo:mcp:
+    - key: freshmandate-mcp
+      name: FreshMandate MCP
+      tools:
+        - check_mandate_freshness
+        - explain_mandate_hold
+        - get_mandate_lineage
+        - request_reapproval
+  action:
+    - key: check_mandate_freshness
+      name: Check mandate freshness
+      function: check-freshness-fn
+      actionVerb: GET
+      description: >
+        Deterministically checks if the mandate behind an AI agent spend/change
+        request is still fresh: allowlist, cap, budget, expiry, decision, SOP
+        drift, evidence, duties, authority, blockers. Returns ALLOW, HOLD, or
+        REAPPROVE plus a hash-chained receipt.
+      inputs:
+        mandateId:
+          title: Mandate ID
+          type: string
+          required: false
+          description: Mandate identifier, for example MND-2026-041. Defaults to the
+            seeded demo mandate.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue carrying the request, for example KAN-4.
+        recipientId:
+          title: Recipient ID
+          type: string
+          required: false
+          description: Payment recipient identifier checked against the mandate allowlist.
+        amount:
+          title: Amount
+          type: number
+          required: false
+          description: Requested amount in the mandate currency.
+      outputs:
+        verdict:
+          description: ALLOW, HOLD, or REAPPROVE
+          type: string
+          nullable: false
+        failedRules:
+          description: Comma-separated keys of failed rules, or none
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 hash of the verifiable check receipt
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons for the verdict
+          type: string
+          nullable: false
+        graphContext:
+          description: Teamwork Graph approver team/goal context, or why it is
+            empty/unavailable
+          type: string
+          nullable: false
+      outputContext:
+        entityName: mandateCheck
+        outputType: OBJECT
+        outputDomain: jira
+    - key: explain_mandate_hold
+      name: Explain mandate hold
+      function: explain-mandate-hold-fn
+      actionVerb: GET
+      description: >
+        Re-runs the deterministic freshness check and explains, rule by rule,
+        exactly why a mandate is on HOLD or needs REAPPROVE, with the approved
+        and current values side by side.
+      inputs:
+        mandateId:
+          title: Mandate ID
+          type: string
+          required: false
+          description: Mandate identifier, for example MND-2026-041.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue carrying the request.
+      outputs:
+        verdict:
+          description: ALLOW, HOLD, or REAPPROVE
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons for the verdict
+          type: string
+          nullable: false
+        graphContext:
+          description: Teamwork Graph approver team/goal context, or why it is
+            empty/unavailable
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 hash of the verifiable check receipt
+          type: string
+          nullable: false
+      outputContext:
+        entityName: mandateCheck
+        outputType: OBJECT
+        outputDomain: jira
+    - key: get_mandate_lineage
+      name: Get mandate lineage
+      function: get-mandate-lineage-fn
+      actionVerb: GET
+      description: >
+        Returns the mandate lineage: authorizing decision and its current
+        status, approval and evidence events, and the latest receipt hash, so
+        anyone can trace why a mandate exists and whether it still holds.
+      inputs:
+        mandateId:
+          title: Mandate ID
+          type: string
+          required: false
+          description: Mandate identifier, for example MND-2026-041.
+      outputs:
+        mandateId:
+          description: Mandate identifier
+          type: string
+          nullable: false
+        decisionId:
+          description: Authorizing decision identifier
+          type: string
+          nullable: false
+        decisionStatus:
+          description: Current status of the authorizing decision
+          type: string
+          nullable: false
+        lineage:
+          description: JSON array of lineage events
+          type: string
+          nullable: false
+        receiptVerification:
+          description: Trust pillar audit result — receipt hash-chain
+            verification, per receipt, recomputed independently
+          type: string
+          nullable: false
+        latestReceiptHash:
+          description: Hash of the most recent check receipt
+          type: string
+          nullable: false
+      outputContext:
+        entityName: lineage
+        outputType: OBJECT
+        outputDomain: jira
+    - key: request_reapproval
+      name: Request reapproval
+      function: request-reapproval-fn
+      actionVerb: CREATE
+      description: >
+        Posts the exact HOLD or REAPPROVE reasons as a comment on the Jira issue
+        so a human approver re-approves against the current SOP text and
+        evidence, instead of the stale context the agent acted on.
+      inputs:
+        mandateId:
+          title: Mandate ID
+          type: string
+          required: false
+          description: Mandate identifier, for example MND-2026-041.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue to comment on, for example KAN-4.
+      outputs:
+        verdict:
+          description: ALLOW, HOLD, or REAPPROVE at request time
+          type: string
+          nullable: false
+        issueKey:
+          description: Issue that received the reapproval comment
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 hash of the verifiable check receipt
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons posted to the issue
+          type: string
+          nullable: false
+      outputContext:
+        entityName: mandateCheck
+        outputType: OBJECT
+        outputDomain: jira
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: check-freshness-fn
+      handler: index.checkMandateFreshness
+    - key: explain-mandate-hold-fn
+      handler: index.explainMandateHold
+    - key: get-mandate-lineage-fn
+      handler: index.getMandateLineage
+    - key: request-reapproval-fn
+      handler: index.requestReapproval
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:chat:rovo
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - read:page:confluence
+    - search:confluence
+    - storage:app
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+    - read:graph:goal:atlassian
+app:
+  id: ari:cloud:ecosystem::app/3c3eabf3-c02b-4164-aeaa-667050679f77
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: freshmnd
+    description: Authorization safety layer for autonomous AI. Approved then. Still valid now?
+    keywords:
+      - authorization
+      - mandate
+      - freshness
+      - audit

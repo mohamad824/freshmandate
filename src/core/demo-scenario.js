@@ -1,0 +1,120 @@
+// Judge Demo Mode: reproducible mandate-freshness story on any clean site.
+//
+// A judge installing FreshMandate on their own site has none of our demo
+// objects (KAN-4/5/6, SOP page 131084), so the live check falls back to the
+// seed snapshot and cannot show HOLD -> ALLOW -> HOLD -> REAPPROVE. Demo
+// Mode fixes that honestly: a separate demo mandate (MND-DEMO-JUDGE) whose
+// scenario state is set by explicit buttons, every check labelled
+// "demo-scenario" in the UI and inside the receipt payload, receipts still
+// hash-chained and verifiable. It never touches the real mandate, the
+// KAN-4 panel, or any Jira/Confluence object, and needs no new scopes.
+//
+// Each scenario is absolute (not cumulative), so the verdict is the same
+// whatever order the buttons are pressed in:
+//   blocker-open        -> HOLD      10/11 (no_open_blockers)
+//   close-blocker       -> ALLOW     11/11
+//   sop-drift           -> HOLD      10/11 (sop_unchanged_since_approval)
+//   decision-superseded -> REAPPROVE 10/11 (decision_accepted)
+//   reset               -> back to blocker-open (the initial state)
+import { sha256 } from './engine.js';
+import { SOP_V1_TEXT, SOP_V2_TEXT, seedMandate, seedRequest } from './seed.js';
+
+export const DEMO_MANDATE_ID = 'MND-DEMO-JUDGE';
+export const DEMO_SOURCE = 'demo-scenario';
+export const INITIAL_SCENARIO = 'blocker-open';
+
+export const DEMO_SCENARIOS = Object.freeze([
+  Object.freeze({
+    key: 'blocker-open',
+    label: 'Blocker open',
+    expectedVerdict: 'HOLD',
+    description: 'Demo scenario: blocker BLK-77 is still open, so the mandate is on HOLD even though it was approved.',
+  }),
+  Object.freeze({
+    key: 'close-blocker',
+    label: 'Close blocker',
+    expectedVerdict: 'ALLOW',
+    description: 'Demo scenario: the blocker is closed and nothing else changed, so the mandate is fresh again.',
+  }),
+  Object.freeze({
+    key: 'sop-drift',
+    label: 'SOP drift',
+    expectedVerdict: 'HOLD',
+    description: 'Demo scenario: SOP-PAY-114 was edited to v2 after approval, so the approval was given against different text.',
+  }),
+  Object.freeze({
+    key: 'decision-superseded',
+    label: 'Decision superseded',
+    expectedVerdict: 'REAPPROVE',
+    description: 'Demo scenario: authorizing decision DEC-118 was superseded, so a human must re-approve under the current decision.',
+  }),
+  Object.freeze({
+    key: 'reset',
+    label: 'Reset demo',
+    expectedVerdict: 'HOLD',
+    description: 'Demo scenario reset: back to the initial state, blocker open.',
+  }),
+]);
+
+const SCENARIO_KEYS = new Set(DEMO_SCENARIOS.map((s) => s.key));
+
+export function isDemoScenario(key) {
+  return SCENARIO_KEYS.has(key);
+}
+
+export function demoScenarioMeta(key) {
+  return DEMO_SCENARIOS.find((s) => s.key === key) ?? null;
+}
+
+// The demo mandate: same terms as the seeded mandate, but its own id and
+// demo-labelled objects, so demo receipts form their own chain and the
+// real mandate/panel are never affected.
+export function demoMandate() {
+  const mandate = seedMandate();
+  return {
+    ...mandate,
+    id: DEMO_MANDATE_ID,
+    title: 'Judge demo mandate (demo-scenario data, not a real approval)',
+    siteUrl: null,
+    decision: { ...mandate.decision, issueUrl: null },
+    sop: { ...mandate.sop, url: null, hashSource: 'demo-scenario' },
+    blockers: mandate.blockers.map((b) => ({ ...b, url: null })),
+  };
+}
+
+export function demoRequest() {
+  return { ...seedRequest(), issueUrl: null };
+}
+
+// Resolve one scenario key into the exact mandate + current SOP the engine
+// evaluates. Unknown keys fall back to the initial state, never to ALLOW.
+export function applyDemoScenario(key) {
+  const scenario = isDemoScenario(key) ? key : INITIAL_SCENARIO;
+  const mandate = demoMandate();
+  let currentSop = { version: 1, hash: sha256(SOP_V1_TEXT), source: DEMO_SOURCE };
+
+  if (scenario === 'blocker-open' || scenario === 'reset') {
+    mandate.blockers = mandate.blockers.map((b) => ({ ...b, status: 'open' }));
+  } else {
+    mandate.blockers = mandate.blockers.map((b) => ({ ...b, status: 'Done' }));
+  }
+  if (scenario === 'sop-drift') {
+    currentSop = { version: 2, hash: sha256(SOP_V2_TEXT), source: DEMO_SOURCE };
+  }
+  if (scenario === 'decision-superseded') {
+    mandate.decision = {
+      ...mandate.decision,
+      status: 'superseded',
+      supersededBy: 'DEC-204',
+    };
+  }
+
+  return {
+    scenario,
+    meta: demoScenarioMeta(scenario),
+    mandate,
+    request: demoRequest(),
+    currentSop,
+    source: DEMO_SOURCE,
+  };
+}

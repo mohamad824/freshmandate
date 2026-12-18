@@ -1,0 +1,464 @@
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, {
+  Button,
+  Code,
+  EmptyState,
+  Heading,
+  Inline,
+  Lozenge,
+  SectionMessage,
+  Spinner,
+  Stack,
+  Text,
+} from '@forge/react';
+import { invoke, view } from '@forge/bridge';
+
+// FreshMandate — The Authorization Safety Layer for Autonomous AI.
+// Approved then. Still valid now?
+// Intelligence (Rovo/MCP/Teamwork Graph) surfaces context, Control (the
+// deterministic engine) decides, Trust (hash-chained receipts) proves it.
+// Layout rule: the verdict is the loudest element on the panel — a full
+// SectionMessage banner plus a bold lozenge — pillars carry colour badges,
+// and every empty/error state says plainly what is missing and why, never
+// a bare blank.
+const verdictAppearance = { ALLOW: 'success', HOLD: 'moved', REAPPROVE: 'removed' };
+const verdictBanner = { ALLOW: 'success', HOLD: 'warning', REAPPROVE: 'error' };
+const verdictMeaning = {
+  ALLOW: 'The mandate is still fresh. The agent may proceed within its cap, budget, and allowlist.',
+  HOLD: 'Do not proceed. At least one freshness rule failed — fix the failing rule below, then check again.',
+  REAPPROVE: 'Do not proceed. The mandate itself must be re-approved by a human against current context before any action.',
+};
+const pillarAppearance = { intelligence: 'discovery', control: 'inprogress', trust: 'success' };
+
+const PillarBadge = ({ pillarKey, name }) => (
+  <Lozenge appearance={pillarAppearance[pillarKey] ?? 'default'}>{name}</Lozenge>
+);
+
+const Verification = ({ verification }) => {
+  if (!verification) {
+    return (
+      <SectionMessage appearance="information" title="No receipt verification yet">
+        <Text>
+          The Trust audit has not run in this panel session. Use “Verify receipt
+          chain” below — it recomputes every stored receipt hash and link
+          independently.
+        </Text>
+      </SectionMessage>
+    );
+  }
+  // verified = green, empty = neutral (honest no-receipts state), broken = red.
+  const statusAppearance = { verified: 'success', empty: 'default', broken: 'removed' };
+  return (
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center">
+        <Lozenge appearance={statusAppearance[verification.status] ?? 'moved'} isBold>
+          {String(verification.status).toUpperCase()}
+        </Lozenge>
+        <Text>{verification.explanation}</Text>
+      </Inline>
+      {(verification.checks ?? []).length === 0 ? (
+        <Text>
+          No receipts stored yet — the chain is empty, so there is nothing to
+          verify. Run a freshness check to create the first receipt.
+        </Text>
+      ) : (
+        verification.checks.map((c) => (
+          <Text key={c.hash ?? c.requestId} weight={c.ok ? 'regular' : 'bold'}>
+            {c.ok ? '✓' : '✗'} {c.requestId} {c.verdict} {String(c.hash ?? '').slice(0, 12)}…
+            hash {c.hashOk ? 'ok' : 'MISMATCH'}, link {c.linkOk ? 'ok' : 'BROKEN'}
+          </Text>
+        ))
+      )}
+    </Stack>
+  );
+};
+
+const GraphContext = ({ graphContext }) => {
+  if (!graphContext) {
+    return (
+      <SectionMessage appearance="information" title="Teamwork Graph context not loaded">
+        <Text>
+          Approver team/goal context loads with a freshness check. It is
+          evidence for the human reviewer only — the verdict never depends on it.
+        </Text>
+      </SectionMessage>
+    );
+  }
+  const teams = graphContext.teams ?? [];
+  const goals = graphContext.goalsAndProjects ?? [];
+  return (
+    <Stack space="space.100">
+      {graphContext.status === 'ok' ? (
+        <Text>{graphContext.explanation}</Text>
+      ) : (
+        <SectionMessage
+          appearance="warning"
+          title={`Teamwork Graph context: ${graphContext.status}`}
+        >
+          <Text>{graphContext.explanation}</Text>
+        </SectionMessage>
+      )}
+      {teams.length === 0 && graphContext.status === 'ok' && (
+        <Text>No approver teams returned by Teamwork Graph.</Text>
+      )}
+      {teams.map((t) => (
+        <Inline key={t.id} space="space.100" alignBlock="center">
+          <Lozenge appearance="discovery">TEAM</Lozenge>
+          <Text weight="bold">{t.displayName ?? t.id}</Text>
+        </Inline>
+      ))}
+      {goals.length === 0 && graphContext.status === 'ok' && (
+        <Text>No approver goals or projects returned by Teamwork Graph.</Text>
+      )}
+      {goals.map((g) => (
+        <Inline key={g.id} space="space.100" alignBlock="center">
+          <Lozenge appearance="discovery">
+            {g.type === 'AtlassianGoal' ? 'GOAL' : 'PROJECT'}
+          </Lozenge>
+          <Text weight="bold">
+            {g.name ?? g.key ?? g.id}
+            {g.name && g.key ? ` (${g.key})` : ''}
+          </Text>
+        </Inline>
+      ))}
+    </Stack>
+  );
+};
+
+const App = () => {
+  const [state, setState] = useState(null);
+  const [result, setResult] = useState(null);
+  const [verification, setVerification] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  // Judge Demo Mode lives on the global page only; the issue panel keeps
+  // showing the real mandate's live verdict, untouched by demo state.
+  const [isGlobalPage, setIsGlobalPage] = useState(false);
+  const [demo, setDemo] = useState(null);
+  const [demoResult, setDemoResult] = useState(null);
+
+  const load = () => {
+    setError(null);
+    invoke('getState')
+      .then((s) => { setState(s); setVerification(s.receiptVerification); })
+      .catch((e) => setError(String(e?.message ?? e)));
+  };
+
+  useEffect(load, []);
+  useEffect(() => {
+    view.getContext()
+      .then((ctx) => {
+        if (ctx?.extension?.moduleKey !== 'freshmandate-panel') {
+          setIsGlobalPage(true);
+          invoke('getDemoState').then(setDemo).catch((e) => setError(String(e?.message ?? e)));
+        }
+      })
+      .catch(() => { /* context unavailable: panel behaviour, no demo section */ });
+  }, []);
+
+  const runDemo = async (scenario) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await invoke('runDemoScenario', { scenario });
+      setDemoResult(r);
+      setDemo((d) => (d ? { ...d, scenario: r.scenario, receiptVerification: r.receiptVerification } : d));
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally { setBusy(false); }
+  };
+
+  const runCheck = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await invoke('runCheck', {}));
+      setVerification(await invoke('verifyReceipts', {}));
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally { setBusy(false); }
+  };
+
+  const verify = async () => {
+    setBusy(true);
+    setError(null);
+    try { setVerification(await invoke('verifyReceipts', {})); }
+    catch (e) { setError(String(e?.message ?? e)); }
+    finally { setBusy(false); }
+  };
+
+  if (error && !state) {
+    return (
+      <Stack space="space.200">
+        <SectionMessage appearance="error" title="FreshMandate could not load">
+          <Text>
+            The panel could not read the mandate state, so no verdict is shown —
+            an unknown mandate is never treated as approved. Error: {error}
+          </Text>
+        </SectionMessage>
+        <Button appearance="primary" onClick={load}>Retry loading</Button>
+      </Stack>
+    );
+  }
+  if (!state) {
+    return (
+      <Inline space="space.100" alignBlock="center">
+        <Spinner label="Loading mandate" />
+        <Text>Loading mandate…</Text>
+      </Inline>
+    );
+  }
+  const { mandate, positioning, pillars } = state;
+  const failedRules = result ? result.rules.filter((r) => !r.pass) : [];
+
+  return (
+    <Stack space="space.300">
+      <Stack space="space.100">
+        <Heading as="h2">{positioning.title}</Heading>
+        <Text weight="bold">{positioning.tagline}</Text>
+        <Text>{positioning.promise}</Text>
+        <Inline space="space.100" shouldWrap>
+          {pillars.map((p) => (
+            <PillarBadge key={p.key} pillarKey={p.key} name={p.name} />
+          ))}
+        </Inline>
+      </Stack>
+
+      {error && (
+        <SectionMessage appearance="error" title="Last action failed">
+          <Text>
+            {error} — the previous state below is unchanged; no new verdict or
+            receipt was produced by the failed action.
+          </Text>
+        </SectionMessage>
+      )}
+
+      <Stack space="space.100">
+        <Heading as="h3">Three pillars</Heading>
+        {pillars.map((p) => (
+          <Inline key={p.key} space="space.100" alignBlock="start">
+            <PillarBadge pillarKey={p.key} name={p.name} />
+            <Text>{p.summary}</Text>
+          </Inline>
+        ))}
+      </Stack>
+
+      {isGlobalPage && demo && (
+        <Stack space="space.100">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Lozenge appearance="moved" isBold>DEMO-SCENARIO</Lozenge>
+            <Heading as="h3">Judge Demo Mode</Heading>
+          </Inline>
+          <SectionMessage appearance="information" title="Reproduce the verdict story on your own site">
+            <Text>
+              This site does not need our demo issues or SOP page. Each button
+              sets a labelled demo-scenario state on demo mandate {demo.mandateId}
+              and runs the same deterministic engine; the receipt is issued,
+              hash-chained, and marked demo-scenario inside its payload. Start
+              with “Blocker open” — the first check is HOLD 10/11 — then close
+              the blocker, drift the SOP, and supersede the decision.
+            </Text>
+          </SectionMessage>
+          <Inline space="space.100" shouldWrap>
+            {demo.scenarios.map((s) => (
+              <Button
+                key={s.key}
+                appearance={demo.scenario === s.key ? 'primary' : 'default'}
+                onClick={() => runDemo(s.key)}
+                isDisabled={busy}
+              >
+                {s.label} → {s.expectedVerdict}
+              </Button>
+            ))}
+          </Inline>
+          {!demoResult && (
+            <Text>
+              Current demo-scenario state: {demo.scenario}. No demo check run
+              yet in this session — press “Blocker open → HOLD” to begin.
+            </Text>
+          )}
+          {demoResult && (
+            <Stack space="space.100">
+              <SectionMessage
+                appearance={verdictBanner[demoResult.verdict] ?? 'information'}
+                title={`Demo-scenario verdict: ${demoResult.verdict}`}
+              >
+                <Stack space="space.100">
+                  <Inline space="space.100" alignBlock="center" shouldWrap>
+                    <Lozenge appearance="moved" isBold>DEMO-SCENARIO</Lozenge>
+                    <Lozenge appearance={verdictAppearance[demoResult.verdict]} isBold>
+                      {demoResult.verdict}
+                    </Lozenge>
+                    <Text weight="bold">
+                      {demoResult.scenarioLabel}: {demoResult.rules.filter((r) => r.pass).length}/
+                      {demoResult.rules.length} rules passed
+                      {demoResult.rules.some((r) => !r.pass)
+                        ? ` — failing: ${demoResult.rules.filter((r) => !r.pass).map((r) => r.key).join(', ')}`
+                        : ''}
+                    </Text>
+                  </Inline>
+                  <Text>{demoResult.scenarioDescription}</Text>
+                  <Text>{verdictMeaning[demoResult.verdict] ?? ''}</Text>
+                </Stack>
+              </SectionMessage>
+              <Stack space="space.050">
+                {demoResult.rules.map((r) => (
+                  <Text key={r.key} weight={r.pass ? 'regular' : 'bold'}>
+                    {r.pass ? '✓' : '✗'} {r.key} — {r.reason}
+                  </Text>
+                ))}
+              </Stack>
+              <Inline space="space.100" alignBlock="center" shouldWrap>
+                <PillarBadge pillarKey="trust" name="Trust" />
+                <Text>
+                  Demo-scenario receipt (source: {demoResult.receipt.source},
+                  scenario: {demoResult.receipt.scenario}, self-check{' '}
+                  {demoResult.receiptSelfCheck ? 'OK' : 'FAILED'}):
+                </Text>
+                <Code>{demoResult.receipt.hash}</Code>
+              </Inline>
+              <Verification verification={demoResult.receiptVerification} />
+            </Stack>
+          )}
+        </Stack>
+      )}
+
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center">
+          <PillarBadge pillarKey="control" name="Control" />
+          <Heading as="h3">Mandate {mandate.id}</Heading>
+        </Inline>
+        <Text weight="bold">{mandate.title}</Text>
+        <Text>
+          Cap {mandate.perTransactionCap} {mandate.currency} ·
+          budget spent {mandate.budgetSpent}/{mandate.budgetTotal} {mandate.currency} ·
+          decision {mandate.decision.id} ({mandate.decision.status}) ·
+          SOP page {mandate.sop.pageId} approved at v{mandate.sop.version}
+          {mandate.sop.hashSource ? ` (hash: ${mandate.sop.hashSource})` : ''}
+        </Text>
+        <Text>
+          No consequential action runs on a mandate that has expired, changed,
+          been revoked, or is no longer valid. The deterministic engine decides
+          ALLOW, HOLD, or REAPPROVE; the agent only explains.
+        </Text>
+        <Button appearance="primary" onClick={runCheck} isDisabled={busy}>
+          {busy ? 'Checking…' : 'Check mandate freshness'}
+        </Button>
+      </Stack>
+
+      {!result && (
+        <EmptyState
+          header="No freshness check run yet"
+          description="No verdict exists until the deterministic engine runs. Press “Check mandate freshness” — until then this mandate must be treated as unverified, not approved."
+          width="narrow"
+        />
+      )}
+
+      {result && (
+        <Stack space="space.200">
+          <SectionMessage
+            appearance={verdictBanner[result.verdict] ?? 'information'}
+            title={`Verdict: ${result.verdict}`}
+          >
+            <Stack space="space.100">
+              <Inline space="space.100" alignBlock="center">
+                <Lozenge appearance={verdictAppearance[result.verdict]} isBold>
+                  {result.verdict}
+                </Lozenge>
+                <Text weight="bold">
+                  {result.rules.length - failedRules.length}/{result.rules.length} rules passed
+                  {failedRules.length > 0
+                    ? ` — failing: ${failedRules.map((r) => r.key).join(', ')}`
+                    : ''}
+                </Text>
+              </Inline>
+              <Text>{verdictMeaning[result.verdict] ?? ''}</Text>
+            </Stack>
+          </SectionMessage>
+
+          <Stack space="space.050">
+            {result.rules.map((r) => (
+              <Text key={r.key} weight={r.pass ? 'regular' : 'bold'}>
+                {r.pass ? '✓' : '✗'} {r.key} — {r.reason}
+              </Text>
+            ))}
+          </Stack>
+
+          {(result.liveSync?.blockers ?? []).map((b) => (
+            <Text key={b.id}>
+              Blocker {b.id}: {b.source === 'jira-live'
+                ? `jira-live "${b.jiraStatus}" (category ${b.statusCategory}) → ${b.effectiveStatus}`
+                : `snapshot-fallback (Jira live read unavailable) → ${b.effectiveStatus}`}
+            </Text>
+          ))}
+          {result.liveSync?.decision && (
+            <Text>
+              Decision {result.liveSync.decision.id}: {result.liveSync.decision.source === 'jira-live'
+                ? `jira-live "${result.liveSync.decision.jiraStatus}" (category ${result.liveSync.decision.statusCategory}) → ${result.liveSync.decision.effectiveStatus}`
+                : `snapshot-fallback (Jira live read unavailable) → ${result.liveSync.decision.effectiveStatus}`}
+            </Text>
+          )}
+          {result.sopBaseline?.captured && (
+            <Text>SOP baseline captured: {result.sopBaseline.reason}</Text>
+          )}
+          {result.sopBaseline?.sopSource === 'approved-snapshot-fallback' && (
+            <SectionMessage appearance="warning" title="SOP drift not checked live">
+              <Text>
+                SOP source: approved snapshot fallback — the Confluence live read
+                was unavailable, so drift could not be checked live this time.
+              </Text>
+            </SectionMessage>
+          )}
+
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <PillarBadge pillarKey="trust" name="Trust" />
+            <Text>
+              Receipt (hash-chained, tamper-evident, self-check{' '}
+              {result.receiptSelfCheck ? 'OK' : 'FAILED'}):
+            </Text>
+            <Code>{result.receipt.hash}</Code>
+          </Inline>
+
+          <Stack space="space.100">
+            <Inline space="space.100" alignBlock="center">
+              <PillarBadge pillarKey="intelligence" name="Intelligence" />
+              <Heading as="h3">Teamwork Graph approver context</Heading>
+            </Inline>
+            <GraphContext graphContext={result.graphContext} />
+          </Stack>
+        </Stack>
+      )}
+
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center">
+          <PillarBadge pillarKey="trust" name="Trust" />
+          <Heading as="h3">Verifiable audit</Heading>
+        </Inline>
+        <Verification verification={verification} />
+        <Button onClick={verify} isDisabled={busy}>
+          {busy ? 'Verifying…' : 'Verify receipt chain'}
+        </Button>
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading as="h3">Lineage</Heading>
+        {(mandate.lineage ?? []).length === 0
+          ? (
+            <Text>
+              No lineage events recorded for this mandate yet — its authorizing
+              decision and approval history will appear here once recorded.
+            </Text>
+          )
+          : mandate.lineage.map((event, i) => (
+            <Text key={`${event.at}-${i}`}>
+              {event.at} · {event.event} · {event.ref}
+              {event.issueKey ? ` (${event.issueKey})` : ''}
+              {event.actor ? ` · ${event.actor}` : ''}
+            </Text>
+          ))}
+      </Stack>
+    </Stack>
+  );
+};
+
+ForgeReconciler.render(<App />);

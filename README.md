@@ -1,0 +1,260 @@
+# FreshMandate — The Authorization Safety Layer for Autonomous AI
+
+**Approved then. Still valid now?**
+
+FreshMandate ensures no consequential action runs on a mandate that has
+expired, changed, been revoked, or is no longer valid. Codegeist 2026
+entry (Apps for Specialized Industries; bonus: Atlassian MCP, Rovo
+Agent, Teamwork Graph). Deadline: 23 Dec 2026, 03:00 WIB.
+
+**Problem.** AI agents act on approvals given earlier — but by execution
+time the SOP may have been edited, the authorizing decision superseded,
+evidence expired, the approver gone, or a blocker reopened. The context
+was true once; it is stale now.
+
+**Product.** Before an agent spends or changes anything, FreshMandate
+re-checks the mandate deterministically and returns **ALLOW / HOLD /
+REAPPROVE** with exact per-rule reasons and a hash-chained receipt. The
+LLM explains; the rules decide. No compliance claims (SOX/HIPAA/FDA)
+are made. Target: a product that can be tested, decisions that can be
+explained, and evidence that can be verified independently.
+
+## Three pillars
+
+| Pillar | What it is | Where it lives |
+|---|---|---|
+| **Intelligence** | Rovo, MCP, Teamwork Graph surface the mandate, lineage, and approver team/goal context to humans and agents | `rovo:agent`, `rovo:skill`, `rovo:mcp`, `src/teamwork-graph.js` |
+| **Control** | Deterministic authorization engine: 11 rules, ALLOW/HOLD/REAPPROVE, exact reasons | `src/core/engine.js` |
+| **Trust** | Cryptographic receipt per check, hash-chained, verifiable audit anyone can recompute | `src/core/trust.js`, UI "Verify receipt chain", `get_mandate_lineage` |
+
+The four actions are identical on every surface: `check_mandate_freshness`,
+`explain_mandate_hold`, `get_mandate_lineage` (includes receipt-chain
+verification), `request_reapproval`.
+
+## Architecture
+
+```
+src/core/engine.js   Deterministic rules + canonical-JSON SHA-256 receipts
+src/core/seed.js     Finance mandate wired to the real demo site (below)
+src/core/trust.js    Trust pillar: receipt-chain verification, SOP baseline
+src/demo.js          Local proof: ALLOW, SOP drifts v1 → v2, HOLD
+src/index.js         Forge backend: UI resolver + 4 action handlers
+src/frontend/        UI Kit global page / issue panel
+manifest.yml         jira:globalPage + jira:issuePanel, rovo:agent,
+                     rovo:skill, rovo:mcp — one action set, four surfaces
+skills/              SKILL.md playbook for the Rovo agent
+test/                node:test suite, zero dependencies
+```
+
+Rules (each returns pass/fail + exact reason + evidence): recipient
+allowlist, positive amount, per-transaction cap, remaining budget, mandate
+expiry, decision still accepted (not superseded), SOP version/hash unchanged
+since approval, required evidence fresh, separation of duties
+(approver ≠ requester/executor), approver active with required authority,
+no open blockers. REAPPROVE outranks HOLD.
+
+Receipts: canonical JSON payload (mandate, request, verdict, rule outcomes,
+context hash, timestamp) hashed with SHA-256 and chained to the previous
+receipt. Verification is a product surface, not just a library function:
+the UI "Verify receipt chain" button and the `get_mandate_lineage` action
+walk the stored chain from head to genesis and recompute every hash,
+reporting per receipt whether hash and link hold — including an honest
+empty state before the first check and a loud BROKEN on any tampering.
+
+SOP baseline capture: the seed SOP hash is over local snapshot text while
+the live check hashes the Confluence storage body, so the first live
+check at the approved version captures the real storage-body hash as the
+baseline (`decideSopBaseline` in `src/core/trust.js`). Capture is
+explicit — reported in the check output and recorded in lineage — and
+can never mask drift: if the page already moved past the approved
+version, nothing is captured and the drift rule HOLDs as designed.
+
+## How judges verify each claim
+
+| Claim | Verification |
+|---|---|
+| Verdict is deterministic | `npm test` — same input, same verdict and receipt hash |
+| SOP drift flips ALLOW → HOLD | `npm run demo`, or edit the SOP page on the demo site and re-check |
+| Superseded decision / reopened blocker also hold | Covered by named unit tests |
+| Receipts are tamper-evident | UI "Verify receipt chain" / `get_mandate_lineage`; tamper + chain tests in `test/engine.test.js`, `test/trust.test.js` |
+| Rovo agent is live | Verified 18 Dec 2026 on the enterprise demo site `one-atlas-h3p9x.atlassian.net`: the FreshMandate agent was found via **Browse agents**, `check_mandate_freshness` was invoked from chat, and the agent answered **ALLOW via snapshot fallback** (labelled as such — not a `jira-live` read; see the HOLD note under "Demo site data") with the receipt hash self-check OK |
+| MCP tools are real (Rovo Studio) | Verified 18 Dec 2026: the four tools appear under **Connected apps** in Rovo Studio on the demo site — that is where Atlassian's own tutorial says `rovo:mcp` tools surface for custom agents |
+| MCP tools via external MCP client | **Not yet proven active.** External exposure is disabled by default and a site/org admin must enable it per installation (see "MCP status" below); until that toggle is on and a client lists/calls the tools at `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`, this claim is unproven |
+| Production deploy | App deployed to the production environment 18 Dec 2026 (in addition to development) |
+| Agent does not invent verdicts | Agent prompt + SKILL.md forbid deciding; actions return the verdict |
+
+## Demo site data (real, created 18 Dec 2026)
+
+Site: https://freshmandate.atlassian.net — Jira Free, Confluence Free.
+Rovo access shows Active in admin, but Rovo itself is only entitled on
+Standard/Premium/Enterprise plans, so there is no Ask Rovo surface on
+this Free site (see "Rovo visibility" below).
+`src/core/seed.js` (`DEMO_SITE`) points at these objects:
+
+| Object | Key / ID | Status on site | URL |
+|---|---|---|---|
+| SOP page "SOP-PAY-114 Supplier Payment Procedure" (space FIN) | pageId 131084, version 1 | current | https://freshmandate.atlassian.net/wiki/spaces/FIN/pages/131084/SOP-PAY-114+Supplier+Payment+Procedure |
+| Request REQ-9001 | KAN-4 | To Do | https://freshmandate.atlassian.net/browse/KAN-4 |
+| Decision DEC-118 | KAN-5 | Done (accepted) | https://freshmandate.atlassian.net/browse/KAN-5 |
+| Blocker BLK-77 (blocks KAN-4) | KAN-6 | **open** | https://freshmandate.atlassian.net/browse/KAN-6 |
+| Approver M Zul | accountId `712020:bf4d3ee5-d6e7-4de7-9112-e320cfcf98a0` | active | — |
+
+**Local seed vs live site — read before quoting a verdict.** Because
+KAN-6 is open on the site, the real mandate is **HOLD** until that
+blocker is closed. The local seed deliberately models the
+blocker-closed baseline (`blockers[0].status: 'Done'`, with
+`siteStatus: 'open'` recording the site truth) so `npm run demo`
+isolates the SOP-drift story: ALLOW at approved SOP v1, HOLD after the
+SOP moves to v2. The local ALLOW is not the current site verdict.
+At check time the app now re-reads blocker KAN-6 and decision KAN-5
+from Jira REST (`src/jira-sync.js`): the live `statusCategory` drives
+`no_open_blockers` / `decision_accepted`, so an open KAN-6 HOLDs the
+site verdict even though the seed snapshot says Done. Every mapped
+value is labelled `jira-live` or `snapshot-fallback` in the panel and
+in action explanations; a failed Jira read falls back to the snapshot
+explicitly, never silently. Evidence status remains a seed snapshot.
+Likewise the seed SOP hash is over the local snapshot text:
+capture the Confluence storage-body hash of page 131084 into the stored
+mandate at deploy time so the live drift check compares like with like.
+Demo flow on site: close KAN-6 → ALLOW; edit the SOP page (v1 → v2) →
+HOLD with the exact drift reason. The first live check captures the SOP
+storage-body baseline explicitly (see Architecture); after that, any
+SOP edit HOLDs on version/hash drift.
+
+## Run locally (no Atlassian account needed)
+
+```bash
+npm test    # unit tests (engine + Teamwork Graph + Trust)
+npm run demo
+```
+
+## Remaining steps
+
+Status 18 Dec 2026: registered on Devpost, app deployed to the
+development **and production** environments, installed in Jira +
+Confluence on freshmandate.atlassian.net, and verified live in Rovo
+on the enterprise demo site `one-atlas-h3p9x.atlassian.net` (agent
+found via Browse agents, `check_mandate_freshness` invoked, ALLOW via
+snapshot fallback, receipt hash self-check OK; tools visible as
+Connected apps in Rovo Studio). External MCP endpoint exposure is
+not yet proven active (see "MCP status"). No project submission or
+posting yet.
+
+1. **Devpost** — done 18 Dec 2026: Zul is registered solo (Google,
+   mzul7734). No project created/submitted yet.
+2. **Atlassian account + Forge CLI** — done 18 Dec 2026: app registered
+   (real `app.id` in `manifest.yml`), dependencies updated/installed
+   (@forge/api 8.6.1, bridge 7.5.1, kvs 2.1.5, react 12.6.2,
+   resolver 2.0.2, cli 16.2.0 dev, react 18.3.1), `forge lint` clean,
+   development deploy + Jira/Confluence install on the demo site done.
+3. **Demo site spike** — deployed/installed on
+   https://freshmandate.atlassian.net; panel verified live 18 Dec 2026.
+   Rovo verification moved to the enterprise demo site
+   `one-atlas-h3p9x.atlassian.net` and passed 18 Dec 2026 (Browse
+   agents → FreshMandate → `check_mandate_freshness` invoked → ALLOW
+   via snapshot fallback, receipt hash self-check OK; four tools
+   visible under Connected apps in Rovo Studio). Still to verify
+   live: external MCP client against the per-app endpoint (admin
+   toggle first — see "MCP status"), Teamwork Graph returning data,
+   receipt-chain verification in the UI.
+   Teamwork Graph is implemented in `src/teamwork-graph.js` (curated
+   `atlassianUserInTeams` + `atlassianUserGoalsAndProjects` with `echo`
+   self-check, attached to check output as `graphContext`);
+   `approver.accountId` is set in the seed — confirm the query returns
+   data, since empty results are silent when read:graph scopes are not
+   granted, and the output says so. The 12 scopes are frozen in the
+   manifest (including `read:page:confluence`, added 18 Dec 2026 before
+   first deploy/install to satisfy `forge lint` for the Confluence
+   GET /pages/{id} call); do not change them after first deploy, or
+   judges may test an old major version.
+4. **Seed the demo site** — done 18 Dec 2026: SOP page 131084 (FIN, v1),
+   KAN-4/KAN-5/KAN-6 created and wired into `src/core/seed.js` (see
+   "Demo site data" above; KAN-6 open = site HOLD until closed).
+5. **Production deploy + Sharing** — production deploy done 18 Dec 2026;
+   still to do: enable distribution sharing, test the installation
+   link on a clean site as a judge would.
+6. **Video (<5 min, public YouTube) + Devpost submit** — only after Zul
+   previews and approves; submit on the evening of 22 Dec WIB, not at the
+   03:00 deadline.
+
+## Rovo visibility — why the agent does not appear on the Free site
+
+Checked against official Atlassian docs 18 Dec 2026. The manifest is
+not the problem: `rovo:agent` needs only key/name/prompt, the action
+module is correctly named `action`, `app.rovo` metadata is present,
+and the development environment is fine for owner testing (the
+official hello-world tutorial deploys to development and sees the
+agent in Chat). Sharing/distribution is only needed for other admins
+to install; assignable/agentConnector is for remote A2A agents.
+
+The root cause is entitlement: Rovo is available on Standard, Premium,
+and Enterprise plans; the Free site has no Rovo surface, so there is
+no Chat/Ask Rovo and no Browse Agents for the Forge agent to appear
+in, and the admin Agents list (native/Studio agents, Guard Premium
+scope) shows 0. Forge agents are verified per user via
+Chat → agent selector → Browse Agents → Enable on a Rovo-entitled
+site — not via the admin Agents list.
+
+Fix paths: provision the Forge demo site (`forge site provision`,
+enterprise editions incl. Rovo, 90 days) and install there for Rovo/
+MCP verification and the demo video; or upgrade/trial Jira/Confluence
+to Standard+ (org admin needs a verified business domain). Judge
+instructions must state the test site needs Rovo (paid plan or demo
+site), then Chat → Browse Agents → Enable. Sources:
+developer.atlassian.com/platform/forge/build-a-hello-world-rovo-agent,
+support.atlassian.com/organization-administration/docs/manage-rovo-access,
+developer.atlassian.com/platform/forge/provision-a-demo-development-site.
+
+Update 18 Dec 2026: the demo-site path worked — on
+`one-atlas-h3p9x.atlassian.net` the agent was found via Browse agents
+and answered from chat (see verification table). The Free site still
+has no Rovo surface; that part is unchanged.
+
+## MCP status — Connected apps proven, external endpoint not yet
+
+Honest status 18 Dec 2026, checked against official Atlassian docs
+the same day. Two different surfaces are easy to confuse:
+
+- **Inside Rovo (proven).** A `rovo:mcp` module exposes its actions
+  as tools to custom agents in Rovo Studio, where they appear under
+  **Connected apps** in the Add-tools picker — not in the list of
+  external MCP servers. That list is the reverse direction (adding a
+  third-party MCP server *into* Rovo). FreshMandate's four tools
+  (`check_mandate_freshness`, `explain_mandate_hold`,
+  `get_mandate_lineage`, `request_reapproval`) are visible there on
+  the demo site, and `check_mandate_freshness` has been invoked from
+  the Rovo agent.
+- **External MCP clients (not yet proven active).** `rovo:mcp` does
+  **not** automatically expose tools to third-party MCP clients:
+  external exposure is **disabled by default**. A site or org admin
+  must enable it per app installation in Atlassian Administration
+  (admin.atlassian.com) → **Apps → Sites → *your site* → Connected
+  apps** → select the Forge app → open its app details → under
+  **Tools**, turn on the tools to expose. Only then can a client
+  connect to the per-app endpoint
+  `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`
+  (the UUID from `app.id` in `manifest.yml`), complete the OAuth 2.1
+  consent (site picker lists only sites where the app is installed
+  *and* exposure is enabled), and list/call the tools subject to the
+  invoking user's permissions. Rovo MCP is in Preview.
+
+So the remaining verification is: admin enables the tools for the
+`one-atlas-h3p9x.atlassian.net` installation, then an MCP client
+connects to the endpoint above, `tools/list` returns the four tools,
+and each is called once (`request_reapproval` is a CREATE action — it
+posts a comment on the Jira issue, so verify it against an issue that
+exists on that site). Until that run is recorded, external MCP access
+is a documented capability of the manifest, not a proven live claim.
+
+Sources:
+https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
+(module, disabled-by-default external exposure, admin path, endpoint
+pattern, OAuth consent);
+https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/
+(Connected apps picker step; third-party client steps);
+https://support.atlassian.com/organization-administration/docs/configure-tools-for-an-external-mcp-server/
+(admin tool configuration);
+https://support.atlassian.com/organization-administration/docs/add-an-external-mcp-server-from-atlassian-administration
+(the reverse direction: external servers added into Rovo);
+https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/
+(demo site = enterprise editions incl. Rovo).
