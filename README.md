@@ -53,7 +53,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 80/80 tests passing; development v3.3.0, production v3.4.0.
+- 81/81 tests passing; development v3.3.0, production v3.4.0.
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
@@ -76,7 +76,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 80/80 tests passing. Honest limit: multi-instance
+permit binding swap. 81/81 tests passing. Honest limit: multi-instance
 Forge receipt locking is best-effort (KVS has no atomic CAS); the
 head-verify/rebuild loop is the fork defence, documented in
 src/core/receipt-store.js.

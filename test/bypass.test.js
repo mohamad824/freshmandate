@@ -68,3 +68,15 @@ test('bypass refused: permit reuse, expiry, revocation, TOCTOU, binding swap', a
     'permit_revoked');
   assert.equal(calls, 1);
 });
+
+test('universal: same gate guards delete/send/modify actions', async () => {
+  for (const action of ['delete_resource', 'send_document', 'modify_record']) {
+    const ok = ev((m) => { m.agent.actions = [action]; },
+      (r) => { r.action = action; });
+    assert.equal(ok.verdict, 'ALLOW', action);
+    const wrong = ev((m) => { m.agent.actions = [action]; },
+      (r) => { r.action = 'supplier_payment'; });
+    assert.notEqual(wrong.verdict, 'ALLOW', `${action} mandate must not pay`);
+    assert.equal(issuePermit(wrong, NOW), null);
+  }
+});
