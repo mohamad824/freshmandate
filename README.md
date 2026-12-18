@@ -19,6 +19,13 @@ LLM explains; the rules decide. No compliance claims (SOX/HIPAA/FDA)
 are made. Target: a product that can be tested, decisions that can be
 explained, and evidence that can be verified independently.
 
+FreshMandate is a universal authorization safety layer, not a payments
+app: it sits before any consequential AI action — payments, data
+changes, deletions, document sends, resource modifications — and checks
+the mandate is still fresh before a single-use permit lets it execute.
+Finance (supplier payment) is the demonstrated instance; the engine is
+action-agnostic.
+
 ## Three pillars
 
 | Pillar | What it is | Where it lives |
