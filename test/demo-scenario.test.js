@@ -77,3 +77,11 @@ test('every declared scenario matches its expected verdict', () => {
     assert.match(meta.description, /demo scenario/i, meta.key);
   }
 });
+
+test('non-finance demo scenario: delete_resource ALLOW under same gate', () => {
+  const s = applyDemoScenario('delete-resource');
+  const r = evaluateMandate({ mandate: s.mandate, request: s.request,
+    context: { now: '2026-12-18T10:00:00.000Z', currentSop: s.currentSop, source: s.source, scenario: s.scenario } });
+  assert.equal(r.verdict, 'ALLOW');
+  assert.equal(r.receipt.action, 'delete_resource');
+});

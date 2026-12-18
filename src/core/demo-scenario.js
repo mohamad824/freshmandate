@@ -49,6 +49,12 @@ export const DEMO_SCENARIOS = Object.freeze([
     description: 'Demo scenario: authorizing decision DEC-118 was superseded, so a human must re-approve under the current decision.',
   }),
   Object.freeze({
+    key: 'delete-resource',
+    label: 'Delete resource (non-finance)',
+    expectedVerdict: 'ALLOW',
+    description: 'Demo scenario: same universal gate, non-finance action — an agent deletes an archived resource under a fresh mandate. Finance is one instance, not the boundary.',
+  }),
+  Object.freeze({
     key: 'reset',
     label: 'Reset demo',
     expectedVerdict: 'HOLD',
@@ -109,11 +115,18 @@ export function applyDemoScenario(key) {
     };
   }
 
+  let request = demoRequest();
+  if (scenario === 'delete-resource') {
+    mandate.agent = { id: 'agent:ops-bot', actions: ['delete_resource'], targets: ['resource:customer-archive'] };
+    mandate.recipientAllowlist = ['resource:customer-archive'];
+    request = { ...request, action: 'delete_resource', recipientId: 'resource:customer-archive',
+      amount: 1, agentId: 'agent:ops-bot', executorId: 'agent:ops-bot', requesterId: 'agent:ops-bot' };
+  }
   return {
     scenario,
     meta: demoScenarioMeta(scenario),
     mandate,
-    request: demoRequest(),
+    request,
     currentSop,
     source: DEMO_SOURCE,
   };
