@@ -1,6 +1,6 @@
 # Independent Audit Report — FreshMandate (19 Dec 2026)
 
-Base commit audited: 6107a01. Repo is private; this report lives in-repo only.
+Base commit audited: 6107a01. Repo is public (19 Dec 2026).
 Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
 
 - Static: Gitleaks full history no leaks; Semgrep 0 findings (prior run);
@@ -15,3 +15,9 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   push/PR; Forge deploy not in CI (Atlassian credentials).
 - Honest limits: MCP authenticated tools/list unproven; fresh install on a
   clean site via installation link unproven; not production-ready claimed.
+
+## Sync 19 Dec 2026
+
+Production v3.5.0; 82/82 tests. Three distinct screenshot state cards
+in docs/screenshots/ (hash-distinct, DEMO-SCENARIO labelled); docs
+consistency guard `npm run check:docs` runs blocking in CI.

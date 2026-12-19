@@ -309,3 +309,9 @@ https://support.atlassian.com/organization-administration/docs/add-an-external-m
 (the reverse direction: external servers added into Rovo);
 https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/
 (demo site = enterprise editions incl. Rovo).
+
+## Screenshots (verified live UI states, 19 Dec 2026)
+
+Three distinct DEMO-SCENARIO state cards: `docs/screenshots/screenshot-1.png` (HOLD), `docs/screenshots/screenshot-2.png` (ALLOW), `docs/screenshots/screenshot-3.png` (REAPPROVE). Distinctness and
+README/audit version + test-claim consistency are enforced in CI by
+`npm run check:docs` (blocking).
