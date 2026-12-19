@@ -10,7 +10,7 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,
   binding swap — all execute zero times), trust.test.js (receipt tamper,
-  swapped predecessor), permit.test.js, execution-gate.test.js. 82/82 pass.
+  swapped predecessor), permit.test.js, execution-gate.test.js. 84/84 pass.
 - Reproducibility: package-lock.json committed; CI runs npm ci + test on
   push/PR; Forge deploy not in CI (Atlassian credentials).
 - Honest limits: MCP authenticated tools/list unproven; fresh install on a
@@ -18,6 +18,13 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
 
 ## Sync 19 Dec 2026
 
-Production v3.5.0; 82/82 tests. Three distinct screenshot state cards
+Production v3.5.0; 84/84 tests. Added 19 Dec 2026: mandate-expired
+demo scenario (REAPPROVE, no permit, executor 0 times) and named
+SOP-drift TOCTOU permit test (permit under SOP v1, drift to v2,
+`toctou_recheck_hold`, executor 0 times); `npm run demo` prints both.
+Scenario button not yet deployed (production still v3.5.0; minor deploy
+pending Forge login). External MCP: discovery + DCR (profile ai.dcr3p)
+verified live via connector/mcp-external-check.mjs; browser consent +
+authenticated tools/list still unproven. Three distinct screenshot state cards
 in docs/screenshots/ (hash-distinct, DEMO-SCENARIO labelled); docs
 consistency guard `npm run check:docs` runs blocking in CI.

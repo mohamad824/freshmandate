@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateMandate, verifyChain, verifyReceipt } from '../src/core/engine.js';
+import { attemptGatedExecution } from '../src/core/execution-gate.js';
+import { issuePermit } from '../src/core/permit.js';
 import {
   DEMO_MANDATE_ID,
   DEMO_SCENARIOS,
@@ -12,7 +14,7 @@ import {
 const NOW = '2026-12-18T09:00:00.000Z';
 
 function runScenario(key, previousReceipt = null) {
-  const s = applyDemoScenario(key);
+  const s = applyDemoScenario(key, Date.parse(NOW));
   return evaluateMandate({
     mandate: s.mandate,
     request: s.request,
@@ -84,4 +86,16 @@ test('non-finance demo scenario: delete_resource ALLOW under same gate', () => {
     context: { now: '2026-12-18T10:00:00.000Z', currentSop: s.currentSop, source: s.source, scenario: s.scenario } });
   assert.equal(r.verdict, 'ALLOW');
   assert.equal(r.receipt.action, 'delete_resource');
+});
+
+test('mandate-expired scenario: REAPPROVE, no permit, executor runs 0 times', async () => {
+  const r = runScenario('mandate-expired');
+  assert.equal(r.verdict, 'REAPPROVE');
+  assert.deepEqual(r.failedRules, ['mandate_not_expired']);
+  assert.equal(issuePermit(r, Date.parse(NOW)), null);
+  let calls = 0;
+  const gate = await attemptGatedExecution(r, async () => { calls += 1; return 'paid'; });
+  assert.equal(gate.executed, false);
+  assert.equal(gate.blocked, true);
+  assert.equal(calls, 0);
 });

@@ -53,7 +53,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 82/82 tests passing; development v3.4.0, production v3.5.0.
+- 84/84 tests passing; development v3.4.0, production v3.5.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -77,7 +77,16 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 82/82 tests passing. Honest limit: multi-instance
+permit binding swap. 84/84 tests passing, including two named proofs
+added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
+`mandate_not_expired` only, no permit issued, executor runs 0 times)
+and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
+SOP edited to v2 inside the permit TTL, execution refused
+`toctou_recheck_hold`, executor runs 0 times — the old approval does
+not survive the SOP change). `npm run demo` prints both execution-0
+results. The `mandate-expired` scenario button is in the repo but not
+yet in the deployed production v3.5.0 build (minor deploy pending
+Forge login); the engine/permit behaviour it exercises is already live. Honest limit: multi-instance
 Forge receipt locking is best-effort (KVS has no atomic CAS); the
 head-verify/rebuild loop is the fork defence, documented in
 src/core/receipt-store.js.
@@ -88,7 +97,8 @@ src/core/receipt-store.js.
 src/core/engine.js   Deterministic rules + canonical-JSON SHA-256 receipts
 src/core/seed.js     Finance mandate wired to the real demo site (below)
 src/core/trust.js    Trust pillar: receipt-chain verification, SOP baseline
-src/demo.js          Local proof: ALLOW, SOP drifts v1 → v2, HOLD
+src/demo.js          Local proof: ALLOW → SOP HOLD, expired REAPPROVE
+                     (executor 0), SOP-drift TOCTOU permit refusal (0)
 src/index.js         Forge backend: UI resolver + 4 action handlers
 src/frontend/        UI Kit global page / issue panel
 manifest.yml         jira:globalPage + jira:issuePanel, rovo:agent,
@@ -296,6 +306,21 @@ and each is called once (`request_reapproval` is a CREATE action — it
 posts a comment on the Jira issue, so verify it against an issue that
 exists on that site). Until that run is recorded, external MCP access
 is a documented capability of the manifest, not a proven live claim.
+
+Update 19 Dec 2026: the BackupBlindspot-proven method is now scripted in
+`connector/mcp-external-check.mjs` and its non-browser stages are
+verified live against this app: protected-resource metadata resolves
+(resource = the endpoint above; scopes_supported includes read:me,
+read:account, offline_access, read:jira-work, write:jira-work,
+search:confluence, read:page:confluence), authorization-server metadata
+resolves, and Dynamic Client Registration with client profile
+`ai.dcr3p` was accepted. The script then prints an authorize URL
+(PKCE S256, RFC 8707 `resource=` on authorize and token exchange) and
+waits on a loopback callback for the browser consent — that consent,
+and therefore authenticated `tools/list`, is still **not proven** for
+FreshMandate until a browser session approves it on a site where the
+"Expose tools to MCP-compatible apps" toggle is Enabled. No token,
+code, or secret is printed or stored by the script.
 
 Sources:
 https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/

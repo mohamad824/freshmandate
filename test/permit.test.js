@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { issuePermit, executeWithPermit, revokeMandatePermits, PERMIT_TTL_MS } from '../src/core/permit.js';
 import { evaluateMandate } from '../src/core/engine.js';
-import { seedMandate, seedRequest } from '../src/core/seed.js';
+import { seedMandate, seedRequest, SOP_V2_TEXT } from '../src/core/seed.js';
+import { sha256 } from '../src/core/engine.js';
 
 const NOW = Date.parse('2026-12-18T10:00:00.000Z');
 function allowResult(mut) {
@@ -72,4 +73,26 @@ test('missing check time is UNVERIFIED, never local-clock ALLOW', () => {
     context: { currentSop: m.sop } });
   assert.equal(r.verdict, 'UNVERIFIED');
   assert.ok(r.failedRules.includes('check_time_supplied'));
+});
+
+// The SOP-drift TOCTOU case by name: permit minted under approved SOP v1,
+// SOP edited to v2 before execution, re-check HOLDs, executor never runs.
+// The old approval does not survive the SOP change, even inside the TTL.
+test('TOCTOU: SOP drift after permit issuance voids execution (0 calls)', async () => {
+  const s = store();
+  const p = issuePermit(allowResult(), NOW);
+  await s.set(p.permitId, p);
+  let calls = 0;
+  const r = await executeWithPermit({ store: s, permitId: p.permitId, nowMs: NOW + 1000,
+    recheck: async () => {
+      const m = seedMandate(); m.blockers = [];
+      return evaluateMandate({ mandate: m, request: seedRequest(),
+        context: { now: new Date(NOW + 1000).toISOString(),
+          currentSop: { version: 2, hash: sha256(SOP_V2_TEXT), source: 'confluence-live' } } });
+    },
+    execute: async () => { calls += 1; } });
+  assert.equal(r.executed, false);
+  assert.equal(r.reason, 'toctou_recheck_hold');
+  assert.deepEqual(r.fresh.failedRules, ['sop_unchanged_since_approval']);
+  assert.equal(calls, 0);
 });

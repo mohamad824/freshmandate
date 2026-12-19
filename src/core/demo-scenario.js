@@ -15,6 +15,8 @@
 //   close-blocker       -> ALLOW     13/13
 //   sop-drift           -> HOLD      12/13 (sop_unchanged_since_approval)
 //   decision-superseded -> REAPPROVE 12/13 (decision_accepted)
+//   mandate-expired     -> REAPPROVE 13/14 (mandate_not_expired); the
+//                          execution gate runs the executor 0 times
 //   reset               -> back to blocker-open (the initial state)
 import { sha256 } from './engine.js';
 import { SOP_V1_TEXT, SOP_V2_TEXT, seedMandate, seedRequest } from './seed.js';
@@ -47,6 +49,12 @@ export const DEMO_SCENARIOS = Object.freeze([
     label: 'Decision superseded',
     expectedVerdict: 'REAPPROVE',
     description: 'Demo scenario: authorizing decision DEC-118 was superseded, so a human must re-approve under the current decision.',
+  }),
+  Object.freeze({
+    key: 'mandate-expired',
+    label: 'Mandate expired',
+    expectedVerdict: 'REAPPROVE',
+    description: 'Demo scenario: the mandate expiry has passed and nothing else changed, so no permit is issued and the executor runs 0 times until a human re-approves.',
   }),
   Object.freeze({
     key: 'delete-resource',
@@ -94,7 +102,11 @@ export function demoRequest() {
 
 // Resolve one scenario key into the exact mandate + current SOP the engine
 // evaluates. Unknown keys fall back to the initial state, never to ALLOW.
-export function applyDemoScenario(key) {
+// nowMs only anchors the mandate-expired scenario (expiry one day before
+// the check, evidence pushed out so expiry is the ONLY failing rule
+// whenever the demo runs); the resolved inputs land in the receipt replay
+// bundle, so the verdict stays reproducible after the fact.
+export function applyDemoScenario(key, nowMs = Date.now()) {
   const scenario = isDemoScenario(key) ? key : INITIAL_SCENARIO;
   const mandate = demoMandate();
   let currentSop = { version: 1, hash: sha256(SOP_V1_TEXT), source: DEMO_SOURCE };
@@ -113,6 +125,13 @@ export function applyDemoScenario(key) {
       status: 'superseded',
       supersededBy: 'DEC-204',
     };
+  }
+
+  if (scenario === 'mandate-expired') {
+    mandate.expiresAt = new Date(nowMs - 86_400_000).toISOString();
+    mandate.evidence = mandate.evidence.map((e) => ({
+      ...e, expiresAt: new Date(nowMs + 365 * 86_400_000).toISOString(),
+    }));
   }
 
   let request = demoRequest();
