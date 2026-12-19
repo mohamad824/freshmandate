@@ -43,11 +43,23 @@ const APP_ID = '3c3eabf3-c02b-4164-aeaa-667050679f77';
 const RESOURCE = `https://mcp.atlassian.com/forge/${APP_ID}`;
 const PRM_URL = `https://mcp.atlassian.com/.well-known/oauth-protected-resource/forge/${APP_ID}`;
 const REDIRECT_URI = 'https://mohamad824.github.io/backupblindspot-privacy/oauth/callback.html';
-const SCOPES = [
+const BASE_SCOPES = [
   'read:me', 'read:account', 'offline_access',
   'read:jira-work', 'write:jira-work',
   'search:confluence', 'read:page:confluence', 'read:all:twg',
 ];
+// BackupBlindspot's proven consent ALSO requested confluence user+space
+// scopes (dropped from its issued token). FreshMandate attempts omitted
+// them and every exchange was rejected; --variant bb-scopes replicates
+// the proven request exactly. Other variants isolate one variable each:
+// no-resource-token, secret-post, no-resource-authorize.
+const VARIANTS = {
+  'bb-scopes': [...BASE_SCOPES, 'read:confluence-user', 'read:space:confluence'],
+  'no-resource-token': BASE_SCOPES,
+  'secret-post': BASE_SCOPES,
+  'no-resource-authorize': BASE_SCOPES,
+};
+let SCOPES = BASE_SCOPES;
 const STATE_PATH = process.env.FM_OAUTH_STATE
   ?? join(homedir(), '.cache', 'freshmandate-mcp-oauth', 'state.json');
 const TOOLS = [
@@ -72,7 +84,8 @@ async function fetchJson(url, init = {}) {
   return { res, body };
 }
 
-async function prepare(forceNew) {
+async function prepare(forceNew, variant = 'bb-scopes') {
+  SCOPES = VARIANTS[variant] ?? BASE_SCOPES;
   const existing = loadState();
   if (existing && !existing.consumed && !forceNew) {
     console.log('PENDING_FLOW=yes (refusing a second DCR; this is the one clean flow)');
@@ -121,7 +134,7 @@ async function prepare(forceNew) {
     state,
     code_challenge: challenge,
     code_challenge_method: 'S256',
-    resource: RESOURCE,
+    ...(variant === 'no-resource-authorize' ? {} : { resource: RESOURCE }),
     // NO audience parameter (BackupBlindspot-proven pattern).
   }).toString();
 
@@ -136,6 +149,7 @@ async function prepare(forceNew) {
     clientSecret: client.client_secret ?? null,
     verifier,
     state,
+    variant,
     authorizeUrl: authorize.toString(),
   });
   console.log('DCR_REGISTERED=yes (one client; credentials in 0600 state file outside repo, never printed)');
@@ -209,7 +223,8 @@ async function exchange(callbackUrl, skipReapproval) {
       redirect_uri: flow.redirectUri,
       client_id: flow.clientId,
       code_verifier: flow.verifier,
-      resource: flow.resource,
+      ...(flow.variant === 'no-resource-token' ? {} : { resource: flow.resource }),
+      ...(flow.variant === 'secret-post' && flow.clientSecret ? { client_secret: flow.clientSecret } : {}),
       // NO audience parameter.
     });
     // Public client (token_endpoint_auth_method=none, ai.dcr3p profile):
@@ -265,7 +280,7 @@ async function exchange(callbackUrl, skipReapproval) {
 
 const [mode, ...rest] = process.argv.slice(2);
 try {
-  if (mode === 'prepare') await prepare(rest.includes('--force-new'));
+  if (mode === 'prepare') await prepare(rest.includes('--force-new'), (rest.find((a) => a.startsWith('--variant=')) ?? '--variant=bb-scopes').split('=')[1]);
   else if (mode === 'status') {
     const flow = loadState();
     if (!flow) console.log('PENDING_FLOW=no');
