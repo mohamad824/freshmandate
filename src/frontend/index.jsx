@@ -303,7 +303,8 @@ const App = () => {
               and runs the same deterministic engine; the receipt is issued,
               hash-chained, and marked demo-scenario inside its payload. Start
               with “Blocker open” — the first check is HOLD 13/14 — then close
-              the blocker, drift the SOP, and supersede the decision.
+              the blocker, drift the SOP, supersede the decision, expire the
+              mandate, or run the non-finance delete-resource scenario.
             </Text>
           </SectionMessage>
           <Inline space="space.100" shouldWrap>

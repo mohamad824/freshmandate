@@ -23,7 +23,7 @@ function runScenario(key, previousReceipt = null) {
   });
 }
 
-test('initial demo state is blocker open: first check HOLD 12/13', () => {
+test('initial demo state is blocker open: first check HOLD 13/14', () => {
   assert.equal(INITIAL_SCENARIO, 'blocker-open');
   const r = runScenario(INITIAL_SCENARIO);
   assert.equal(r.verdict, 'HOLD');

@@ -30,9 +30,13 @@ context), **Control** (the deterministic authorization engine decides),
 4. **REAPPROVE** — the mandate itself is no longer valid (expired,
    superseded decision, or approver without current authority). Explain
    which, then offer `request_reapproval`. Never suggest proceeding.
-5. **Lineage questions** ("why does this mandate exist?", "who approved
+5. **UNVERIFIED** — a required live source could not be read, so freshness
+   cannot be confirmed. Fail-closed: never treat snapshot data as an ALLOW,
+   never offer `request_reapproval` for UNVERIFIED, and say the check must
+   be re-run when live sources are readable.
+6. **Lineage questions** ("why does this mandate exist?", "who approved
    this?") — call `get_mandate_lineage` and answer only from its output.
-6. **Trust questions** ("prove it", "was this tampered with?") — call
+7. **Trust questions** ("prove it", "was this tampered with?") — call
    `get_mandate_lineage` and quote its receipt-chain verification exactly,
    including a BROKEN result. Never claim a receipt verified unless the
    tool output says so.

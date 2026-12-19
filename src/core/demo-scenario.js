@@ -11,12 +11,13 @@
 //
 // Each scenario is absolute (not cumulative), so the verdict is the same
 // whatever order the buttons are pressed in:
-//   blocker-open        -> HOLD      12/13 (no_open_blockers)
-//   close-blocker       -> ALLOW     13/13
-//   sop-drift           -> HOLD      12/13 (sop_unchanged_since_approval)
-//   decision-superseded -> REAPPROVE 12/13 (decision_accepted)
+//   blocker-open        -> HOLD      13/14 (no_open_blockers)
+//   close-blocker       -> ALLOW     14/14
+//   sop-drift           -> HOLD      13/14 (sop_unchanged_since_approval)
+//   decision-superseded -> REAPPROVE 13/14 (decision_accepted)
 //   mandate-expired     -> REAPPROVE 13/14 (mandate_not_expired); the
 //                          execution gate runs the executor 0 times
+//   delete-resource     -> ALLOW     14/14 (non-finance action, same gate)
 //   reset               -> back to blocker-open (the initial state)
 import { sha256 } from './engine.js';
 import { SOP_V1_TEXT, SOP_V2_TEXT, seedMandate, seedRequest } from './seed.js';
