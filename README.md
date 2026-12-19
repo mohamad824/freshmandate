@@ -56,7 +56,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 85/85 tests passing; development v3.5.0, production v3.6.0.
+- 87/87 tests passing; development v3.5.0, production v3.6.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -80,7 +80,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 85/85 tests passing, including named proofs
+permit binding swap. 87/87 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -89,7 +89,17 @@ SOP edited to v2 inside the permit TTL, execution refused
 not survive the SOP change) and the full recovery loop (SOP edited to
 v2 → HOLD → `request_reapproval` allowed on HOLD → human re-approves
 against SOP v2 → same request re-checks ALLOW 14/14, receipt chained
-to the HOLD receipt). `npm run demo` prints both execution-0 results
+to the HOLD receipt). Added 19 Dec 2026 (evening): the end-to-end
+bypass-attack proof (`test/bypass-attack.test.js`, demo steps 6–7) —
+permit issued at ALLOW, then SOP drift or mandate revocation, agent
+executes anyway: refused (`toctou_recheck_hold` / `permit_revoked`),
+executor runs 0 times, refusal recorded in a hash-chained receipt;
+permit reuse afterwards (even with the SOP restored) is
+refused again, executor still 0. Single-use means single-attempt: a
+refused execution attempt burns the permit, so it can never be reused.
+This hardening is proven in the repo test suite and `npm run demo`;
+production v3.6.0 predates it (deploy not part of this change).
+`npm run demo` prints both execution-0 results
 and the recovery loop (step 5). The `mandate-expired` scenario button
 is deployed: production v3.6.0 and development v3.5.0 (19 Dec 2026,
 `forge deploy` + `forge install list` Up-to-date on both sites).
@@ -143,7 +153,7 @@ Consolidated, dated evidence for every live claim below — Jira UI and
 live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
-including the 19 Dec 2026 re-checks: 85/85 tests, `check:docs` ok,
+including the 19 Dec 2026 re-checks: 87/87 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -228,7 +238,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 85/85 tests passing;
+receipt-chain verification exercised live; 87/87 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

@@ -49,12 +49,17 @@ test('bypass refused: permit reuse, expiry, revocation, TOCTOU, binding swap', a
   let calls = 0;
   const base = { store: s, permitId: p.permitId, nowMs: NOW + 1000,
     recheck: async () => ev(), execute: async () => { calls += 1; } };
-  // binding swap: recheck returns different amount
+  // binding swap: recheck returns different amount; the probe burns
+  // the permit, so even the legitimate attempt afterwards is refused.
   const swap = await executeWithPermit({ ...base,
     recheck: async () => ev(null, (r) => { r.amount = 4000; }) });
   assert.equal(swap.reason, 'permit_binding_mismatch');
-  // legitimate once
-  assert.equal((await executeWithPermit(base)).executed, true);
+  assert.equal(swap.permitBurned, true);
+  assert.equal((await executeWithPermit(base)).reason, 'permit_already_used');
+  assert.equal(calls, 0);
+  // legitimate once, on a fresh permit
+  const pFresh = issuePermit(ev(), NOW); await s.set(pFresh.permitId, pFresh);
+  assert.equal((await executeWithPermit({ ...base, permitId: pFresh.permitId })).executed, true);
   // reuse
   assert.equal((await executeWithPermit(base)).reason, 'permit_already_used');
   assert.equal(calls, 1);

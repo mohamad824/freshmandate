@@ -13,7 +13,7 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,
   binding swap — all execute zero times), trust.test.js (receipt tamper,
-  swapped predecessor), permit.test.js, execution-gate.test.js. 85/85 pass (incl. SOP-change
+  swapped predecessor), permit.test.js, execution-gate.test.js. 87/87 pass (incl. SOP-change
   HOLD → reapproval → ALLOW recovery-loop test).
 - Reproducibility: package-lock.json committed; CI runs npm ci + test on
   push/PR; Forge deploy not in CI (Atlassian credentials).
@@ -37,7 +37,7 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
 
 ## Sync 19 Dec 2026
 
-Production v3.6.0; 85/85 tests. Added 19 Dec 2026: mandate-expired
+Production v3.6.0; 87/87 tests. Added 19 Dec 2026: mandate-expired
 demo scenario (REAPPROVE, no permit, executor 0 times) and named
 SOP-drift TOCTOU permit test (permit under SOP v1, drift to v2,
 `toctou_recheck_hold`, executor 0 times); `npm run demo` prints both.
@@ -70,3 +70,14 @@ probe HTTP 401 `invalid_token` for both `initialize` and `tools/list`
 (19 Dec 2026 20:48 WIB) with protected-resource metadata HTTP 200.
 Authenticated MCP tools/list remains not proven and not claimed; no
 browser used, no new live claim made.
+
+Bypass-attack hardening 19 Dec 2026 (evening): single-use permit is
+now single-attempt — an execution attempt refused by the TOCTOU
+re-check or binding check burns the permit, so restoring the old
+context cannot resurrect it. `test/bypass-attack.test.js` proves both
+attack sequences end to end (permit at ALLOW → SOP drift or mandate
+revocation → execute refused, executor 0, refusal receipt chained to
+the ALLOW receipt → permit reuse refused, executor still 0);
+`npm run demo` steps 6–7 print them. npm test 87/87, check:docs ok.
+Repo/test proof only: production v3.6.0 predates this change, no
+deploy in this change. Authenticated MCP tools/list still not proven.

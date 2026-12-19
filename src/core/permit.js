@@ -8,6 +8,12 @@
 // is no longer ALLOW, or the mandate was revoked after issuance, the
 // permit is void and nothing executes. Revoking a mandate invalidates
 // every outstanding permit for it immediately.
+//
+// Single-use means single-attempt: an execution attempt refused by the
+// TOCTOU re-check or the binding check BURNS the permit. Restoring the
+// old context afterwards (SOP reverted, blocker re-closed) cannot
+// resurrect it; the agent must earn a fresh ALLOW and a fresh permit.
+// A refused permit is never reusable.
 import { createHash } from 'node:crypto';
 
 export const PERMIT_TTL_MS = 60_000;
@@ -47,14 +53,18 @@ export async function executeWithPermit({ store, permitId, nowMs, recheck, execu
   // TOCTOU: re-validate the live context immediately before execution.
   const fresh = await recheck();
   if (fresh.verdict !== 'ALLOW') {
-    return { executed: false, reason: `toctou_recheck_${fresh.verdict.toLowerCase()}`, permit, fresh };
+    permit.used = true; // refused attempt burns the permit (no reuse)
+    await store.set(permitId, permit);
+    return { executed: false, reason: `toctou_recheck_${fresh.verdict.toLowerCase()}`, permit, fresh, permitBurned: true };
   }
   if (fresh.receipt.mandateId !== permit.mandateId
       || fresh.receipt.agentId !== permit.agentId
       || fresh.receipt.action !== permit.action
       || fresh.receipt.recipientId !== permit.target
       || fresh.receipt.amount !== permit.amount) {
-    return { executed: false, reason: 'permit_binding_mismatch', permit, fresh };
+    permit.used = true; // binding-swap probe burns the permit too
+    await store.set(permitId, permit);
+    return { executed: false, reason: 'permit_binding_mismatch', permit, fresh, permitBurned: true };
   }
   permit.used = true;
   await store.set(permitId, permit);

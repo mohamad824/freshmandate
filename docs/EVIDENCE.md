@@ -158,17 +158,30 @@ stored by either script.
 
 ## Re-checks run 19 Dec 2026 (this consolidation)
 
-- `npm test`: 85/85 tests passing (engine, Teamwork Graph, Trust,
+- `npm test`: 87/87 tests passing (engine, Teamwork Graph, Trust,
   Jira sync, demo scenarios incl. `mandate-expired` REAPPROVE with
   executor 0 times, execution gate, permit incl. SOP-drift TOCTOU
-  refusal with executor 0 times, no-bypass suite).
-- `npm run check:docs`: ok (production v3.6.0, 85 test claim,
+  refusal with executor 0 times, no-bypass suite, bypass-attack
+  end-to-end sequences below).
+- Bypass-attack proof added 19 Dec 2026 (evening),
+  `test/bypass-attack.test.js` + `npm run demo` steps 6–7: permit
+  issued at ALLOW 14/14, then (a) SOP drift to v2 or (b) mandate
+  revocation; execution attempt refused (`toctou_recheck_hold` /
+  `permit_revoked`), executor 0 times, refusal receipt hash-chained
+  to the ALLOW receipt and independently verifiable; permit reuse
+  afterwards (SOP restored / re-check ALLOW) refused again
+  (`permit_already_used` / `permit_revoked`), executor still 0.
+  Single-use = single-attempt: a refused attempt burns the permit.
+  Proven in repo tests/demo; production v3.6.0 predates this
+  hardening, deploy not part of this change.
+- `npm run check:docs`: ok (production v3.6.0, 87 test claim,
   3 distinct screenshots; guard blocking in CI).
 - `npm run demo`: ALLOW at approved SOP v1 (14/14) → HOLD after SOP
   v2 drift, receipt chain OK; expired mandate REAPPROVE, no permit,
   executor calls 0; SOP-drift TOCTOU permit refusal, executor calls
   0; SOP v2 reapproval loop back to ALLOW 14/14 chained to the HOLD
-  receipt.
+  receipt; bypass attack (SOP drift and revocation variants) refused
+  with executor calls total 0, permit reuse refused.
 - `forge lint` (local CLI): 0 errors, 1 warning (deprecated egress
   permission entry for `fetch.backend` in `manifest.yml`,
   `valid-permissions-required`). The warning is recorded, not fixed

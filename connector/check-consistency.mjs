@@ -23,6 +23,7 @@ export function checkConsistency(root = process.cwd()) {
     if (!readme.includes(link) || !audit.includes(link)) problems.push(`README/AUDIT missing link: ${link}`);
   if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(readme)) problems.push('README must state authenticated MCP tools/list not proven');
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
+  if (!readme.includes('bypass-attack') || !readme.includes('permit reuse')) problems.push('README missing bypass-attack permit-reuse proof wording');
   if (!readme.includes('20 teams') || !readme.includes('25 goals/projects')) problems.push('README missing Teamwork Graph enterprise evidence (20 teams, 25 goals/projects)');
   if (!audit.includes('20 teams')) problems.push('AUDIT-REPORT missing Teamwork Graph enterprise evidence');
   if (!readme.includes('14 rules')) problems.push('README missing 14 rules claim');
@@ -35,7 +36,7 @@ export function checkConsistency(root = process.cwd()) {
   try { evidence = read('docs/EVIDENCE.md'); } catch { problems.push('docs/EVIDENCE.md missing'); }
   if (evidence) {
     if (!readme.includes('docs/EVIDENCE.md')) problems.push('README must link docs/EVIDENCE.md');
-    for (const needle of ['20 teams', '25 goals/projects', 'one-atlas-h3p9x.atlassian.net', 'freshmandate.atlassian.net', 'KAN-6', '131084', 'HTTP 401', '18 Dec 2026', '19 Dec 2026'])
+    for (const needle of ['20 teams', '25 goals/projects', 'one-atlas-h3p9x.atlassian.net', 'freshmandate.atlassian.net', 'KAN-6', '131084', 'HTTP 401', '18 Dec 2026', '19 Dec 2026', 'bypass-attack', 'permit reuse'])
       if (!evidence.includes(needle)) problems.push(`EVIDENCE.md missing: ${needle}`);
     if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(evidence)) problems.push('EVIDENCE.md must state authenticated MCP tools/list not proven');
     for (const stale of ['82/82', '84/84'])

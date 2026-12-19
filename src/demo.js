@@ -68,3 +68,44 @@ const recovered = evaluateMandate({
 });
 console.log(`\n5) SOP v2 + reapproval (guard on HOLD: allowed=${reapprovalGuard(after).allowed}) -> ${recovered.verdict}` +
   ` (${recovered.rules.filter((r) => r.pass).length}/${recovered.rules.length} rules, chained to HOLD receipt: ${recovered.receipt.previousReceiptHash === after.receipt.hash})`);
+
+// 6) Bypass attack, end to end: permit at ALLOW -> SOP drifts ->
+// execution refused, executor 0, refusal receipt chained -> agent
+// reuses the same permit after the SOP is restored -> refused again,
+// executor still 0. A refused permit is burned, never reusable.
+import { revokeMandatePermits } from './core/permit.js';
+const attackStore = new Map([[permit.permitId, { ...permit, used: false, revoked: false }]]);
+const attackAdapter = { get: async (id) => attackStore.get(id) ?? null, set: async (id, v) => attackStore.set(id, v), values: async () => [...attackStore.values()] };
+let attackCalls = 0;
+const attack = await executeWithPermit({
+  store: attackAdapter, permitId: permit.permitId, nowMs: Date.parse(seedContext().now) + 1000,
+  recheck: async () => evaluateMandate({ mandate, request, context: driftedContext(seedContext().now), previousReceipt: before.receipt }),
+  execute: async () => { attackCalls += 1; },
+});
+const reuse = await executeWithPermit({
+  store: attackAdapter, permitId: permit.permitId, nowMs: Date.parse(seedContext().now) + 2000,
+  recheck: async () => evaluateMandate({ mandate, request, context: seedContext() }),
+  execute: async () => { attackCalls += 1; },
+});
+console.log(`\n6) Bypass attack: permit at ALLOW, SOP drift, execute anyway -> executed: ${attack.executed}, reason: ${attack.reason}, permit burned: ${attack.permitBurned}`);
+console.log(`   refusal receipt ${attack.fresh.receipt.hash.slice(0, 16)}… verdict ${attack.fresh.verdict}, chained to ALLOW receipt: ${attack.fresh.receipt.previousReceiptHash === before.receipt.hash}`);
+console.log(`   permit reuse after SOP restored -> executed: ${reuse.executed}, reason: ${reuse.reason}; executor calls total: ${attackCalls}`);
+
+// 7) Same attack via revocation: permit at ALLOW, mandate revoked,
+// execution and reuse both refused, executor 0.
+const revokePermit = issuePermit(before, Date.parse(seedContext().now) + 5000);
+const revokeStore = new Map([[revokePermit.permitId, revokePermit]]);
+const revokeAdapter = { get: async (id) => revokeStore.get(id) ?? null, set: async (id, v) => revokeStore.set(id, v), values: async () => [...revokeStore.values()] };
+const killed = await revokeMandatePermits(revokeAdapter, mandate.id);
+let revokeCalls = 0;
+const revokedAttempt = await executeWithPermit({
+  store: revokeAdapter, permitId: revokePermit.permitId, nowMs: Date.parse(seedContext().now) + 6000,
+  recheck: async () => evaluateMandate({ mandate: { ...mandate, status: 'revoked' }, request, context: seedContext(), previousReceipt: before.receipt }),
+  execute: async () => { revokeCalls += 1; },
+});
+const revokedReuse = await executeWithPermit({
+  store: revokeAdapter, permitId: revokePermit.permitId, nowMs: Date.parse(seedContext().now) + 7000,
+  recheck: async () => evaluateMandate({ mandate, request, context: seedContext() }),
+  execute: async () => { revokeCalls += 1; },
+});
+console.log(`\n7) Bypass attack via revocation: permits invalidated: ${killed}; execute -> ${revokedAttempt.reason}; reuse -> ${revokedReuse.reason}; executor calls total: ${revokeCalls}`);
