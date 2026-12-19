@@ -419,6 +419,22 @@ resolver.define('impactOf', async ({ payload, context }) => {
 const permitStore = {
   get: async (id) => kvs.get(`permit:${id}`),
   set: async (id, v) => kvs.set(`permit:${id}`, v),
+  // Atomic consume: create-if-absent claim key. Forge KVS FAIL_IF_EXISTS
+  // is atomic across invocations — exactly one concurrent attempt wins,
+  // every loser throws KEY_CONFLICT (HTTP 409). No TTL: the claim is the
+  // permanent burn record for a single-attempt permit, never a lease.
+  claim: async (id, record) => {
+    try {
+      await kvs.set(`permit-claim:${id}`, record, { keyPolicy: 'FAIL_IF_EXISTS' });
+      return true;
+    } catch (e) {
+      if (e?.code === 'KEY_CONFLICT' || e?.status === 409 || e?.statusCode === 409
+          || /key_conflict|already exists|conflict/i.test(String(e?.message ?? e))) {
+        return false;
+      }
+      throw e; // backend error: core fails closed, executor never runs
+    }
+  },
   values: async () => {
     const ids = (await kvs.get('permit-index')) ?? [];
     const out = [];

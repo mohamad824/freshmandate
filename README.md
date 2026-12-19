@@ -56,13 +56,21 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 87/87 tests passing; development v3.5.0, production v3.7.0.
+- 91/91 tests passing; development v3.5.0, production v3.8.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
   receipt; execution re-checks live context immediately before the
   outbound call; revoking a mandate kills outstanding permits.
+- **Atomic permit consume (concurrency-safe):** the permit is claimed
+  atomically BEFORE the re-check via a Forge KVS create-if-absent claim
+  key (`keyPolicy: 'FAIL_IF_EXISTS'`, losers get KEY_CONFLICT/409), so
+  exactly one of N concurrent attempts may execute — proven by
+  `test/permit-concurrency.test.js`: 100 concurrent attempts on one
+  permit, exactly 1 executor, 99 refused `permit_already_used`; 20
+  concurrent attempts under TOCTOU refusal, executor 0, permit burned
+  for all. Claim-backend errors fail closed.
 - **Trusted identity + deterministic time + revocation rule:** agent
   identity derives from the authenticated Forge principal, never caller
   payload; missing check time is UNVERIFIED, never local clock;
@@ -80,7 +88,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 87/87 tests passing, including named proofs
+permit binding swap. 91/91 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -98,20 +106,22 @@ permit reuse afterwards (even with the SOP restored) is
 refused again, executor still 0. Single-use means single-attempt: a
 refused execution attempt burns the permit, so it can never be reused.
 This hardening is proven in the repo test suite and `npm run demo`,
-and deployed in production v3.7.0 (19 Dec 2026 evening).
+and deployed in production v3.8.0 (19 Dec 2026 evening).
 `npm run demo` prints both execution-0 results
 and the recovery loop (step 5). Judge Demo Mode is a labelled two-step
 proof — Step 1 pick a scenario (expected verdict on each button,
 including “Mandate expired (no permit) → REAPPROVE”), Step 2 “Try
 bypass: …” execution attempts under the selected scenario, with the
 expected blocked/allowed outcome stated before pressing. Deployed:
-production v3.7.0 (19 Dec 2026 21:41 WIB, `forge deploy -e production`
+production v3.8.0 (19 Dec 2026 21:51 WIB, `forge deploy -e production`
 success, `forge install list` production Up-to-date) and development
 v3.5.0. Manifest, scopes, and installation link unchanged.
 Honest limit: multi-instance
-Forge receipt locking is best-effort (KVS has no atomic CAS); the
-head-verify/rebuild loop is the fork defence, documented in
-src/core/receipt-store.js.
+Forge receipt locking is best-effort (the receipt head has no
+compare-and-swap); the head-verify/rebuild loop is the fork defence,
+documented in src/core/receipt-store.js. The Execution Permit itself
+does not rely on that lock: its consume is the atomic FAIL_IF_EXISTS
+claim above.
 
 ## Architecture
 
@@ -158,7 +168,7 @@ Consolidated, dated evidence for every live claim below — Jira UI and
 live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
-including the 19 Dec 2026 re-checks: 87/87 tests, `check:docs` ok,
+including the 19 Dec 2026 re-checks: 91/91 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -229,7 +239,7 @@ Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
 https://youtu.be/FOARbjo3l4I; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.7.0 deployed 19 Dec 2026 21:41 WIB
+and production (production v3.8.0 deployed 19 Dec 2026 21:51 WIB
 incl. the bypass-attack permit-burn hardening and the Step 1 / Step 2
 bypass/expired button-clarity polish; development v3.5.0) and installed
 in Jira + Confluence on freshmandate.atlassian.net (development) and
@@ -244,7 +254,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 87/87 tests passing;
+receipt-chain verification exercised live; 91/91 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

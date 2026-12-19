@@ -1,6 +1,6 @@
 # Independent Audit Report — FreshMandate (19 Dec 2026)
 
-Audited through the 19 Dec 2026 evening UI-polish deploy (production v3.7.0).
+Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
@@ -100,3 +100,18 @@ Up-to-date on one-atlas-h3p9x.atlassian.net, MCP unauthenticated
 initialize + tools/list HTTP 401 invalid_token and protected-resource
 metadata HTTP 200. Not proven: live UI click-through of the new labels
 (no browser used), authenticated MCP tools/list (unchanged).
+
+Production v3.8.0 deploy 19 Dec 2026 21:51 WIB: Execution Permit race
+condition closed. Review found read -> check used -> recheck -> write
+used=true let parallel requests both pass. Fix: atomic claim BEFORE
+the re-check (Forge KVS create-if-absent claim key, keyPolicy
+FAIL_IF_EXISTS, KEY_CONFLICT/409 for losers; claim never released, so
+single-attempt burn is preserved), post-claim re-read for revocation,
+fail-closed on claim-backend error, in-process mutex fallback only for
+stores without claim(). Proof: test/permit-concurrency.test.js —
+100 concurrent attempts on one permit, exactly 1 executor and 99
+permit_already_used; 20 concurrent under TOCTOU refusal, executor 0;
+50 concurrent on a legacy store, exactly 1 executor. npm test 91/91,
+check:docs ok, forge lint 0 errors / 1 frozen-permissions warning,
+forge deploy -e production success (version 3.8.0), forge install list
+production Up-to-date. Manifest, scopes, installation link unchanged.

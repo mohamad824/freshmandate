@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.7.0 (development v3.5.0), production
+App: FreshMandate, production v3.8.0 (development v3.5.0), production
 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
 on both sites.
@@ -160,7 +160,7 @@ stored by either script.
 
 ## Re-checks run 19 Dec 2026 (this consolidation)
 
-- `npm test`: 87/87 tests passing (engine, Teamwork Graph, Trust,
+- `npm test`: 91/91 tests passing (engine, Teamwork Graph, Trust,
   Jira sync, demo scenarios incl. `mandate-expired` REAPPROVE with
   executor 0 times, execution gate, permit incl. SOP-drift TOCTOU
   refusal with executor 0 times, no-bypass suite, bypass-attack
@@ -174,9 +174,9 @@ stored by either script.
   afterwards (SOP restored / re-check ALLOW) refused again
   (`permit_already_used` / `permit_revoked`), executor still 0.
   Single-use = single-attempt: a refused attempt burns the permit.
-  Proven in repo tests/demo and deployed in production v3.7.0
+  Proven in repo tests/demo and deployed in production v3.8.0
   (19 Dec 2026 evening, with the UI polish below).
-- `npm run check:docs`: ok (production v3.7.0, 87 test claim,
+- `npm run check:docs`: ok (production v3.8.0, 91 test claim,
   3 distinct screenshots; guard blocking in CI).
 - `npm run demo`: ALLOW at approved SOP v1 (14/14) → HOLD after SOP
   v2 drift, receipt chain OK; expired mandate REAPPROVE, no permit,
@@ -205,3 +205,14 @@ stored by either script.
   verification, so live UI click-through of the new labels is not
   proven and no such claim is made; the live evidence above is the
   18–19 Dec 2026 record, re-stated with dates.
+
+- 19 Dec 2026 21:51 WIB atomic permit consume: production v3.8.0
+  deployed (`forge deploy -e production` success, install list
+  production Up-to-date). Permit claimed atomically before re-check
+  via KVS FAIL_IF_EXISTS claim key; test/permit-concurrency.test.js
+  proves 100 concurrent attempts -> exactly 1 executor, 99 refused;
+  20 concurrent TOCTOU-refused -> executor 0. npm test 91/91.
+  Live concurrent invocation against production KVS was not run; the
+  atomicity primitive is Forge KVS create-if-absent semantics and the
+  concurrency proof is the repo test suite with a distributed-style
+  store (copies in/out, latency on every operation).
