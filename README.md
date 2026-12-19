@@ -56,7 +56,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 87/87 tests passing; development v3.5.0, production v3.6.0.
+- 87/87 tests passing; development v3.5.0, production v3.7.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -97,12 +97,17 @@ executor runs 0 times, refusal recorded in a hash-chained receipt;
 permit reuse afterwards (even with the SOP restored) is
 refused again, executor still 0. Single-use means single-attempt: a
 refused execution attempt burns the permit, so it can never be reused.
-This hardening is proven in the repo test suite and `npm run demo`;
-production v3.6.0 predates it (deploy not part of this change).
+This hardening is proven in the repo test suite and `npm run demo`,
+and deployed in production v3.7.0 (19 Dec 2026 evening).
 `npm run demo` prints both execution-0 results
-and the recovery loop (step 5). The `mandate-expired` scenario button
-is deployed: production v3.6.0 and development v3.5.0 (19 Dec 2026,
-`forge deploy` + `forge install list` Up-to-date on both sites).
+and the recovery loop (step 5). Judge Demo Mode is a labelled two-step
+proof — Step 1 pick a scenario (expected verdict on each button,
+including “Mandate expired (no permit) → REAPPROVE”), Step 2 “Try
+bypass: …” execution attempts under the selected scenario, with the
+expected blocked/allowed outcome stated before pressing. Deployed:
+production v3.7.0 (19 Dec 2026 21:41 WIB, `forge deploy -e production`
+success, `forge install list` production Up-to-date) and development
+v3.5.0. Manifest, scopes, and installation link unchanged.
 Honest limit: multi-instance
 Forge receipt locking is best-effort (KVS has no atomic CAS); the
 head-verify/rebuild loop is the fork defence, documented in
@@ -224,8 +229,9 @@ Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
 https://youtu.be/FOARbjo3l4I; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.6.0, development v3.5.0, both deployed
-19 Dec 2026 incl. the `mandate-expired` scenario button) and installed
+and production (production v3.7.0 deployed 19 Dec 2026 21:41 WIB
+incl. the bypass-attack permit-burn hardening and the Step 1 / Step 2
+bypass/expired button-clarity polish; development v3.5.0) and installed
 in Jira + Confluence on freshmandate.atlassian.net (development) and
 the enterprise demo site (production + development); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →

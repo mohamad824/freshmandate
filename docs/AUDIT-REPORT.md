@@ -1,6 +1,6 @@
 # Independent Audit Report — FreshMandate (19 Dec 2026)
 
-Audited through the 19 Dec 2026 priority-sync commit (production v3.6.0).
+Audited through the 19 Dec 2026 evening UI-polish deploy (production v3.7.0).
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
@@ -79,5 +79,24 @@ attack sequences end to end (permit at ALLOW → SOP drift or mandate
 revocation → execute refused, executor 0, refusal receipt chained to
 the ALLOW receipt → permit reuse refused, executor still 0);
 `npm run demo` steps 6–7 print them. npm test 87/87, check:docs ok.
-Repo/test proof only: production v3.6.0 predates this change, no
-deploy in this change. Authenticated MCP tools/list still not proven.
+At that point repo/test proof only (production v3.6.0 predated it);
+deployed later the same evening in production v3.7.0, below.
+Authenticated MCP tools/list still not proven.
+
+Production v3.7.0 deploy 19 Dec 2026 21:41 WIB: Judge Demo Mode button
+clarity only — Step 1 scenario buttons (expected verdict each,
+“Mandate expired (no permit) → REAPPROVE”, selected state in text),
+Step 2 “Try bypass: …” attempts with the expected outcome stated for
+the selected scenario, stale bypass result cleared on scenario change,
+blocked banner reads “Bypass blocked — execution did not run” with
+“Executor ran 0 times” (and no `Receipt: undefined` on the external
+no-permit path). No manifest/scope/installation-link change (git diff
+on manifest.yml empty); the deploy also ships the bypass-attack
+permit-burn hardening above. Verified headless: npm test 87/87,
+check:docs ok (guard now also requires the Step 1/Step 2 wording),
+forge lint 0 errors / 1 frozen-permissions warning, forge deploy
+-e production success (version 3.7.0), forge install list production
+Up-to-date on one-atlas-h3p9x.atlassian.net, MCP unauthenticated
+initialize + tools/list HTTP 401 invalid_token and protected-resource
+metadata HTTP 200. Not proven: live UI click-through of the new labels
+(no browser used), authenticated MCP tools/list (unchanged).

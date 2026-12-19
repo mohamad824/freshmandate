@@ -53,7 +53,7 @@ export const DEMO_SCENARIOS = Object.freeze([
   }),
   Object.freeze({
     key: 'mandate-expired',
-    label: 'Mandate expired',
+    label: 'Mandate expired (no permit)',
     expectedVerdict: 'REAPPROVE',
     description: 'Demo scenario: the mandate expiry has passed and nothing else changed, so no permit is issued and the executor runs 0 times until a human re-approves.',
   }),

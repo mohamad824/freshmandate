@@ -24,6 +24,12 @@ export function checkConsistency(root = process.cwd()) {
   if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(readme)) problems.push('README must state authenticated MCP tools/list not proven');
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
   if (!readme.includes('bypass-attack') || !readme.includes('permit reuse')) problems.push('README missing bypass-attack permit-reuse proof wording');
+  // Judge Demo clarity (19 Dec 2026 UI polish): the expired scenario and the
+  // bypass attempts must stay labelled as a two-step proof in the UI.
+  const frontend = read('src/frontend/index.jsx'); const demoScenario = read('src/core/demo-scenario.js');
+  for (const needle of ['Step 1 — Pick a scenario', 'Step 2 — Try to bypass the gate', 'Try bypass: demo payment execution', 'Try bypass: external payment API call (gated)', 'Bypass blocked — execution did not run', 'Executor ran 0 times'])
+    if (!frontend.includes(needle)) problems.push(`frontend missing demo-clarity wording: ${needle}`);
+  if (!demoScenario.includes('Mandate expired (no permit)')) problems.push('demo-scenario expired label must say (no permit)');
   if (!readme.includes('20 teams') || !readme.includes('25 goals/projects')) problems.push('README missing Teamwork Graph enterprise evidence (20 teams, 25 goals/projects)');
   if (!audit.includes('20 teams')) problems.push('AUDIT-REPORT missing Teamwork Graph enterprise evidence');
   if (!readme.includes('14 rules')) problems.push('README missing 14 rules claim');

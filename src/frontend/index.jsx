@@ -162,6 +162,9 @@ const App = () => {
   const runDemo = async (scenario) => {
     setBusy(true);
     setError(null);
+    // A bypass result belongs to the scenario it was attempted under;
+    // clear it so it can never be read as the new scenario's outcome.
+    setGateResult(null);
     try {
       const r = await invoke('runDemoScenario', { scenario });
       setDemoResult(r);
@@ -257,6 +260,7 @@ const App = () => {
   }
   const { mandate, positioning, pillars } = state;
   const failedRules = result ? result.rules.filter((r) => !r.pass) : [];
+  const selectedDemo = demo?.scenarios?.find((s) => s.key === demo.scenario) ?? null;
 
   return (
     <Stack space="space.300">
@@ -298,15 +302,16 @@ const App = () => {
           </Inline>
           <SectionMessage appearance="information" title="Reproduce the verdict story on your own site">
             <Text>
-              This site does not need our demo issues or SOP page. Each button
-              sets a labelled demo-scenario state on demo mandate {demo.mandateId}
-              and runs the same deterministic engine; the receipt is issued,
-              hash-chained, and marked demo-scenario inside its payload. Start
-              with “Blocker open” — the first check is HOLD 13/14 — then close
-              the blocker, drift the SOP, supersede the decision, expire the
-              mandate, or run the non-finance delete-resource scenario.
+              No demo issues or SOP page needed: each Step 1 button sets a
+              labelled demo-scenario state on demo mandate {demo.mandateId},
+              runs the same deterministic engine, and issues a hash-chained
+              receipt marked demo-scenario. Then use Step 2 to try to execute
+              anyway — that is the bypass proof.
             </Text>
           </SectionMessage>
+          <Text weight="bold">
+            Step 1 — Pick a scenario (expected verdict on each button)
+          </Text>
           <Inline space="space.100" shouldWrap>
             {demo.scenarios.map((s) => (
               <Button
@@ -316,25 +321,35 @@ const App = () => {
                 isDisabled={busy}
               >
                 {s.label} → {s.expectedVerdict}
+                {demo.scenario === s.key ? ' (selected)' : ''}
               </Button>
             ))}
           </Inline>
+          <Text weight="bold">
+            Step 2 — Try to bypass the gate under the selected scenario
+            {selectedDemo ? ` (“${selectedDemo.label}”)` : ''}
+          </Text>
           <Inline space="space.100" shouldWrap>
             <Button appearance="warning" onClick={attemptDemoExecution} isDisabled={busy}>
-              Attempt demo payment execution
+              Try bypass: demo payment execution
             </Button>
             <Button appearance="warning" onClick={attemptExternalPayment} isDisabled={busy}>
-              Attempt external payment API call (gated)
+              Try bypass: external payment API call (gated)
             </Button>
-            <Text>
-              Enforcement boundary: the payment runs only on ALLOW; HOLD,
-              REAPPROVE, and UNVERIFIED block it before anything executes.
-            </Text>
           </Inline>
+          <Text>
+            {selectedDemo?.key === 'mandate-expired'
+              ? 'Expected here: REAPPROVE — the mandate has expired, so no permit is issued, both bypass attempts are blocked, and the executor runs 0 times until a human re-approves.'
+              : selectedDemo?.expectedVerdict === 'ALLOW'
+                ? 'Expected here: ALLOW — the mandate is fresh, so the gated execution may run under a single-use permit. Pick a HOLD or REAPPROVE scenario above to see the same attempts blocked.'
+                : 'Expected here: blocked — the payment runs only on ALLOW; HOLD, REAPPROVE, and UNVERIFIED stop it before anything executes (no permit, executor 0 times).'}
+          </Text>
           {!demoResult && (
             <Text>
-              Current demo-scenario state: {demo.scenario}. No demo check run
-              yet in this session — press “Blocker open → HOLD” to begin.
+              No demo check run yet in this session — press a Step 1 scenario
+              (start with “Blocker open → HOLD”, or “Mandate expired
+              (no permit) → REAPPROVE” for the expiry proof), then a Step 2
+              bypass attempt.
             </Text>
           )}
           {demoResult && (
@@ -386,13 +401,19 @@ const App = () => {
       {gateResult && (
         <SectionMessage
           appearance={gateResult.executed ? 'success' : 'error'}
-          title={gateResult.executed ? 'Execution authorized (ALLOW)' : `Execution blocked (${gateResult.verdict})`}
+          title={gateResult.executed
+            ? 'Execution authorized (ALLOW)'
+            : gateResult.scenario
+              ? `Bypass blocked — execution did not run (${gateResult.verdict})`
+              : `Execution blocked (${gateResult.verdict})`}
         >
           <Text>
             {gateResult.executed
               ? gateResult.outcome
-              : `${gateResult.reason} Nothing was executed or written.`}
-            {' '}Receipt: {gateResult.receiptHash}
+              : `${gateResult.reason} Executor ran 0 times; nothing was executed or written.`}
+            {(gateResult.receiptHash ?? gateResult.demo?.receipt?.hash)
+              ? ` Receipt: ${gateResult.receiptHash ?? gateResult.demo.receipt.hash}`
+              : ''}
           </Text>
         </SectionMessage>
       )}

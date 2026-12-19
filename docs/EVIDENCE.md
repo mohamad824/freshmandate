@@ -7,8 +7,10 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.6.0 (development v3.5.0), deployed
-19 Dec 2026, installations Up-to-date on both sites.
+App: FreshMandate, production v3.7.0 (development v3.5.0), production
+deployed 19 Dec 2026 21:41 WIB; forge install list shows production
+Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
+on both sites.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
@@ -172,9 +174,9 @@ stored by either script.
   afterwards (SOP restored / re-check ALLOW) refused again
   (`permit_already_used` / `permit_revoked`), executor still 0.
   Single-use = single-attempt: a refused attempt burns the permit.
-  Proven in repo tests/demo; production v3.6.0 predates this
-  hardening, deploy not part of this change.
-- `npm run check:docs`: ok (production v3.6.0, 87 test claim,
+  Proven in repo tests/demo and deployed in production v3.7.0
+  (19 Dec 2026 evening, with the UI polish below).
+- `npm run check:docs`: ok (production v3.7.0, 87 test claim,
   3 distinct screenshots; guard blocking in CI).
 - `npm run demo`: ALLOW at approved SOP v1 (14/14) → HOLD after SOP
   v2 drift, receipt chain OK; expired mandate REAPPROVE, no permit,
@@ -188,6 +190,18 @@ stored by either script.
   here: scopes/permissions are frozen for the submitted build.
 - MCP unauthenticated probe: HTTP 401 as documented above;
   protected-resource metadata HTTP 200.
-- No browser was used for this consolidation and no new live claim
-  is made from it; the live evidence above is the 18–19 Dec 2026
-  record, re-stated with dates.
+- UI clarity polish + production deploy 19 Dec 2026 21:41 WIB:
+  Judge Demo Mode is now Step 1 pick a scenario (expected verdict per
+  button; “Mandate expired (no permit) → REAPPROVE”; selected state in
+  text) → Step 2 “Try bypass: …” attempts with the expected outcome
+  stated for the selected scenario; blocked banner “Bypass blocked —
+  execution did not run”, “Executor ran 0 times”. Manifest, scopes,
+  and installation link unchanged. Headless verification: npm test
+  87/87, check:docs ok, forge lint 0 errors / 1 frozen-permissions
+  warning, forge deploy -e production success (3.7.0), install list
+  production Up-to-date, MCP unauthenticated initialize + tools/list
+  HTTP 401 invalid_token, protected-resource metadata HTTP 200.
+- No browser was used for this consolidation or the v3.7.0 deploy
+  verification, so live UI click-through of the new labels is not
+  proven and no such claim is made; the live evidence above is the
+  18–19 Dec 2026 record, re-stated with dates.
