@@ -49,3 +49,5 @@ verified live via connector/mcp-external-check.mjs; token exchange
 rejected, authenticated tools/list still unproven and not claimed. Three distinct screenshot state cards
 in docs/screenshots/ (hash-distinct, DEMO-SCENARIO labelled); docs
 consistency guard `npm run check:docs` runs blocking in CI.
+
+Pre-BackupBlindspot audit 19 Dec 2026 20:23 WIB: npm test 85/85, check:docs ok, npm run demo executor 0 for expired + SOP-drift TOCTOU, CI success on fe47444; submission draft synced to 85/85 and production v3.6.0 expired-button wording. Authenticated MCP tools/list remains not proven and not claimed. Forge lint not run locally (CLI not logged in); manifest YAML parses.

@@ -25,6 +25,7 @@ export function checkConsistency(root = process.cwd()) {
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
   if (!readme.includes('20 teams') || !readme.includes('25 goals/projects')) problems.push('README missing Teamwork Graph enterprise evidence (20 teams, 25 goals/projects)');
   if (!audit.includes('20 teams')) problems.push('AUDIT-REPORT missing Teamwork Graph enterprise evidence');
+  if (!readme.includes('14 rules')) problems.push('README missing 14 rules claim');
   if (!readme.includes('reapproval') || !readme.includes('ALLOW 14/14')) problems.push('README missing SOP HOLD -> reapproval -> ALLOW loop wording');
   if (!manifest.includes('UNVERIFIED yourself')) problems.push('manifest agent prompt must forbid deciding UNVERIFIED');
   if (!skill.includes('**UNVERIFIED**')) problems.push('SKILL.md missing UNVERIFIED procedure');
