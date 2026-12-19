@@ -216,3 +216,33 @@ stored by either script.
   atomicity primitive is Forge KVS create-if-absent semantics and the
   concurrency proof is the repo test suite with a distributed-style
   store (copies in/out, latency on every operation).
+
+- 19 Dec 2026 22:30 WIB follow-up checks (no browser in this run):
+  - MCP: unauthenticated `tools/list` re-checked -> HTTP 401
+    `invalid_token` with `WWW-Authenticate` to the protected-resource
+    metadata (HTTP 200). Authenticated external MCP `tools/list`
+    remains **not proven**: the next untried variant
+    `no-resource-token` (RFC 8707 `resource=` on authorize, omitted on
+    token exchange) was prepared with
+    `node connector/mcp-oauth-flow.mjs prepare --force-new --variant=no-resource-token`
+    (one DCR client, state file 0600 outside the repo); it still needs
+    the browser consent step, then
+    `node connector/mcp-oauth-flow.mjs exchange '<callback_url>'`.
+    Remaining untried variants if it fails: `secret-post`,
+    `no-resource-authorize`. No code, token, or secret is recorded.
+  - Clean-site install: not proven. `forge install` supports headless
+    use (`--non-interactive --confirm-scopes -s <site> -p Jira|Confluence
+    -e production`), but this run had no Forge credentials
+    (`NOT_LOGGED_IN`; needs `FORGE_EMAIL` + `FORGE_API_TOKEN` or
+    `forge login`). Both existing sites already have the app, so
+    installing there would be an upgrade, not a clean install; a
+    genuinely clean site must be created first (browser, account
+    owner) or the installation link used on a new site. The Devpost
+    installation link was not touched.
+  - Demo video v3 built locally 19 Dec 2026 (4:30, under 5 minutes;
+    animated storyboard with the real DEMO-SCENARIO UI screenshots,
+    TOCTOU bypass executor 0, atomic permit 100 -> 1 executor; the
+    unproven MCP/install limits are stated in the video). It is not
+    uploaded and does not replace the public video above until the
+    owner publishes it.
+  - `npm test` 91/91 and `npm run check:docs` ok re-verified this run.
