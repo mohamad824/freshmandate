@@ -139,6 +139,14 @@ explicit — reported in the check output and recorded in lineage — and
 can never mask drift: if the page already moved past the approved
 version, nothing is captured and the drift rule HOLDs as designed.
 
+Consolidated, dated evidence for every live claim below — Jira UI and
+live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
+receipts, MCP (proven parts and the honest gap) — is in
+[`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
+including the 19 Dec 2026 re-checks: 85/85 tests, `check:docs` ok,
+`forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
+endpoint answering HTTP 401 without a token).
+
 ## How judges verify each claim
 
 | Claim | Verification |

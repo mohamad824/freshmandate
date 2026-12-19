@@ -29,6 +29,20 @@ export function checkConsistency(root = process.cwd()) {
   if (!readme.includes('reapproval') || !readme.includes('ALLOW 14/14')) problems.push('README missing SOP HOLD -> reapproval -> ALLOW loop wording');
   if (!manifest.includes('UNVERIFIED yourself')) problems.push('manifest agent prompt must forbid deciding UNVERIFIED');
   if (!skill.includes('**UNVERIFIED**')) problems.push('SKILL.md missing UNVERIFIED procedure');
+  // docs/EVIDENCE.md (consolidated 19 Dec 2026) must exist, carry the dated
+  // live evidence, and keep the honest MCP gap; README must link it.
+  let evidence = '';
+  try { evidence = read('docs/EVIDENCE.md'); } catch { problems.push('docs/EVIDENCE.md missing'); }
+  if (evidence) {
+    if (!readme.includes('docs/EVIDENCE.md')) problems.push('README must link docs/EVIDENCE.md');
+    for (const needle of ['20 teams', '25 goals/projects', 'one-atlas-h3p9x.atlassian.net', 'freshmandate.atlassian.net', 'KAN-6', '131084', 'HTTP 401', '18 Dec 2026', '19 Dec 2026'])
+      if (!evidence.includes(needle)) problems.push(`EVIDENCE.md missing: ${needle}`);
+    if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(evidence)) problems.push('EVIDENCE.md must state authenticated MCP tools/list not proven');
+    for (const stale of ['82/82', '84/84'])
+      if (evidence.includes(stale)) problems.push(`EVIDENCE.md stale claim present: ${stale}`);
+    for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/FOARbjo3l4I'])
+      if (!evidence.includes(link)) problems.push(`EVIDENCE.md missing link: ${link}`);
+  }
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

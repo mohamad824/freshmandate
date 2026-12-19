@@ -51,3 +51,22 @@ in docs/screenshots/ (hash-distinct, DEMO-SCENARIO labelled); docs
 consistency guard `npm run check:docs` runs blocking in CI.
 
 Pre-BackupBlindspot audit 19 Dec 2026 20:23 WIB: npm test 85/85, check:docs ok, npm run demo executor 0 for expired + SOP-drift TOCTOU, CI success on fe47444; submission draft synced to 85/85 and production v3.6.0 expired-button wording. Authenticated MCP tools/list remains not proven and not claimed. Forge lint not run locally (CLI not logged in); manifest YAML parses.
+
+Evidence consolidation 19 Dec 2026 (evening): added `docs/EVIDENCE.md`
+consolidating the already-verified live evidence with dates — Jira UI
+live-sync HOLD (KAN-6 open, `jira-live`, 18 Dec 2026), Confluence SOP
+131084 v1 baseline capture, Rovo agent on
+`one-atlas-h3p9x.atlassian.net` (ALLOW via labelled snapshot fallback,
+18 Dec 2026), Teamwork Graph (enterprise 20 teams / 25 goals/projects;
+Free site 1 team Finance Operations, 1 goal), receipt chain verified
+live (5 receipts), Judge Demo Mode click-through, MCP Connected apps +
+exposure toggle Enabled + discovery/DCR `ai.dcr3p`. Re-checks run
+19 Dec 2026: npm test 85/85, check:docs ok (guard extended to require
+EVIDENCE.md and its honest MCP wording, blocking in CI), npm run demo
+executor 0 for expired + SOP-drift TOCTOU, `forge lint` 0 errors /
+1 warning (deprecated `fetch.backend` egress entry; permissions frozen
+for the submitted build, recorded not fixed), MCP endpoint unauthenticated
+probe HTTP 401 `invalid_token` for both `initialize` and `tools/list`
+(19 Dec 2026 20:48 WIB) with protected-resource metadata HTTP 200.
+Authenticated MCP tools/list remains not proven and not claimed; no
+browser used, no new live claim made.

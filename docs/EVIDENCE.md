@@ -1,0 +1,180 @@
+# FreshMandate — Atlassian Integration Evidence
+
+Consolidated 19 Dec 2026. This file collects only evidence already
+verified live on 18–19 Dec 2026 (recorded in `README.md`,
+`docs/AUDIT-REPORT.md`, and the submission draft) plus the local and
+unauthenticated re-checks run on 19 Dec 2026 listed at the end.
+Anything not proven is labelled **not proven** and is not claimed in
+the README, the submission draft, or Devpost.
+
+App: FreshMandate, production v3.6.0 (development v3.5.0), deployed
+19 Dec 2026, installations Up-to-date on both sites.
+Repo (public): https://github.com/mohamad824/freshmandate ·
+Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
+Demo video (public): https://youtu.be/FOARbjo3l4I
+
+## Surfaces in the manifest
+
+`manifest.yml` declares one action set on every surface:
+`jira:globalPage`, `jira:issuePanel`, `rovo:agent`, `rovo:skill`,
+`rovo:mcp`, plus `action` and `function` modules. The four actions are
+identical everywhere: `check_mandate_freshness`,
+`explain_mandate_hold`, `get_mandate_lineage` (includes receipt-chain
+verification), `request_reapproval`. The 12 manifest scopes are frozen
+(including `read:page:confluence`).
+
+## Verified live — Jira UI + live sync (18 Dec 2026)
+
+Site: https://freshmandate.atlassian.net (Jira Free, Confluence Free).
+
+- The FreshMandate issue panel on KAN-4 (REQ-9001) returned **HOLD**
+  with the single failure `no_open_blockers`: blocker KAN-6 (BLK-77)
+  was read **live from Jira** (`jira-live` label) as open.
+- Decision KAN-5 (DEC-118) was read live as Done and mapped to
+  `accepted` for `decision_accepted`.
+- Every mapped value is labelled `jira-live` or `snapshot-fallback`
+  in the panel and in action explanations; a failed read falls back
+  explicitly, never silently. With the current fail-closed build, an
+  unreadable required live source yields **UNVERIFIED**, never ALLOW
+  from snapshot; that path was verified live on the clean enterprise
+  site (18 Dec 2026).
+- Judge Demo Mode was clicked through live on the production entry on
+  the enterprise demo site (18 Dec 2026): blocker open → HOLD 13/14
+  (only `no_open_blockers` failing), gated external payment attempt
+  under HOLD issued no permit and made no external call, blocker
+  closed → ALLOW 14/14, the same gated call under ALLOW reached the
+  external API (HTTP 200) under a single-use permit after a TOCTOU
+  recheck; SOP drift → HOLD and decision superseded → REAPPROVE were
+  also exercised, each step labelled DEMO-SCENARIO in UI and receipt.
+- Three distinct DEMO-SCENARIO state-card screenshots (HOLD / ALLOW /
+  REAPPROVE) are in `docs/screenshots/` (verified live UI states,
+  19 Dec 2026; hash-distinctness enforced by `npm run check:docs`).
+
+## Verified live — Confluence SOP (18 Dec 2026)
+
+- SOP page "SOP-PAY-114 Supplier Payment Procedure" (space FIN,
+  pageId 131084, version 1):
+  https://freshmandate.atlassian.net/wiki/spaces/FIN/pages/131084/SOP-PAY-114+Supplier+Payment+Procedure
+- The SOP baseline hash was captured live from the Confluence
+  storage body at the approved version 1, reported in the check
+  output and recorded in lineage (`decideSopBaseline`,
+  `src/core/trust.js`). Capture at an already-drifted version is
+  refused by design, so it can never mask drift.
+- Not proven live: editing the real SOP page 131084 to v2 → HOLD.
+  That transition is proven in `npm run demo` and named tests, and
+  via Judge Demo Mode; the real demo objects are deliberately left
+  untouched so the seeded HOLD state stays intact.
+
+## Verified live — Rovo agent (18 Dec 2026)
+
+- On the Rovo-entitled enterprise demo site
+  `one-atlas-h3p9x.atlassian.net`, the FreshMandate agent was found
+  via **Browse agents**, `check_mandate_freshness` was invoked from
+  chat, and the agent answered **ALLOW via the labelled snapshot
+  fallback** (not a `jira-live` read), with the receipt hash
+  self-check OK. That check ran before the fail-closed hardening;
+  the current build returns UNVERIFIED for unreadable required
+  sources instead of ALLOW from snapshot.
+- The agent prompt and `skills/mandate-freshness/SKILL.md` forbid the
+  LLM from deciding ALLOW / HOLD / REAPPROVE / UNVERIFIED itself; the
+  deterministic action returns the verdict and exact per-rule reasons.
+- Entitlement limit, checked against official Atlassian docs
+  18 Dec 2026: Rovo needs a Standard/Premium/Enterprise plan, so the
+  Free site `freshmandate.atlassian.net` has no Chat / Browse Agents
+  surface. That is a plan limit, not an app defect.
+
+## Verified live — Teamwork Graph (18–19 Dec 2026)
+
+- Enterprise demo site `one-atlas-h3p9x.atlassian.net`: **20 teams
+  and 25 goals/projects** returned for the approver (curated queries
+  `atlassianUserInTeams` / `atlassianUserGoalsAndProjects`,
+  `first: 25` cap, `src/teamwork-graph.js`).
+- Free site `freshmandate.atlassian.net`: 1 team (Finance
+  Operations) and 1 goal (Safe autonomous payments Q1).
+- Graph context is evidence beside the receipt, never a verdict
+  input; empty/unavailable results are reported honestly.
+
+## Verified live — receipts (18 Dec 2026)
+
+- The receipt chain on the demo site held 5 receipts and verified
+  end to end (hash + link per receipt) via the UI "Verify receipt
+  chain" button; `get_mandate_lineage` performs the same walk.
+- Receipts are canonical-JSON SHA-256, hash-chained, and bind
+  mandate, request, bound/acting agent, action, target, amount,
+  context hash, verdict, timestamp, source labels, unavailable
+  sources, and policy version. Tamper and swapped-predecessor cases
+  are covered by named tests (`test/engine.test.js`,
+  `test/trust.test.js`).
+- Honest limit: multi-instance Forge receipt locking is best-effort
+  (KVS has no atomic CAS); the head-verify/rebuild loop is the fork
+  defence, documented in `src/core/receipt-store.js`.
+
+## MCP — proven parts and the honest gap
+
+Proven:
+
+- The four `rovo:mcp` tools appear under **Connected apps** in Rovo
+  Studio on the demo site (verified 18 Dec 2026), and
+  `check_mandate_freshness` has been invoked from the Rovo agent.
+- "Expose tools to MCP-compatible apps" is **Enabled** for the
+  `one-atlas-h3p9x` installation (19 Dec 2026).
+- Discovery + Dynamic Client Registration (profile `ai.dcr3p`) are
+  verified live (19 Dec 2026, `connector/mcp-external-check.mjs`):
+  protected-resource metadata resolves with resource = the endpoint
+  below and scopes including `read:jira-work`, `write:jira-work`,
+  `search:confluence`, `read:page:confluence`.
+- Unauthenticated endpoint behaviour re-checked 19 Dec 2026
+  20:48 WIB: `POST https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`
+  with MCP `initialize` and with `tools/list`, no token, both return
+  **HTTP 401** `{"error":"invalid_token"}` with a `WWW-Authenticate`
+  header pointing at the protected-resource metadata, which itself
+  returns HTTP 200. A 401 without a token is the correct OAuth
+  behaviour; it proves the endpoint is live and protected, nothing
+  more.
+
+**Not proven:** authenticated external MCP `tools/list` is not proven.
+The OAuth token exchange in the attempted flow was rejected
+(19 Dec 2026), so no authenticated `initialize` / `tools/list` /
+tool call from an external MCP client has been recorded for
+FreshMandate, and none is claimed. `connector/mcp-oauth-flow.mjs`
+scripts the single clean flow (DCR profile `ai.dcr3p`, PKCE S256,
+`resource=` byte-identical on authorize and token exchange, no
+`audience`); it still needs a browser consent on a site where the
+exposure toggle is Enabled. No token, code, or secret is printed or
+stored by either script.
+
+## Other honest limits
+
+- Fresh install on a clean site via the installation link: **not
+  proven** end to end. The regenerated link was click-tested
+  18 Dec 2026 (FreshMandate by M Zul for Jira + Confluence, site
+  picker works, "App already installed on this site").
+- Live real-object transitions (close KAN-6 → ALLOW; edit SOP
+  131084 → HOLD): proven in local demo/tests and Judge Demo Mode,
+  **not proven** on the real demo objects, left untouched by design.
+- Evidence status is a seed snapshot, not live-synced.
+- No compliance claim (SOX/HIPAA/FDA) is made. Not production-ready
+  is claimed.
+
+## Re-checks run 19 Dec 2026 (this consolidation)
+
+- `npm test`: 85/85 tests passing (engine, Teamwork Graph, Trust,
+  Jira sync, demo scenarios incl. `mandate-expired` REAPPROVE with
+  executor 0 times, execution gate, permit incl. SOP-drift TOCTOU
+  refusal with executor 0 times, no-bypass suite).
+- `npm run check:docs`: ok (production v3.6.0, 85 test claim,
+  3 distinct screenshots; guard blocking in CI).
+- `npm run demo`: ALLOW at approved SOP v1 (14/14) → HOLD after SOP
+  v2 drift, receipt chain OK; expired mandate REAPPROVE, no permit,
+  executor calls 0; SOP-drift TOCTOU permit refusal, executor calls
+  0; SOP v2 reapproval loop back to ALLOW 14/14 chained to the HOLD
+  receipt.
+- `forge lint` (local CLI): 0 errors, 1 warning (deprecated egress
+  permission entry for `fetch.backend` in `manifest.yml`,
+  `valid-permissions-required`). The warning is recorded, not fixed
+  here: scopes/permissions are frozen for the submitted build.
+- MCP unauthenticated probe: HTTP 401 as documented above;
+  protected-resource metadata HTTP 200.
+- No browser was used for this consolidation and no new live claim
+  is made from it; the live evidence above is the 18–19 Dec 2026
+  record, re-stated with dates.
