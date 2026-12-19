@@ -212,7 +212,9 @@ async function exchange(callbackUrl, skipReapproval) {
       resource: flow.resource,
       // NO audience parameter.
     });
-    if (flow.clientSecret) params.set('client_secret', flow.clientSecret);
+    // Public client (token_endpoint_auth_method=none, ai.dcr3p profile):
+    // never send client_secret even if DCR issued one — BackupBlindspot-
+    // proven exchange authenticated with PKCE + client_id only.
     const { res, body } = await fetchJson(flow.tokenEndpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },

@@ -98,7 +98,8 @@ async function exchangeCode(as, client, code, verifier) {
     code_verifier: verifier,
     resource: RESOURCE,
   });
-  if (client.client_secret) params.set('client_secret', client.client_secret);
+  // Public client (token_endpoint_auth_method=none): PKCE + client_id
+  // only, never client_secret (BackupBlindspot-proven exchange).
   const res = await fetch(as.token_endpoint, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
