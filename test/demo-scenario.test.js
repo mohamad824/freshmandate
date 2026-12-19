@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateMandate, verifyChain, verifyReceipt } from '../src/core/engine.js';
-import { attemptGatedExecution } from '../src/core/execution-gate.js';
+import { evaluateMandate, sha256, verifyChain, verifyReceipt } from '../src/core/engine.js';
+import { SOP_V2_TEXT } from '../src/core/seed.js';
+import { attemptGatedExecution, reapprovalGuard } from '../src/core/execution-gate.js';
 import { issuePermit } from '../src/core/permit.js';
 import {
   DEMO_MANDATE_ID,
@@ -98,4 +99,35 @@ test('mandate-expired scenario: REAPPROVE, no permit, executor runs 0 times', as
   assert.equal(gate.executed, false);
   assert.equal(gate.blocked, true);
   assert.equal(calls, 0);
+});
+
+test('SOP changed -> HOLD -> reapproval -> ALLOW (re-approved against SOP v2)', () => {
+  // 1) SOP edited to v2 after approval against v1: HOLD, drift rule only.
+  const drift = runScenario('sop-drift');
+  assert.equal(drift.verdict, 'HOLD');
+  assert.deepEqual(drift.failedRules, ['sop_unchanged_since_approval']);
+  // 2) HOLD is exactly the state where reapproval may be requested.
+  assert.deepEqual(reapprovalGuard(drift), { allowed: true, verdict: 'HOLD' });
+  // 3) Human re-approves against the CURRENT SOP text: the mandate's
+  //    approved SOP baseline moves to v2 (version + hash) with a lineage
+  //    event. Nothing else changes.
+  const s = applyDemoScenario('sop-drift', Date.parse(NOW));
+  const reapproved = {
+    ...s.mandate,
+    sop: { ...s.mandate.sop, version: 2, hash: sha256(SOP_V2_TEXT), hashSource: 'reapproval' },
+    lineage: [...s.mandate.lineage,
+      { at: NOW, event: 'mandate_reapproved', ref: s.mandate.id, actor: 'user:m-zul', sopVersion: 2 }],
+  };
+  const after = evaluateMandate({
+    mandate: reapproved, request: s.request,
+    context: { now: NOW, currentSop: s.currentSop, source: s.source, scenario: 'sop-reapproved' },
+    previousReceipt: drift.receipt,
+  });
+  // 4) Same request, same current SOP v2: ALLOW 14/14, receipt chained to
+  //    the HOLD receipt, and reapproval is refused again on ALLOW.
+  assert.equal(after.verdict, 'ALLOW');
+  assert.deepEqual(after.failedRules, []);
+  assert.equal(after.rules.filter((x) => x.pass).length, 14);
+  assert.equal(after.receipt.previousReceiptHash, drift.receipt.hash);
+  assert.equal(reapprovalGuard(after).allowed, false);
 });

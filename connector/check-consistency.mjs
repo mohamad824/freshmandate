@@ -16,13 +16,16 @@ export function checkConsistency(root = process.cwd()) {
   if (!readme.includes('check:docs')) problems.push('README missing check:docs guard mention');
   // Stale-claim regressions found in the 19 Dec 2026 audit must not return.
   const manifest = read('manifest.yml'); const skill = read('skills/mandate-freshness/SKILL.md');
-  for (const stale of ['82/82', 'No project created', 'No project submission', '11 deterministic rules', '12/13', '13/13'])
+  for (const stale of ['82/82', '84/84', 'No project created', 'No project submission', '11 deterministic rules', '12/13', '13/13', 'not yet in the deployed', 'minor deploy pending'])
     if (readme.includes(stale) || audit.includes(stale)) problems.push(`stale claim present: ${stale}`);
   if (claims.length && !audit.includes(`${claims[0]}/${claims[0]}`)) problems.push(`AUDIT-REPORT test claim != README ${claims[0]}`);
   for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/FOARbjo3l4I'])
     if (!readme.includes(link) || !audit.includes(link)) problems.push(`README/AUDIT missing link: ${link}`);
   if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(readme)) problems.push('README must state authenticated MCP tools/list not proven');
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
+  if (!readme.includes('20 teams') || !readme.includes('25 goals/projects')) problems.push('README missing Teamwork Graph enterprise evidence (20 teams, 25 goals/projects)');
+  if (!audit.includes('20 teams')) problems.push('AUDIT-REPORT missing Teamwork Graph enterprise evidence');
+  if (!readme.includes('reapproval') || !readme.includes('ALLOW 14/14')) problems.push('README missing SOP HOLD -> reapproval -> ALLOW loop wording');
   if (!manifest.includes('UNVERIFIED yourself')) problems.push('manifest agent prompt must forbid deciding UNVERIFIED');
   if (!skill.includes('**UNVERIFIED**')) problems.push('SKILL.md missing UNVERIFIED procedure');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();

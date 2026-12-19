@@ -19,7 +19,7 @@
     "check:docs": "node connector/check-consistency.mjs"
   },
   "type": "module",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "devDependencies": {
     "@forge/cli": "^16.2.0"
   }

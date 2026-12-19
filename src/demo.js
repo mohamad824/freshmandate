@@ -47,3 +47,24 @@ const toctou = await executeWithPermit({
 });
 console.log(`\n4) Permit under SOP v1, SOP edited to v2 before execution -> executed: ${toctou.executed}, reason: ${toctou.reason}, failed: ${toctou.fresh.failedRules.join(', ')}`);
 console.log(`   executor calls: ${toctouCalls} (old approval does not survive the SOP change)`);
+
+// 5) Full recovery loop: SOP changed -> HOLD -> reapproval -> ALLOW.
+// The HOLD above (step 2) is the state where request_reapproval is
+// allowed; a human re-approves against the current SOP v2 text, moving
+// the mandate's approved SOP baseline to v2. The same request then
+// re-checks ALLOW against the unchanged current SOP.
+import { SOP_V2_TEXT } from './core/seed.js';
+import { sha256 } from './core/engine.js';
+import { reapprovalGuard } from './core/execution-gate.js';
+const reapprovedMandate = {
+  ...mandate,
+  sop: { ...mandate.sop, version: 2, hash: sha256(SOP_V2_TEXT), hashSource: 'reapproval' },
+  lineage: [...mandate.lineage,
+    { at: seedContext().now, event: 'mandate_reapproved', ref: mandate.id, actor: 'user:m-zul', sopVersion: 2 }],
+};
+const recovered = evaluateMandate({
+  mandate: reapprovedMandate, request,
+  context: driftedContext(), previousReceipt: after.receipt,
+});
+console.log(`\n5) SOP v2 + reapproval (guard on HOLD: allowed=${reapprovalGuard(after).allowed}) -> ${recovered.verdict}` +
+  ` (${recovered.rules.filter((r) => r.pass).length}/${recovered.rules.length} rules, chained to HOLD receipt: ${recovered.receipt.previousReceiptHash === after.receipt.hash})`);

@@ -74,12 +74,11 @@ modules:
       function: check-freshness-fn
       actionVerb: GET
       description: >
-        Checks if an AI agent spend/change mandate is still fresh under all
-        14 deterministic rules: recipient allowlist, positive amount, cap,
-        remaining budget, mandate expiry, decision still accepted, SOP drift,
-        evidence freshness, separation of duties, approver authority, open
-        blockers, agent scope binding, mandate not revoked, and supplied
-        check time. Returns ALLOW, HOLD, REAPPROVE, or UNVERIFIED + receipt.
+        Checks if an AI agent mandate is still fresh under all 14
+        deterministic rules (allowlist, cap, budget, expiry, decision,
+        SOP drift, evidence, duties, authority, blockers, binding,
+        revocation, time). Returns ALLOW/HOLD/REAPPROVE/UNVERIFIED
+        + receipt.
       inputs:
         mandateId:
           title: Mandate ID

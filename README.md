@@ -56,7 +56,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 84/84 tests passing; development v3.4.0, production v3.5.0.
+- 85/85 tests passing; development v3.5.0, production v3.6.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -80,16 +80,20 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 84/84 tests passing, including two named proofs
+permit binding swap. 85/85 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
 SOP edited to v2 inside the permit TTL, execution refused
 `toctou_recheck_hold`, executor runs 0 times — the old approval does
-not survive the SOP change). `npm run demo` prints both execution-0
-results. The `mandate-expired` scenario button is in the repo but not
-yet in the deployed production v3.5.0 build (minor deploy pending
-Forge login); the engine/permit behaviour it exercises is already live. Honest limit: multi-instance
+not survive the SOP change) and the full recovery loop (SOP edited to
+v2 → HOLD → `request_reapproval` allowed on HOLD → human re-approves
+against SOP v2 → same request re-checks ALLOW 14/14, receipt chained
+to the HOLD receipt). `npm run demo` prints both execution-0 results
+and the recovery loop (step 5). The `mandate-expired` scenario button
+is deployed: production v3.6.0 and development v3.5.0 (19 Dec 2026,
+`forge deploy` + `forge install list` Up-to-date on both sites).
+Honest limit: multi-instance
 Forge receipt locking is best-effort (KVS has no atomic CAS); the
 head-verify/rebuild loop is the fork defence, documented in
 src/core/receipt-store.js.
@@ -144,6 +148,8 @@ version, nothing is captured and the drift rule HOLDs as designed.
 | Superseded decision / reopened blocker also hold | Covered by named unit tests |
 | Receipts are tamper-evident | UI "Verify receipt chain" / `get_mandate_lineage`; tamper + chain tests in `test/engine.test.js`, `test/trust.test.js` |
 | Rovo agent is live | Verified 18 Dec 2026 on the enterprise demo site `one-atlas-h3p9x.atlassian.net`: the FreshMandate agent was found via **Browse agents**, `check_mandate_freshness` was invoked from chat, and the agent answered **ALLOW via snapshot fallback** (labelled as such — not a `jira-live` read; see the HOLD note under "Demo site data") with the receipt hash self-check OK |
+| Teamwork Graph returns real approver context | Live on both sites: enterprise demo site `one-atlas-h3p9x.atlassian.net` returned 20 teams and 25 goals/projects for the approver (curated queries `atlassianUserInTeams` / `atlassianUserGoalsAndProjects`, `first: 25`); Free site freshmandate.atlassian.net returned 1 team (Finance Operations) and 1 goal (Safe autonomous payments Q1). Context is evidence beside the receipt, never a verdict input (`src/teamwork-graph.js`) |
+| SOP change recovery loop | `npm run demo` step 5 + named test: SOP v1→v2 HOLD (`sop_unchanged_since_approval` only) → reapproval guard allows request on HOLD → re-approved against SOP v2 → ALLOW 14/14 chained to the HOLD receipt |
 | MCP tools are real (Rovo Studio) | Verified 18 Dec 2026: the four tools appear under **Connected apps** in Rovo Studio on the demo site — that is where Atlassian's own tutorial says `rovo:mcp` tools surface for custom agents |
 | MCP tools via external MCP client | **Not proven.** The "Expose tools to MCP-compatible apps" toggle is Enabled for the enterprise demo installation, discovery + Dynamic Client Registration (profile `ai.dcr3p`) are verified live, but the OAuth token exchange was rejected, so authenticated `tools/list` at `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77` is **not proven** and is not claimed (see "MCP status" below) |
 | Production deploy | App deployed to the production environment 18 Dec 2026 (in addition to development) |
@@ -200,14 +206,21 @@ Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
 https://youtu.be/FOARbjo3l4I; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.5.0) and installed in Jira + Confluence on
-freshmandate.atlassian.net; Rovo agent verified live 18 Dec 2026 on the
+and production (production v3.6.0, development v3.5.0, both deployed
+19 Dec 2026 incl. the `mandate-expired` scenario button) and installed
+in Jira + Confluence on freshmandate.atlassian.net (development) and
+the enterprise demo site (production + development); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →
 FreshMandate → `check_mandate_freshness` invoked → ALLOW via labelled
 snapshot fallback, receipt hash self-check OK; four tools visible under
-Connected apps in Rovo Studio); Teamwork Graph returned approver context
-live (1 team: Finance Operations; 1 goal: Safe autonomous payments Q1);
-receipt-chain verification exercised live; 84/84 tests passing;
+Connected apps in Rovo Studio); Teamwork Graph returned real approver
+context live on both sites — enterprise demo site
+`one-atlas-h3p9x.atlassian.net`: **20 teams and 25 goals/projects**
+(the curated-query `first: 25` cap) for the approver; Free site
+freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
+(Safe autonomous payments Q1). The graph context is evidence beside
+the receipt, never an input to the deterministic verdict;
+receipt-chain verification exercised live; 85/85 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.
@@ -217,23 +230,18 @@ Still open, honestly unproven:
 1. **Authenticated external MCP `tools/list`** — toggle Enabled,
    discovery + DCR (`ai.dcr3p`) verified, token exchange rejected;
    not proven, not claimed (see "MCP status").
-2. **Expired-mandate scenario button deploy** — the scenario is in the
-   repo and proven locally (REAPPROVE, no permit, executor 0 times) but
-   not yet in the deployed production v3.5.0 build; minor deploy pending
-   Forge login. The manifest/skill/frontend wording sync in this repo
-   likewise takes effect on that next deploy, not before.
-3. **Fresh install on a clean site via the installation link** — the
+2. **Fresh install on a clean site via the installation link** — the
    regenerated link was click-tested 18 Dec 2026 (FreshMandate by M Zul
    for Jira + Confluence, site picker works) and Judge Demo Mode was
    clicked through live on the enterprise demo site, but a fresh
    clean-site install end to end is not yet proven. Any further major
    version bump can invalidate the link; re-click-test the submitted
    link before the deadline.
-4. **Live real-object transitions** — close KAN-6 → ALLOW and edit SOP
+3. **Live real-object transitions** — close KAN-6 → ALLOW and edit SOP
    131084 → HOLD (drift) are proven in local demo/tests and via Judge
    Demo Mode, not yet on the real demo objects, which are deliberately
    left untouched so the seeded HOLD state stays intact.
-5. **Evidence status live-sync** — currently a seed snapshot.
+4. **Evidence status live-sync** — currently a seed snapshot.
 
 ## Rovo visibility — why the agent does not appear on the Free site
 
