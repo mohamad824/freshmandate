@@ -157,7 +157,12 @@ async function main() {
     code_challenge: challenge,
     code_challenge_method: 'S256',
     resource: RESOURCE,
-    audience: RESOURCE,
+    // NO audience parameter: authorize previously sent resource+audience
+    // while the token exchange sent resource only, and Atlassian rejected
+    // the exchange with invalid_target ("Incorrect resource parameters").
+    // BackupBlindspot-proven pattern is resource= alone, identical on
+    // authorize and token exchange. For the split prepare/exchange flow
+    // with the GitHub Pages callback, use connector/mcp-oauth-flow.mjs.
   }).toString();
   console.log(`AUTHORIZE_URL=${authorize.toString()}`);
   console.log('Open AUTHORIZE_URL in a browser signed in to Atlassian, pick a site where FreshMandate is installed AND "Expose tools to MCP-compatible apps" is Enabled, and approve consent.');

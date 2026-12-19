@@ -322,6 +322,25 @@ FreshMandate until a browser session approves it on a site where the
 "Expose tools to MCP-compatible apps" toggle is Enabled. No token,
 code, or secret is printed or stored by the script.
 
+Update 19 Dec 2026 (later): the toggle is now **Enabled** for the
+`one-atlas-h3p9x` installation. Three ad-hoc exchange attempts failed —
+first `authorization_code` invalid (code/verifier/client mixed across
+attempts), then `invalid_target` ("Incorrect resource parameters").
+Root cause, checked against the live metadata (protected-resource
+`resource` = the endpoint above exactly; authorization-server metadata
+advertises no `audience` parameter): those attempts registered the DCR
+client **without** the `ai.dcr3p` profile, and the first also sent
+`audience=` alongside `resource=` on authorize while the token exchange
+sent `resource=` only. The BackupBlindspot-proven pattern is DCR profile
+`ai.dcr3p`, GitHub Pages callback, and `resource=` alone — byte-identical
+on authorize and token exchange, no `audience`. That single clean flow
+is now `connector/mcp-oauth-flow.mjs` (`prepare` prints one authorize
+URL and refuses a second pending flow; `exchange '<callback_url>'`
+verifies state, consumes the flow once, then runs MCP `initialize`,
+`tools/list`, and all four tools; `request_reapproval` posts its
+designed Jira comment on KAN-4). Authenticated external MCP remains
+**not proven** until that consent + exchange + tools run is recorded.
+
 Sources:
 https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
 (module, disabled-by-default external exposure, admin path, endpoint

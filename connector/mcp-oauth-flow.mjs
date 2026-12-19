@@ -1,0 +1,285 @@
+#!/usr/bin/env node
+// FreshMandate external MCP OAuth — ONE clean flow, prepare/exchange split.
+//
+// Why split: the consent step needs a live browser (parent agent), while
+// DCR + PKCE + exchange run here. The two earlier FreshMandate exchanges
+// failed with invalid authorization_code because code/verifier/client from
+// different attempts got mixed. This script binds exactly one flow into a
+// single state file (mode 0600, OUTSIDE the repo): prepare refuses to
+// create a second flow while one is pending, exchange verifies the
+// callback state against that file, marks it consumed BEFORE the token
+// POST, and deletes it afterwards. A code can therefore only ever be
+// exchanged once, with its own verifier/client/redirect/resource.
+//
+// Pattern proven on BackupBlindspot (19 Dec 2026): DCR (profile ai.dcr3p)
+// with the GitHub Pages callback, RFC 8707 resource= on authorize AND
+// token exchange, and NO audience parameter.
+//
+// Usage:
+//   node connector/mcp-oauth-flow.mjs prepare
+//     -> discovers AS metadata, registers ONE DCR client, prints
+//        AUTHORIZE_URL=... Open it in a browser signed in to Atlassian,
+//        pick the FreshMandate site, approve consent. The browser lands
+//        on the Pages callback showing the full callback URL.
+//   node connector/mcp-oauth-flow.mjs status
+//     -> re-prints the SAME pending AUTHORIZE_URL (never a new flow).
+//   node connector/mcp-oauth-flow.mjs exchange '<callback_url>'
+//     -> verifies state, exchanges the code once, then MCP initialize,
+//        tools/list, and tools/call for all four FreshMandate tools.
+//        NOTE: request_reapproval posts a Jira comment on KAN-4 when the
+//        verdict is HOLD/REAPPROVE (that is the tool's designed write).
+//        Add --skip-reapproval to call only the three read tools.
+//   node connector/mcp-oauth-flow.mjs prepare --force-new
+//     -> abandon a pending/expired flow and register a fresh one.
+//
+// Never prints the authorization code, PKCE verifier, client secret, or
+// any token. Tokens live in process memory only and are not persisted.
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+const APP_ID = '3c3eabf3-c02b-4164-aeaa-667050679f77';
+const RESOURCE = `https://mcp.atlassian.com/forge/${APP_ID}`;
+const PRM_URL = `https://mcp.atlassian.com/.well-known/oauth-protected-resource/forge/${APP_ID}`;
+const REDIRECT_URI = 'https://mohamad824.github.io/backupblindspot-privacy/oauth/callback.html';
+const SCOPES = [
+  'read:me', 'read:account', 'offline_access',
+  'read:jira-work', 'write:jira-work',
+  'search:confluence', 'read:page:confluence', 'read:all:twg',
+];
+const STATE_PATH = process.env.FM_OAUTH_STATE
+  ?? join(homedir(), '.cache', 'freshmandate-mcp-oauth', 'state.json');
+const TOOLS = [
+  ['check_mandate_freshness', { mandateId: 'MND-2026-041', issueKey: 'KAN-4' }],
+  ['explain_mandate_hold', { mandateId: 'MND-2026-041', issueKey: 'KAN-4' }],
+  ['get_mandate_lineage', { mandateId: 'MND-2026-041' }],
+  ['request_reapproval', { mandateId: 'MND-2026-041', issueKey: 'KAN-4' }],
+];
+
+function saveState(state) {
+  mkdirSync(dirname(STATE_PATH), { recursive: true, mode: 0o700 });
+  writeFileSync(STATE_PATH, JSON.stringify(state, null, 2), { mode: 0o600 });
+  chmodSync(STATE_PATH, 0o600);
+}
+function loadState() {
+  if (!existsSync(STATE_PATH)) return null;
+  return JSON.parse(readFileSync(STATE_PATH, 'utf8'));
+}
+async function fetchJson(url, init = {}) {
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(60_000) });
+  const body = await res.json().catch(() => ({}));
+  return { res, body };
+}
+
+async function prepare(forceNew) {
+  const existing = loadState();
+  if (existing && !existing.consumed && !forceNew) {
+    console.log('PENDING_FLOW=yes (refusing a second DCR; this is the one clean flow)');
+    console.log(`CREATED_AT=${existing.createdAt}`);
+    console.log(`AUTHORIZE_URL=${existing.authorizeUrl}`);
+    console.log('Use exchange with the callback URL from THIS authorize URL, or prepare --force-new to abandon it.');
+    return;
+  }
+  const { res: prmRes, body: prm } = await fetchJson(PRM_URL, { headers: { accept: 'application/json' } });
+  if (!prmRes.ok) throw new Error(`protected-resource metadata -> HTTP ${prmRes.status}`);
+  if (prm.resource !== RESOURCE) throw new Error(`resource mismatch: ${prm.resource}`);
+  const unsupported = SCOPES.filter((s) => !(prm.scopes_supported ?? []).includes(s));
+  if (unsupported.length) throw new Error(`scopes not supported by resource: ${unsupported.join(' ')}`);
+  const issuer = prm.authorization_servers?.[0];
+  if (!issuer) throw new Error('no authorization_servers in protected-resource metadata');
+  const { res: asRes, body: as } = await fetchJson(
+    `${issuer}/.well-known/oauth-authorization-server`, { headers: { accept: 'application/json' } });
+  if (!asRes.ok) throw new Error(`authorization-server metadata -> HTTP ${asRes.status}`);
+
+  const { res: dcrRes, body: client } = await fetchJson(as.registration_endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      profile: 'ai.dcr3p',
+      client_name: 'FreshMandate external MCP check',
+      redirect_uris: [REDIRECT_URI],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
+      scope: SCOPES.join(' '),
+    }),
+  });
+  if (!dcrRes.ok || !client.client_id) {
+    throw new Error(`DCR -> HTTP ${dcrRes.status} ${client.error ?? ''} ${client.error_description ?? ''}`.trim());
+  }
+
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const state = randomBytes(16).toString('base64url');
+  const authorize = new URL(as.authorization_endpoint);
+  authorize.search = new URLSearchParams({
+    response_type: 'code',
+    client_id: client.client_id,
+    redirect_uri: REDIRECT_URI,
+    scope: SCOPES.join(' '),
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    resource: RESOURCE,
+    // NO audience parameter (BackupBlindspot-proven pattern).
+  }).toString();
+
+  saveState({
+    createdAt: new Date().toISOString(),
+    consumed: false,
+    resource: RESOURCE,
+    redirectUri: REDIRECT_URI,
+    scope: SCOPES.join(' '),
+    tokenEndpoint: as.token_endpoint,
+    clientId: client.client_id,
+    clientSecret: client.client_secret ?? null,
+    verifier,
+    state,
+    authorizeUrl: authorize.toString(),
+  });
+  console.log('DCR_REGISTERED=yes (one client; credentials in 0600 state file outside repo, never printed)');
+  console.log(`RESOURCE=${RESOURCE}`);
+  console.log(`REDIRECT_URI=${REDIRECT_URI}`);
+  console.log(`SCOPE=${SCOPES.join(' ')}`);
+  console.log(`STATE_FILE=${STATE_PATH}`);
+  console.log(`AUTHORIZE_URL=${authorize.toString()}`);
+}
+
+async function mcpCall(token, sessionId, payload) {
+  const res = await fetch(RESOURCE, {
+    method: 'POST',
+    signal: AbortSignal.timeout(60_000),
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      authorization: `Bearer ${token}`,
+      'mcp-protocol-version': '2025-06-18',
+      ...(sessionId ? { 'mcp-session-id': sessionId } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch {
+    for (const line of text.split('\n')) {
+      if (line.startsWith('data:')) {
+        try { json = JSON.parse(line.slice(5)); } catch { /* keep scanning */ }
+      }
+    }
+  }
+  return { status: res.status, sessionId: res.headers.get('mcp-session-id') ?? sessionId, json, raw: text };
+}
+
+function summarizeToolResult(name, call) {
+  const result = call.json?.result;
+  const texts = (result?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text);
+  const body = result?.structuredContent ?? (texts.length ? texts.join('\n') : result ?? call.json?.error ?? call.raw);
+  const rendered = typeof body === 'string' ? body : JSON.stringify(body);
+  console.log(`TOOL_CALL ${name} http=${call.status} isError=${result?.isError ?? false}`);
+  console.log(rendered.length > 2500 ? `${rendered.slice(0, 2500)}...[truncated ${rendered.length} chars]` : rendered);
+}
+
+async function exchange(callbackUrl, skipReapproval) {
+  const flow = loadState();
+  if (!flow) throw new Error('no pending flow state; run prepare first (one flow only)');
+  if (flow.consumed) throw new Error('flow already consumed; codes are single-use, run prepare --force-new');
+  if (flow.resource !== RESOURCE || flow.redirectUri !== REDIRECT_URI) {
+    throw new Error('state file resource/redirect mismatch; refusing to mix flows');
+  }
+  let cb;
+  try { cb = new URL(callbackUrl); } catch { throw new Error('callback argument is not a URL'); }
+  if (`${cb.origin}${cb.pathname}` !== REDIRECT_URI) throw new Error('callback URL is not the Pages redirect URI of this flow');
+  const error = cb.searchParams.get('error');
+  if (error) throw new Error(`authorize error: ${error} ${cb.searchParams.get('error_description') ?? ''}`.trim());
+  const code = cb.searchParams.get('code');
+  if (!code) throw new Error('callback URL has no code parameter');
+  if (cb.searchParams.get('state') !== flow.state) {
+    throw new Error('state mismatch: this code belongs to a different flow; NOT exchanged');
+  }
+
+  // Consume before the POST: even if the exchange fails, this code/verifier
+  // pair must never be retried or mixed into another attempt.
+  flow.consumed = true;
+  saveState(flow);
+  try {
+    const params = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: flow.redirectUri,
+      client_id: flow.clientId,
+      code_verifier: flow.verifier,
+      resource: flow.resource,
+      // NO audience parameter.
+    });
+    if (flow.clientSecret) params.set('client_secret', flow.clientSecret);
+    const { res, body } = await fetchJson(flow.tokenEndpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: params,
+    });
+    if (!res.ok || !body.access_token) {
+      throw new Error(`token exchange -> HTTP ${res.status} ${body.error ?? ''} ${body.error_description ?? ''}`.trim());
+    }
+    const token = body.access_token; // memory only, never printed/persisted
+    console.log(`TOKEN_EXCHANGE=ok scope=${body.scope ?? '(not returned)'} expires_in=${body.expires_in ?? '(not returned)'} (token not printed)`);
+
+    const init = await mcpCall(token, null, {
+      jsonrpc: '2.0', id: 1, method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'freshmandate-mcp-check', version: '1.0.0' } },
+    });
+    if (init.status !== 200 || init.json?.error) {
+      throw new Error(`MCP initialize -> HTTP ${init.status} ${JSON.stringify(init.json?.error ?? init.raw.slice(0, 300))}`);
+    }
+    console.log(`MCP_INITIALIZE=ok server=${init.json?.result?.serverInfo?.name ?? 'unknown'} protocol=${init.json?.result?.protocolVersion ?? 'unknown'}`);
+    await mcpCall(token, init.sessionId, { jsonrpc: '2.0', method: 'notifications/initialized' });
+
+    const list = await mcpCall(token, init.sessionId, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
+    if (list.status !== 200 || list.json?.error) {
+      throw new Error(`MCP tools/list -> HTTP ${list.status} ${JSON.stringify(list.json?.error ?? list.raw.slice(0, 300))}`);
+    }
+    const toolNames = (list.json?.result?.tools ?? []).map((t) => t.name);
+    console.log(`TOOLS=${JSON.stringify(toolNames)}`);
+
+    let id = 3;
+    for (const [wanted, args] of TOOLS) {
+      if (skipReapproval && wanted === 'request_reapproval') {
+        console.log('TOOL_CALL request_reapproval SKIPPED (--skip-reapproval)');
+        continue;
+      }
+      const actual = toolNames.find((n) => n === wanted) ?? toolNames.find((n) => n.endsWith(wanted));
+      if (!actual) { console.log(`TOOL_CALL ${wanted} MISSING from tools/list`); continue; }
+      const call = await mcpCall(token, init.sessionId, {
+        jsonrpc: '2.0', id: id++, method: 'tools/call',
+        params: { name: actual, arguments: args },
+      });
+      summarizeToolResult(actual, call);
+    }
+  } finally {
+    rmSync(STATE_PATH, { force: true });
+    console.log('FLOW_STATE=deleted (single-use flow closed)');
+  }
+}
+
+const [mode, ...rest] = process.argv.slice(2);
+try {
+  if (mode === 'prepare') await prepare(rest.includes('--force-new'));
+  else if (mode === 'status') {
+    const flow = loadState();
+    if (!flow) console.log('PENDING_FLOW=no');
+    else {
+      console.log(`PENDING_FLOW=${flow.consumed ? 'consumed' : 'yes'} CREATED_AT=${flow.createdAt}`);
+      console.log(`AUTHORIZE_URL=${flow.authorizeUrl}`);
+    }
+  } else if (mode === 'exchange') {
+    const url = rest.find((a) => !a.startsWith('--'));
+    if (!url) throw new Error("usage: exchange '<callback_url>' [--skip-reapproval]");
+    await exchange(url, rest.includes('--skip-reapproval'));
+  } else {
+    console.error('usage: mcp-oauth-flow.mjs prepare [--force-new] | status | exchange <callback_url> [--skip-reapproval]');
+    process.exit(2);
+  }
+} catch (err) {
+  console.error(`FAILED: ${err.message}`);
+  process.exit(1);
+}
