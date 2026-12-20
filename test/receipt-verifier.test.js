@@ -84,8 +84,11 @@ test('receipt window: truncated walk verifies as verified-window, not false BROK
 
 test('evidence sync: bound live object labels source and records version', async () => {
   const mandate = seedMandate();
-  mandate.evidence[0] = { ...mandate.evidence[0], confluencePageId: '131084' };
-  const synced = await syncEvidence(async () => ({ version: 3, updatedAt: '2026-12-19T00:00:00.000Z' }), mandate);
+  const { jiraIssueKey, ...kyc } = mandate.evidence[0];
+  mandate.evidence[0] = { ...kyc, confluencePageId: '131084' };
+  const synced = await syncEvidence(async (binding) => (binding.kind === 'confluence'
+    ? { version: 3, updatedAt: '2026-12-19T00:00:00.000Z' }
+    : { statusName: 'To Do' }), mandate);
   assert.equal(synced.sources[0].source, 'confluence-live');
   assert.equal(synced.mandate.evidence[0].liveVersion, 3);
   assert.deepEqual(synced.unavailable, []);
@@ -97,7 +100,7 @@ test('evidence sync: unreadable bound required evidence fails closed', async () 
   mandate.evidence[0] = { ...mandate.evidence[0], jiraIssueKey: 'KAN-9' };
   const synced = await syncEvidence(async () => { throw new Error('Jira 404'); }, mandate);
   assert.equal(synced.sources[0].source, 'snapshot-fallback');
-  assert.deepEqual(synced.unavailable, ['evidence:EV-KYC-ACME']);
+  assert.deepEqual(synced.unavailable.sort(), ['evidence:EV-BANK-ACME', 'evidence:EV-KYC-ACME']);
   // Engine: all rules pass on snapshot values, but unconfirmed required
   // evidence can never justify ALLOW.
   const result = evaluateMandate({
@@ -107,8 +110,17 @@ test('evidence sync: unreadable bound required evidence fails closed', async () 
   assert.equal(result.verdict, 'UNVERIFIED');
 });
 
-test('evidence sync: unbound seed evidence is labelled snapshot, never live', () => {
-  const synced = applyEvidenceStates(seedMandate(), {});
+test('evidence sync: seed evidence is bound to KAN-4; unbound items stay labelled snapshot', () => {
+  // Seed evidence is bound to the request issue KAN-4, so with no live
+  // states supplied it degrades to snapshot-fallback + unavailable
+  // (fail-closed), never a silent snapshot ALLOW.
+  const bound = applyEvidenceStates(seedMandate(), {});
+  assert.ok(bound.sources.every((s) => s.source === 'snapshot-fallback' && s.binding.id === 'KAN-4'));
+  assert.deepEqual(bound.unavailable.sort(), ['evidence:EV-BANK-ACME', 'evidence:EV-KYC-ACME']);
+  // A genuinely unbound item is labelled snapshot, never live.
+  const mandate = seedMandate();
+  mandate.evidence = mandate.evidence.map(({ jiraIssueKey, ...item }) => item);
+  const synced = applyEvidenceStates(mandate, {});
   assert.ok(synced.sources.every((s) => s.source === 'snapshot'));
   assert.deepEqual(synced.unavailable, []);
   assert.match(formatEvidenceSync(synced.sources), /not live-synced/);

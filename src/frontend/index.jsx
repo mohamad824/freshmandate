@@ -172,6 +172,7 @@ const App = () => {
   const [demoResult, setDemoResult] = useState(null);
   const [gateResult, setGateResult] = useState(null);
   const [monitor, setMonitor] = useState(null);
+  const [sopAccept, setSopAccept] = useState(null);
 
   const load = () => {
     setError(null);
@@ -257,6 +258,20 @@ const App = () => {
     try {
       setResult(await invoke('runCheck', {}));
       setVerification(await invoke('verifyReceipts', {}));
+    } catch (e) {
+      setError(String(e?.message ?? e));
+    } finally { setBusy(false); }
+  };
+
+  // Approver-only SOP re-approval acceptance: the backend refuses
+  // anyone who is not the mandate approver (authenticated principal)
+  // and writes nothing; the outcome text is shown verbatim.
+  const acceptSop = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setSopAccept(await invoke('acceptSopReapproval', {}));
+      load();
     } catch (e) {
       setError(String(e?.message ?? e));
     } finally { setBusy(false); }
@@ -480,11 +495,25 @@ const App = () => {
           <Button onClick={probeMonitor} isDisabled={busy}>
             Probe monitoring status
           </Button>
+          <Button onClick={acceptSop} isDisabled={busy}>
+            Approver: accept current SOP (re-approval)
+          </Button>
         </Inline>
         <Text>
           Attempt execution re-checks live and posts the execution record to
           the Jira issue only on ALLOW. Any other verdict blocks it.
+          Accepting the current SOP is approver-only: after an SOP edit
+          HOLDs the mandate, the approver accepts the new text here and
+          the next check evaluates against it; anyone else is refused.
         </Text>
+        {sopAccept && (
+          <SectionMessage
+            appearance={sopAccept.accepted ? 'success' : 'warning'}
+            title={sopAccept.accepted ? 'SOP re-approval accepted' : 'SOP re-approval not accepted'}
+          >
+            <Text>{sopAccept.reason}</Text>
+          </SectionMessage>
+        )}
       </Stack>
 
       {monitor && (

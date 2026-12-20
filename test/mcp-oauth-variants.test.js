@@ -85,3 +85,25 @@ test('minimal and no-offline isolate scope and refresh-grant variables', () => {
   assert.equal(noOffline.scopes.includes('offline_access'), false);
   assert.deepEqual(noOffline.grantTypes, ['authorization_code']);
 });
+
+test('DCR body is exactly the proven ai.dcr3p public-client shape', async () => {
+  const { buildDcrBody } = await import('../connector/mcp-oauth-flow.mjs');
+  const redirect = 'https://mohamad824.github.io/backupblindspot-privacy/oauth/callback.html';
+  assert.deepEqual(buildDcrBody(variantConfig('bb-scopes'), redirect), {
+    profile: 'ai.dcr3p',
+    client_name: 'FreshMandate external MCP check',
+    redirect_uris: [redirect],
+    grant_types: ['authorization_code', 'refresh_token'],
+    response_types: ['code'],
+    token_endpoint_auth_method: 'none',
+    scope: 'read:me read:account offline_access read:jira-work write:jira-work '
+      + 'search:confluence read:page:confluence read:all:twg '
+      + 'read:confluence-user read:space:confluence',
+  });
+  // Only secret-basic registers confidential; no-offline drops refresh.
+  assert.equal(buildDcrBody(variantConfig('secret-basic'), redirect).token_endpoint_auth_method,
+    'client_secret_basic');
+  assert.equal(buildDcrBody(variantConfig('secret-post'), redirect).token_endpoint_auth_method, 'none');
+  assert.deepEqual(buildDcrBody(variantConfig('no-offline'), redirect).grant_types,
+    ['authorization_code']);
+});

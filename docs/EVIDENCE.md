@@ -387,3 +387,49 @@ stored by either script.
   (major 3, one-atlas-h3p9x Jira + Confluence); manifest/scopes/
   installation link/Devpost unchanged. npm test 121/121, check:docs
   ok. Authenticated external MCP `tools/list` remains **not proven**.
+
+- 20 Dec 2026 weakness-closing build (production v3.13.0, development
+  v3.9.0, installations Up-to-date major 3, manifest/scopes/app id/
+  installation link unchanged; npm test 130/130, forge lint 0 errors /
+  1 frozen-permissions warning). What changed, honestly labelled:
+  (1) MCP OAuth script re-audited against the BackupBlindspot-proven
+  pattern; DCR body is now a pure builder locked by guard tests
+  (profile `ai.dcr3p`, public client, bb-scopes scope string exact).
+  Discovery re-checked live this run (protected-resource metadata
+  resolves, registration endpoint present) and unauthenticated
+  `tools/list` still returns HTTP 401 `invalid_token`. Authenticated
+  external MCP `tools/list` remains **not proven**: it still needs the
+  browser consent in `docs/VERIFICATION-RUNBOOKS.md` runbook 1
+  (next variant `bb-scopes` against `freshmandate-mcp-v2`).
+  (2) Bound evidence is no longer a dead path: seed evidence
+  EV-KYC-ACME and EV-BANK-ACME are bound to request issue KAN-4
+  (`jiraIssueKey`), stored pre-binding copies are backfilled at load,
+  live payloads are validated (malformed/wrong-object/trashed-page
+  payloads never count as live), and an unreadable KAN-4 fails closed
+  to UNVERIFIED. Proven at resolver level with a mock Forge API
+  (`test/check-pipeline.test.js`, labelled mock); the live panel
+  observation on freshmandate.atlassian.net is runbook 2 and is
+  **not yet claimed live**. This supersedes the earlier
+  "seeded demo evidence is unbound / snapshot" notes above.
+  (3) Real-object transitions: check orchestration extracted to
+  `src/core/check-pipeline.js` and proven end to end with the mock
+  Forge API — blocker open HOLD -> close ALLOW 14/14 (receipt chained
+  to the HOLD receipt) -> reopen HOLD; SOP edit HOLD -> approver-only
+  acceptance of the current SOP (`acceptSopReapproval` resolver +
+  panel button, lineage-recorded, non-approver refused, unreadable
+  SOP refused) -> ALLOW, with an open blocker still HOLDing after
+  acceptance. Also fixed: stored mandate copies are now authoritative
+  for id-less checks (a captured SOP baseline, an accepted
+  re-approval, or a revocation written to KVS sticks; previously the
+  pristine seed was loaded and a revocation could be silently
+  resurrected), unknown mandate ids are refused instead of evaluated
+  as the seed, and the approver principal now maps to the bound agent
+  id. Live transitions on the real demo objects remain **not proven**
+  (runbook 3; note SOP recovery is approver acceptance of v2, the
+  original v1 baseline is superseded, not restored).
+  (4) Clean-site install: first-run/empty-tenant behaviour proven by
+  test (seed fallback labelled, all live reads fail, verdict
+  UNVERIFIED with every unavailable source listed, Judge Demo Mode
+  needs no demo objects); manifest scopes unchanged (12, Confluence
+  optional). A fresh clean-site install end to end remains
+  **not proven** (runbook 4, needs a new site by the account owner).

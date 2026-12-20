@@ -68,6 +68,27 @@ export function checkConsistency(root = process.cwd()) {
   }
   if (!demoScenario.includes('execution-drift')) problems.push('demo-scenario missing execution-drift scenario');
   if (!frontend.includes('Execution-time mandate drift')) problems.push('frontend missing drift report surface');
+  // Weakness-closing build (20 Dec 2026): bound seed evidence, resolver
+  // pipeline mock proofs, approver-only SOP acceptance, and the four
+  // verification runbooks must stay documented and present; the stale
+  // "seeded evidence is unbound" claim must not return to the README.
+  for (const needle of ['check-pipeline', 'VERIFICATION-RUNBOOKS.md', 'bound to request issue KAN-4'])
+    if (!readme.includes(needle)) problems.push(`README missing weakness-closing wording: ${needle}`);
+  if (/seeded (demo )?evidence is unbound/i.test(readme))
+    problems.push('README stale claim: seeded evidence unbound (now bound to KAN-4)');
+  for (const f of ['src/core/check-pipeline.js', 'test/check-pipeline.test.js', 'docs/VERIFICATION-RUNBOOKS.md']) {
+    try { read(f); } catch { problems.push(`weakness-closing file missing: ${f}`); }
+  }
+  let runbooks = '';
+  try { runbooks = read('docs/VERIFICATION-RUNBOOKS.md'); } catch { /* reported above */ }
+  if (runbooks) {
+    for (const needle of ['one-atlas-h3p9x', 'KAN-4', 'KAN-6', '131084', '--tools-list-only', 'not\nproven'])
+      if (!runbooks.includes(needle)) problems.push(`VERIFICATION-RUNBOOKS.md missing: ${needle}`);
+    if (!/authenticated external MCP `tools\/list`/i.test(runbooks))
+      problems.push('VERIFICATION-RUNBOOKS.md must name the MCP tools/list proof');
+  }
+  if (evidence && !evidence.includes('VERIFICATION-RUNBOOKS.md'))
+    problems.push('EVIDENCE.md must link the verification runbooks');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

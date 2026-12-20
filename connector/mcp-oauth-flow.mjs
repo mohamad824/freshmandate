@@ -125,6 +125,21 @@ export function buildTokenParams(cfg, { code, redirectUri, clientId, verifier, r
       ? { client_secret: clientSecret } : {}),
   };
 }
+// Pure DCR body builder (unit-tested): profile ai.dcr3p, public client
+// ('none') for every variant except secret-basic's confidential
+// registration — exactly the BackupBlindspot-proven registration shape.
+export function buildDcrBody(cfg, redirectUri) {
+  return {
+    profile: 'ai.dcr3p',
+    client_name: 'FreshMandate external MCP check',
+    redirect_uris: [redirectUri],
+    grant_types: cfg.grantTypes,
+    response_types: ['code'],
+    token_endpoint_auth_method: cfg.authMethod === 'client_secret_basic'
+      ? 'client_secret_basic' : 'none',
+    scope: cfg.scopes.join(' '),
+  };
+}
 const STATE_PATH = process.env.FM_OAUTH_STATE
   ?? join(homedir(), '.cache', 'freshmandate-mcp-oauth', 'state.json');
 const TOOLS = [
@@ -174,19 +189,7 @@ async function prepare(forceNew, variant = 'bb-scopes') {
   const { res: dcrRes, body: client } = await fetchJson(as.registration_endpoint, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({
-      profile: 'ai.dcr3p',
-      client_name: 'FreshMandate external MCP check',
-      redirect_uris: [REDIRECT_URI],
-      grant_types: cfg.grantTypes,
-      response_types: ['code'],
-      // secret-basic registers as a confidential client; all other
-      // variants keep the BackupBlindspot-proven public-client ('none')
-      // registration, including secret-post.
-      token_endpoint_auth_method: cfg.authMethod === 'client_secret_basic'
-        ? 'client_secret_basic' : 'none',
-      scope: SCOPES.join(' '),
-    }),
+    body: JSON.stringify(buildDcrBody(cfg, REDIRECT_URI)),
   });
   if (!dcrRes.ok || !client.client_id) {
     throw new Error(`DCR -> HTTP ${dcrRes.status} ${client.error ?? ''} ${client.error_description ?? ''}`.trim());

@@ -102,6 +102,9 @@ export function demoMandate() {
     siteUrl: null,
     decision: { ...mandate.decision, issueUrl: null },
     sop: { ...mandate.sop, url: null, hashSource: 'demo-scenario' },
+    // Demo evidence is scenario data: strip the live-object bindings so
+    // a demo receipt can never be read as a bound-evidence live read.
+    evidence: mandate.evidence.map(({ jiraIssueKey, confluencePageId, ...item }) => item),
     blockers: mandate.blockers.map((b) => ({ ...b, url: null })),
   };
 }

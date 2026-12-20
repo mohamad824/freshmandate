@@ -3,7 +3,7 @@
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
-Production v3.12.0 (20 Dec 2026 mandate-drift feature, below), install
+Production v3.13.0 (20 Dec 2026 weakness-closing build, below), install
 Up-to-date major 3. Authenticated external MCP tools/list not proven,
 not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
@@ -158,4 +158,27 @@ scenario + UI drift surface + Rovo explanation text; manifest/scopes/
 installation link unchanged. npm test 121/121, check:docs ok, forge
 lint 0 errors / 1 frozen-permissions warning, forge deploy production
 v3.12.0 success, install list Up-to-date major 3. Authenticated MCP
+tools/list remains not proven.
+
+Production v3.13.0 weakness-closing build 20 Dec 2026: check
+orchestration extracted to src/core/check-pipeline.js and proven end
+to end at resolver level with a mock Forge API (labelled mock, not
+live): bound seed evidence (EV-KYC-ACME/EV-BANK-ACME -> KAN-4)
+read live and labelled jira-live, deleted evidence object ->
+UNVERIFIED, blocker close -> ALLOW 14/14 chained -> reopen HOLD,
+SOP edit HOLD -> approver-only SOP re-approval acceptance
+(lineage-recorded; non-approver and unreadable-SOP refused) -> ALLOW,
+empty-tenant first run UNVERIFIED fail-closed, unknown mandate id
+refused, stored mandate authoritative for id-less checks (revocation
+sticks). Evidence live payloads validated (malformed/wrong-object/
+trashed never live). MCP OAuth DCR/authorize/token shapes locked by
+guard tests against the BackupBlindspot-proven pattern; discovery
+re-checked live, unauthenticated tools/list HTTP 401. npm test
+130/130, check:docs ok, forge lint 0 errors / 1 frozen-permissions
+warning, forge deploy production v3.13.0 + development v3.9.0 success,
+install list Up-to-date major 3. Manifest, scopes, app id, and
+installation link unchanged. Still not proven, not claimed:
+authenticated external MCP tools/list, live bound-evidence panel
+observation, live real-object transitions, clean-site install end to
+end — exact steps in docs/VERIFICATION-RUNBOOKS.md. Authenticated MCP
 tools/list remains not proven.

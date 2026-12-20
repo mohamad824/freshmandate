@@ -21,11 +21,16 @@ import { evaluateMandate, explainHold, replayDecision, sha256, verifyReceipt } f
 import {
   PILLARS,
   POSITIONING,
-  decideSopBaseline,
   formatReceiptVerification,
   verifyReceiptChainDetailed,
 } from './core/trust.js';
-import { seedMandate, seedRequest } from './core/seed.js';
+import { seedRequest } from './core/seed.js';
+import {
+  acceptSopReapproval,
+  loadMandate as loadMandateFromStore,
+  runCheckPipeline,
+  unavailableSourcesFrom,
+} from './core/check-pipeline.js';
 import {
   DEMO_MANDATE_ID,
   DEMO_SCENARIOS,
@@ -39,47 +44,12 @@ import { buildImpactGraph, impactOf } from './core/impact-graph.js';
 import { contextFingerprint, monitoringStatus } from './core/monitoring.js';
 import { issuePermit, executeWithPermit, revokeMandatePermits } from './core/permit.js';
 
-// Trusted agent identity: the acting agent is derived from the
-// authenticated Forge principal (context.accountId), never from caller
-// payload. Only the mandate approver's account maps to the bound agent;
-// any other authenticated principal is a different agent and fails
-// agent_scope_binding. No principal -> no identity -> binding fails.
-function trustedAgentId(context, mandate) {
-  const accountId = context?.accountId ?? null;
-  if (!accountId) return null;
-  return accountId === mandate.approver?.accountId
-    ? mandate.boundAgent?.id ?? null
-    : `agent:user:${accountId}`;
-}
 import { formatLiveSync, syncMandateFromJira } from './jira-sync.js';
-import { formatEvidenceSync, syncEvidence } from './core/evidence-sync.js';
+import { formatEvidenceSync, parseEvidenceLive, syncEvidence } from './core/evidence-sync.js';
 
-async function loadMandate(mandateId) {
-  const stored = mandateId ? await kvs.get(`mandate:${mandateId}`) : null;
-  if (!stored) return seedMandate();
-  if (!stored.approvedExecution && stored.id === seedMandate().id) {
-    // Pre-drift stored snapshot of the seeded mandate: backfill the
-    // approved execution snapshot from the seed terms, anchored to the
-    // stored SOP/expiry/status so a captured SOP baseline or a
-    // revocation is never masked. Other mandates without a snapshot
-    // stay snapshot-less and drift-check UNVERIFIED (fail-closed).
-    const seed = seedMandate();
-    return {
-      ...stored,
-      approvedExecution: {
-        ...seed.approvedExecution,
-        sopVersion: stored.sop?.version ?? seed.approvedExecution.sopVersion,
-        sopHash: stored.sop?.hash ?? seed.approvedExecution.sopHash,
-        expiresAt: stored.expiresAt ?? seed.approvedExecution.expiresAt,
-        mandateStatus: 'active',
-        decisionStatus: seed.approvedExecution.decisionStatus,
-      },
-    };
-  }
-  return stored;
-}
+const loadMandate = (mandateId) => loadMandateFromStore(kvs, mandateId);
 
-async function currentSopState(mandate) {
+async function fetchSopState(mandate) {
   // Live drift check: read the Confluence page version + storage-body hash.
   // When Confluence cannot be read, the approved snapshot is returned only
   // so the output can label the gap; runCheck marks the source unavailable
@@ -140,114 +110,51 @@ async function verifyStoredReceipts(mandateId) {
 // Live evidence read for bound evidence items (see evidence-sync.js).
 // Confluence: page existence + version; Jira: issue status. Existing
 // scopes only (read:page:confluence / read:jira-work) — no scope change.
+// The payload is validated by parseEvidenceLive: a malformed payload, a
+// different object, or a non-current page throws here and degrades to
+// snapshot-fallback (fail-closed), never a false live label.
 async function fetchEvidence(binding) {
+  let payload;
   if (binding.kind === 'confluence') {
     const res = await api.asApp().requestConfluence(
       route`/wiki/api/v2/pages/${binding.id}`,
     );
     if (!res.ok) throw new Error(`Confluence ${res.status} for evidence page ${binding.id}`);
-    const page = await res.json();
-    return {
-      version: page.version?.number ?? null,
-      updatedAt: page.version?.createdAt ?? null,
-    };
+    payload = await res.json();
+  } else {
+    payload = await fetchJiraIssue(binding.id);
   }
-  const issue = await fetchJiraIssue(binding.id);
-  return { statusName: issue?.fields?.status?.name ?? null };
+  const live = parseEvidenceLive(binding, payload);
+  if (!live) throw new Error(`Evidence ${binding.kind} object ${binding.id} payload did not prove the bound object`);
+  return live;
 }
 
 async function fetchJiraIssue(issueKey) {
   const res = await api.asApp().requestJira(
-    route`/rest/api/3/issue/${issueKey}?fields=status`,
+    route`/rest/api/3/issue/${issueKey}?fields=status,updated`,
   );
   if (!res.ok) throw new Error(`Jira ${res.status} for ${issueKey}`);
   return res.json();
 }
 
-async function runCheck({ mandateId, issueKey, recipientId, recipientLabel, amount, purpose, requesterId, executorId }, context) {
-  const storedMandate = await loadMandate(mandateId);
-  // Live blocker/decision sync: the stored mandate is a snapshot and can
-  // claim a blocker is Done while Jira still has it open. Re-read the
-  // linked issues so the verdict reflects the site, with every value
-  // labelled jira-live or snapshot-fallback (see jira-sync.js). The
-  // synced copy drives this check only; it is never written back over
-  // the stored snapshot.
-  const synced = await syncMandateFromJira(fetchJiraIssue, storedMandate);
-  const evidenceSynced = await syncEvidence(fetchEvidence, synced.mandate);
-  let mandate = evidenceSynced.mandate;
-  const request = {
-    ...seedRequest(),
-    issueKey: issueKey ?? seedRequest().issueKey,
-    recipientId: recipientId ?? seedRequest().recipientId,
-    recipientLabel: recipientLabel ?? seedRequest().recipientLabel,
-    amount: amount ?? seedRequest().amount,
-    // Purpose defaults to the approved purpose only when the caller does
-    // not state one (manifest inputs unchanged); a stated different
-    // purpose is material drift. See README honest limits.
-    purpose: purpose ?? seedRequest().purpose,
-    requesterId: requesterId ?? seedRequest().requesterId,
-    executorId: executorId ?? seedRequest().executorId,
-    // Caller-supplied agentId is ignored: identity comes from the
-    // authenticated principal only.
-    agentId: trustedAgentId(context, mandate),
-  };
-  const now = new Date().toISOString();
-  const liveSop = await currentSopState(mandate);
-  // One-time SOP baseline capture: explicit, reported, and only at the
-  // approved version — it can never mask real drift (see trust.js).
-  const baseline = decideSopBaseline(mandate, liveSop, now);
-  if (baseline.captured) {
-    mandate = baseline.mandate;
-    // Persist only the captured SOP baseline onto the stored snapshot —
-    // not the live-synced blocker/decision states, which must be
-    // re-read from Jira on every check.
-    await kvs.set(`mandate:${mandate.id}`, { ...storedMandate, sop: mandate.sop });
-  }
-  // Fail closed on unreadable required sources: any Jira blocker/decision
-  // or Confluence SOP read that fell back to snapshot makes the mandate
-  // unverifiable. Known rule failures still report HOLD/REAPPROVE, but an
-  // all-pass snapshot can never become ALLOW.
-  const unavailableSources = [];
-  for (const b of synced.sources?.blockers ?? []) {
-    if (b.source === 'snapshot-fallback') unavailableSources.push(`jira-blocker:${b.id}`);
-  }
-  if (synced.sources?.decision?.source === 'snapshot-fallback') {
-    unavailableSources.push(`jira-decision:${synced.sources.decision.id}`);
-  }
-  if (liveSop.source === 'approved-snapshot-fallback') unavailableSources.push('confluence-sop');
-  // Required evidence bound to a live object that could not be read is
-  // unconfirmed: fail closed exactly like blocker/decision/SOP reads.
-  unavailableSources.push(...evidenceSynced.unavailable);
-  // Serialized append: concurrent checks queue per mandate and each
-  // receipt is built on the head read inside the critical section, so
-  // the chain cannot fork (see receipt-store.js).
-  const result = await appendReceiptSerialized(kvs, mandate.id, (previousReceipt) =>
-    evaluateMandate({
-      mandate,
-      request,
-      context: { now, currentSop: liveSop, unavailableSources },
-      previousReceipt,
-    }));
-  await kvs.set(`replay:${result.receipt.hash}`, result.replay);
-  result.monitoring = {
-    fingerprint: contextFingerprint({ mandate, currentSop: liveSop, unavailableSources }),
-    status: 'BASELINE_RECORDED',
-  };
-  await kvs.set(`monitor:${mandate.id}`, result.monitoring);
-  result.impactGraph = buildImpactGraph(mandate, request);
-  result.liveSync = synced.sources;
-  result.evidenceSync = evidenceSynced.sources;
-  result.sopBaseline = { captured: baseline.captured, reason: baseline.reason, sopSource: liveSop.source };
-  result.receiptSelfCheck = verifyReceipt(result.receipt);
-  // Teamwork Graph approver context (Intelligence): evidence beside the
-  // verdict, never an input to it. Curated queries run as the invoking
-  // user; empty results carry an explanation because missing read:graph
-  // scopes omit silently.
-  result.graphContext = await fetchApproverContext(
+// The check orchestration lives in src/core/check-pipeline.js (tested
+// end to end with a mock Forge API); here we only supply the real
+// Forge adapters: KVS storage, asApp Jira/Confluence reads, and the
+// Teamwork Graph approver context (evidence beside the verdict, never
+// an input to it; curated queries run as the invoking user).
+const checkDeps = {
+  store: kvs,
+  fetchJiraIssue,
+  fetchEvidence,
+  fetchSopState,
+  fetchGraphContext: (mandate) => fetchApproverContext(
     (q, v) => api.asUser().requestTeamworkGraph(q, v),
     mandate.approver?.accountId ?? null,
-  );
-  return result;
+  ),
+};
+
+async function runCheck(payload, context) {
+  return runCheckPipeline(checkDeps, payload ?? {}, context);
 }
 
 function explainWithTrust(result) {
@@ -358,6 +265,14 @@ resolver.define('verifyReceipts', async ({ payload, context }) => {
   const mandate = await loadMandate(payload?.mandateId);
   return verifyStoredReceipts(mandate.id);
 });
+// Approver-only recovery from SOP drift: accept the current live SOP
+// text as the re-approved baseline (see check-pipeline.js). The
+// approver is identified by the authenticated principal only; anyone
+// else is refused and nothing is written. This is what makes a real
+// SOP edit recoverable (HOLD -> approver accepts -> re-check) instead
+// of a permanent HOLD, without weakening the drift rule itself.
+resolver.define('acceptSopReapproval', async ({ context }) =>
+  acceptSopReapproval(checkDeps, context));
 
 // Judge Demo Mode (global page): a separate demo mandate with explicit
 // scenario buttons, so a judge on a clean site — none of our KAN/SOP
@@ -456,16 +371,8 @@ resolver.define('monitorStatus', async () => {
   const storedMandate = await loadMandate(null);
   const synced = await syncMandateFromJira(fetchJiraIssue, storedMandate);
   const evidenceSynced = await syncEvidence(fetchEvidence, synced.mandate);
-  const liveSop = await currentSopState(evidenceSynced.mandate);
-  const unavailableSources = [];
-  for (const b of synced.sources?.blockers ?? []) {
-    if (b.source === 'snapshot-fallback') unavailableSources.push(`jira-blocker:${b.id}`);
-  }
-  if (synced.sources?.decision?.source === 'snapshot-fallback') {
-    unavailableSources.push(`jira-decision:${synced.sources.decision.id}`);
-  }
-  if (liveSop.source === 'approved-snapshot-fallback') unavailableSources.push('confluence-sop');
-  unavailableSources.push(...evidenceSynced.unavailable);
+  const liveSop = await fetchSopState(evidenceSynced.mandate);
+  const unavailableSources = unavailableSourcesFrom(synced, liveSop, evidenceSynced);
   const fingerprint = contextFingerprint({
     mandate: evidenceSynced.mandate, currentSop: liveSop, unavailableSources,
   });

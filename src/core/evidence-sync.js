@@ -11,12 +11,52 @@
 //                       whose existence could not be confirmed live;
 //   - unbound item   -> source label 'snapshot' (expiry date only). This
 //                       is labelled, never silently presented as live,
-//                       and does not block ALLOW by itself: the seeded
-//                       demo evidence is unbound, and the README states
-//                       that limit plainly.
+//                       and does not block ALLOW by itself. The seeded
+//                       demo evidence is bound to request issue KAN-4
+//                       (src/core/seed.js), so on the demo site the
+//                       bound path is the one that runs; unbound items
+//                       remain possible for other mandates.
 // The expiry window itself stays a mandate term; live-sync proves the
 // evidence object still exists and which version/status it is at, it
 // does not invent a new expiry.
+
+// Parse a live REST payload into a liveState, or null when the payload
+// does not prove the bound object. A malformed/empty payload, a payload
+// for a DIFFERENT object, or a Confluence page that is no longer
+// 'current' (trashed/archived) must never count as a live read — the
+// caller degrades it to snapshot-fallback (fail-closed for required
+// evidence). Pure, so the exact shapes are unit-tested.
+export function parseEvidenceLive(binding, payload) {
+  if (!binding || !payload || typeof payload !== 'object') return null;
+  if (binding.kind === 'confluence') {
+    if (String(payload.id ?? '') !== binding.id) return null;
+    if (payload.status && payload.status !== 'current') return null;
+    const version = payload.version?.number;
+    if (!Number.isFinite(version)) return null;
+    return { version, updatedAt: payload.version?.createdAt ?? null };
+  }
+  if (binding.kind === 'jira') {
+    if (payload.key !== binding.id) return null;
+    const statusName = payload.fields?.status?.name;
+    if (!statusName) return null;
+    return {
+      statusName,
+      statusCategory: payload.fields.status.statusCategory?.key ?? null,
+      updatedAt: payload.fields.updated ?? null,
+    };
+  }
+  return null;
+}
+
+// A liveState only counts when it carries the field its binding kind
+// proves (page version / issue status). An empty object from a broken
+// adapter is unreadable, not live.
+export function isLiveEvidenceState(binding, live) {
+  if (!live || typeof live !== 'object') return false;
+  if (binding?.kind === 'confluence') return Number.isFinite(live.version);
+  if (binding?.kind === 'jira') return Boolean(live.statusName);
+  return false;
+}
 
 export function evidenceBinding(evidence) {
   if (evidence?.confluencePageId) return { kind: 'confluence', id: String(evidence.confluencePageId) };
@@ -38,7 +78,8 @@ export function applyEvidenceStates(mandate, liveByEvidenceId = {}) {
       });
       return { ...item, statusSource: 'snapshot' };
     }
-    const live = liveByEvidenceId[item.id] ?? null;
+    const live = isLiveEvidenceState(binding, liveByEvidenceId[item.id])
+      ? liveByEvidenceId[item.id] : null;
     if (!live) {
       sources.push({
         id: item.id, source: 'snapshot-fallback', binding,
@@ -76,7 +117,7 @@ export async function syncEvidence(fetchEvidence, mandate) {
     if (!binding) return;
     try {
       const live = await fetchEvidence(binding);
-      liveByEvidenceId[item.id] = live && typeof live === 'object' ? live : null;
+      liveByEvidenceId[item.id] = isLiveEvidenceState(binding, live) ? live : null;
     } catch {
       liveByEvidenceId[item.id] = null;
     }

@@ -91,9 +91,19 @@ export function seedMandate() {
       // decideSopBaseline in src/core/trust.js) and reports that it did.
       hashSource: 'local-snapshot',
     },
+    // Bound evidence: both packs are attached to the request issue
+    // KAN-4 (REQ-9001) on the demo site, so at check time each item is
+    // re-read live from Jira (src/core/evidence-sync.js, label
+    // 'jira-live' with the issue status) and an unreadable KAN-4 fails
+    // closed to UNVERIFIED for required evidence. The expiry dates stay
+    // mandate terms; the live read proves the bound object still exists
+    // and at what status, it does not invent a new expiry. On a site
+    // without KAN-4 (clean install, enterprise demo site) the bound
+    // read fails and the verdict is UNVERIFIED — never ALLOW from
+    // snapshot — exactly like the blocker/decision/SOP reads.
     evidence: [
-      { id: 'EV-KYC-ACME', label: 'Supplier KYC pack', required: true, expiresAt: '2027-02-15T00:00:00.000Z' },
-      { id: 'EV-BANK-ACME', label: 'Bank account verification', required: true, expiresAt: '2027-01-31T00:00:00.000Z' },
+      { id: 'EV-KYC-ACME', label: 'Supplier KYC pack', required: true, expiresAt: '2027-02-15T00:00:00.000Z', jiraIssueKey: DEMO_SITE.issues.request.key },
+      { id: 'EV-BANK-ACME', label: 'Bank account verification', required: true, expiresAt: '2027-01-31T00:00:00.000Z', jiraIssueKey: DEMO_SITE.issues.request.key },
     ],
     approver: {
       id: 'user:m-zul',

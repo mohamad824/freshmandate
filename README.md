@@ -10,8 +10,8 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
 
-**Current state (20 Dec 2026):** production v3.12.0, development v3.8.0,
-121/121 tests, installations Up-to-date (major 3; installation link
+**Current state (20 Dec 2026):** production v3.13.0, development v3.9.0,
+130/130 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
@@ -67,7 +67,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 121/121 tests passing; development v3.8.0, production v3.12.0.
+- 130/130 tests passing; development v3.9.0, production v3.13.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -143,7 +143,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 121/121 tests passing, including named proofs
+permit binding swap. 130/130 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -185,6 +185,7 @@ src/core/engine.js   Deterministic rules + canonical-JSON SHA-256 receipts
 src/core/seed.js     Finance mandate wired to the real demo site (below)
 src/core/trust.js    Trust pillar: receipt-chain verification, SOP baseline
 src/core/evidence-sync.js  Bound-evidence live read, fail-closed, source labels
+src/core/check-pipeline.js Resolver check orchestration (mock-tested end to end)
 connector/verify-receipts.mjs / verify_receipts.py
                      Independent receipt verifiers (no app imports)
 src/demo.js          Local proof: ALLOW → SOP HOLD, expired REAPPROVE
@@ -231,7 +232,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-121/121 tests, `check:docs` ok,
+130/130 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -244,7 +245,7 @@ endpoint answering HTTP 401 without a token).
 | Execution-time mandate drift (amount/recipient/purpose) | Judge Demo `execution-drift` scenario (HOLD at 14/14 rules, executor 0), `npm run demo` step 8, `test/mandate-drift.test.js` |
 | Superseded decision / reopened blocker also hold | Covered by named unit tests |
 | Receipts verify without trusting the app | `npm run verify:receipts` and `npm run verify:receipts:py` — two independent implementations (Node + Python, zero app imports) recompute every hash/link, re-derive each verdict from rule outcomes, and recompute contextHash from replay bundles in `docs/receipt-chain-sample.json` (labelled local-proof sample: ALLOW -> HOLD -> ALLOW -> execution-drift HOLD -> REAPPROVE); tamper, verdict-lie, broken-link, and empty-chain cases fail in `test/receipt-verifier.test.js` |
-| Bound evidence is live-checked | Evidence bound to a Confluence page / Jira issue is re-read at check time (`src/core/evidence-sync.js`); unreadable required bound evidence fails closed to UNVERIFIED. The seeded demo evidence is unbound and labelled `snapshot` (not live-synced) in every explanation |
+| Bound evidence is live-checked | Evidence bound to a Confluence page / Jira issue is re-read at check time (`src/core/evidence-sync.js`); unreadable required bound evidence fails closed to UNVERIFIED. Seeded demo evidence (EV-KYC-ACME, EV-BANK-ACME) is bound to request issue KAN-4 and re-read live at check time (label `jira-live`); proven at resolver level with a mock Forge API (`test/check-pipeline.test.js`, labelled mock) — the live panel observation is runbook 2 in `docs/VERIFICATION-RUNBOOKS.md` and is not yet claimed live |
 | Receipts are tamper-evident | UI "Verify receipt chain" / `get_mandate_lineage`; tamper + chain tests in `test/engine.test.js`, `test/trust.test.js` |
 | Rovo agent is live | Verified 18 Dec 2026 on the enterprise demo site `one-atlas-h3p9x.atlassian.net`: the FreshMandate agent was found via **Browse agents**, `check_mandate_freshness` was invoked from chat, and the agent answered **ALLOW via snapshot fallback** (labelled as such — not a `jira-live` read; see the HOLD note under "Demo site data") with the receipt hash self-check OK |
 | Teamwork Graph returns real approver context | Live on both sites: enterprise demo site `one-atlas-h3p9x.atlassian.net` returned 20 teams and 25 goals/projects for the approver (curated queries `atlassianUserInTeams` / `atlassianUserGoalsAndProjects`, `first: 25`); Free site freshmandate.atlassian.net returned 1 team (Finance Operations) and 1 goal (Safe autonomous payments Q1). Context is evidence beside the receipt, never a verdict input (`src/teamwork-graph.js`) |
@@ -283,7 +284,7 @@ from Jira REST (`src/jira-sync.js`): the live `statusCategory` drives
 site verdict even though the seed snapshot says Done. Every mapped
 value is labelled `jira-live` or `snapshot-fallback` in the panel and
 in action explanations; a failed Jira read falls back to the snapshot
-explicitly, never silently. Seeded evidence is unbound and labelled `snapshot` in output; bound evidence (Confluence page / Jira issue) is live-read and fail-closed (see verification table).
+explicitly, never silently. Seeded evidence is bound to KAN-4 and live-read at check time (label `jira-live`; unreadable bound evidence fails closed to UNVERIFIED).
 Likewise the seed SOP hash is over the local snapshot text:
 capture the Confluence storage-body hash of page 131084 into the stored
 mandate at deploy time so the live drift check compares like with like.
@@ -295,7 +296,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 121/121 unit tests
+npm test                 # 130/130 unit tests
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
 npm run verify:receipts:py  # independent Python receipt verifier
@@ -307,10 +308,10 @@ Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
 https://youtu.be/FOARbjo3l4I; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.12.0 deployed 20 Dec 2026:
+and production (production v3.13.0 deployed 20 Dec 2026:
 Execution-Time Mandate Drift Detection on top of v3.11.0's independent
 receipt verifiers, bound-evidence live-sync fail-closed, and
-receipt-chain window verification; development v3.8.0) and installed
+receipt-chain window verification; development v3.9.0) and installed
 in Jira + Confluence on freshmandate.atlassian.net (development) and
 the enterprise demo site (production + development); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →
@@ -323,7 +324,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 121/121 tests passing;
+receipt-chain verification exercised live; 130/130 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.
@@ -344,7 +345,14 @@ Still open, honestly unproven:
    131084 → HOLD (drift) are proven in local demo/tests and via Judge
    Demo Mode, not yet on the real demo objects, which are deliberately
    left untouched so the seeded HOLD state stays intact.
-4. **Bound-evidence live proof** — the live-sync mechanism is implemented and tested, but no evidence item on the demo site is bound to a real page/issue yet, so a live bound-evidence read is not proven; seeded evidence stays labelled `snapshot`.
+4. **Bound-evidence live proof** — seeded evidence is now bound to
+   KAN-4 and the full check pipeline (bound read, blocker/SOP
+   transitions, approver-only SOP re-approval acceptance, empty-tenant
+   fail-closed) is proven at resolver level with a mock Forge API
+   (`test/check-pipeline.test.js`); the live panel observation on the
+   demo site is still pending (runbook 2) and is not claimed live.
+   Exact browser steps for all four open proofs are in
+   [`docs/VERIFICATION-RUNBOOKS.md`](docs/VERIFICATION-RUNBOOKS.md).
 
 ## Rovo visibility — why the agent does not appear on the Free site
 
