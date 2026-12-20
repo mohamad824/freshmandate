@@ -21,7 +21,7 @@ export function checkConsistency(root = process.cwd()) {
   if (claims.length && !audit.includes(`${claims[0]}/${claims[0]}`)) problems.push(`AUDIT-REPORT test claim != README ${claims[0]}`);
   for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/CZ2mOzyg7m4'])
     if (!readme.includes(link) || !audit.includes(link)) problems.push(`README/AUDIT missing link: ${link}`);
-  if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(readme)) problems.push('README must state authenticated MCP tools/list not proven');
+  if (!/authenticated[^.]*tools\/list[^.]*proven 20 Dec 2026/i.test(readme)) problems.push('README must state authenticated MCP tools/list proven 20 Dec 2026');
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
   if (!readme.includes('bypass-attack') || !readme.includes('permit reuse')) problems.push('README missing bypass-attack permit-reuse proof wording');
   // Judge Demo clarity (19 Dec 2026 UI polish): the expired scenario and the
@@ -44,7 +44,7 @@ export function checkConsistency(root = process.cwd()) {
     if (!readme.includes('docs/EVIDENCE.md')) problems.push('README must link docs/EVIDENCE.md');
     for (const needle of ['20 teams', '25 goals/projects', 'one-atlas-h3p9x.atlassian.net', 'freshmandate.atlassian.net', 'KAN-6', '131084', 'HTTP 401', '18 Dec 2026', '19 Dec 2026', 'bypass-attack', 'permit reuse'])
       if (!evidence.includes(needle)) problems.push(`EVIDENCE.md missing: ${needle}`);
-    if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(evidence)) problems.push('EVIDENCE.md must state authenticated MCP tools/list not proven');
+    if (!/authenticated external MCP `tools\/list`\s+\*\*PROVEN\*\*/i.test(evidence)) problems.push('EVIDENCE.md must state authenticated MCP tools/list PROVEN');
     for (const stale of ['82/82', '84/84'])
       if (evidence.includes(stale)) problems.push(`EVIDENCE.md stale claim present: ${stale}`);
     for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/CZ2mOzyg7m4'])
@@ -96,7 +96,7 @@ export function checkConsistency(root = process.cwd()) {
   if (judge) {
     for (const needle of [`production | v${pkg.version}`, 'development environment | v3.9.0', '134/134', 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
       if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
-    if (!/authenticated external MCP `tools\/list`[^\n]*not proven/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP not proven');
+    if (!/authenticated external MCP `tools\/list`[^\n]*proven 20 Dec 2026/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP proven 20 Dec 2026');
   }
   try { read('connector/agent-execution-demo.mjs'); read('test/agent-execution-demo.test.js'); }
   catch { problems.push('agent integration demo/test missing'); }

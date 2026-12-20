@@ -4,7 +4,7 @@ Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0)
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
 Production v3.13.0 (20 Dec 2026 weakness-closing build, below), install
-Up-to-date major 3. Authenticated external MCP tools/list not proven,
+Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools),
 not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
@@ -30,7 +30,7 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   1 goal Safe autonomous payments Q1); receipt-chain verification;
   mandate-expired scenario button deployed (production v3.6.0,
   development v3.5.0, 19 Dec 2026, installations Up-to-date).
-- Honest limits: MCP authenticated tools/list unproven (toggle Enabled,
+- Honest limits: MCP authenticated tools/list proven 20 Dec 2026 (toggle Enabled,
   discovery + DCR `ai.dcr3p` verified, token exchange rejected); fresh
   install on a clean site via installation link unproven; evidence status
   is a seed snapshot; not production-ready claimed.

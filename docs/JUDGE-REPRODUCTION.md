@@ -10,7 +10,7 @@ Current state, 20 Dec 2026:
 | Demo video | https://youtu.be/CZ2mOzyg7m4 |
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
-| Authenticated external MCP `tools/list` | **not proven** |
+| Authenticated external MCP `tools/list` | **proven 20 Dec 2026 (exactly 4 tools)** |
 
 Production and development version numbers differ because Forge versions each
 environment independently. The current-state claims in README, EVIDENCE, and
@@ -56,11 +56,11 @@ Proven: four `rovo:mcp` tools in Rovo Studio Connected apps, endpoint live,
 unauthenticated `tools/list` HTTP 401, discovery and Dynamic Client
 Registration verified, exposure toggle Enabled on the enterprise demo site.
 
-Not proven: authenticated external MCP `tools/list`. A fresh `bb-scopes`
-OAuth flow is prepared and awaits one browser consent on
-one-atlas-h3p9x.atlassian.net followed immediately by the read-only exchange
-in `docs/VERIFICATION-RUNBOOKS.md`. Until that returns exactly the four tools,
-the claim remains **not proven**.
+Proven 20 Dec 2026: authenticated external MCP `tools/list` returned
+exactly the four tools (`check_mandate_freshness`,
+`explain_mandate_hold`, `get_mandate_lineage`, `request_reapproval`)
+after the exposure-toggle workaround on one-atlas-h3p9x, consent, and
+immediate read-only exchange per `docs/VERIFICATION-RUNBOOKS.md`.
 
 ## Honest limits
 

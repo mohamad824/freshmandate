@@ -492,3 +492,16 @@ stored by either script.
   production v3.13.0 / development v3.9.0, 134/134 tests. Authenticated
   external MCP `tools/list` remains **not proven**, pending the bb-scopes
   browser consent; clean-site install remains not proven.
+- 20 Dec 2026 ~23:23 WIB authenticated external MCP `tools/list`
+  **PROVEN**: after the documented exposure-toggle workaround on
+  one-atlas-h3p9x.atlassian.net (disconnect Confluence, disable/enable
+  "Expose tools to MCP-compatible apps", reconnect Confluence),
+  browser consent selecting only one-atlas-h3p9x and immediate
+  read-only exchange (`--tools-list-only`) succeeded:
+  `TOKEN_EXCHANGE=ok`, authenticated `tools/list` at
+  https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77
+  returned exactly the four tools `check_mandate_freshness`,
+  `explain_mandate_hold`, `get_mandate_lineage`, `request_reapproval`.
+  No tool was invoked. Earlier same-day entries recording this as not
+  proven are dated history superseded by this entry. No code, state,
+  token, or secret is recorded.

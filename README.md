@@ -18,8 +18,8 @@ Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 (100 concurrent attempts -> exactly 1 executor), TOCTOU/bypass refusal
 with executor 0, and two independent receipt verifiers anyone can run
 (`npm run verify:receipts`, `npm run verify:receipts:py`). Authenticated
-external MCP `tools/list` is **not proven** and is not claimed; the full
-dated MCP record is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+external MCP `tools/list` was **proven 20 Dec 2026** (exactly the four
+tools); the full dated MCP record is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 Judge reproduction summary: [`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTION.md)
 (`npm run demo:agent` runs an autonomous payables agent through the
 execution gate: approved action executes once, drift/TOCTOU ledger stays 1).
@@ -263,7 +263,7 @@ endpoint answering HTTP 401 without a token).
 | Teamwork Graph returns real approver context | Live on both sites: enterprise demo site `one-atlas-h3p9x.atlassian.net` returned 20 teams and 25 goals/projects for the approver (curated queries `atlassianUserInTeams` / `atlassianUserGoalsAndProjects`, `first: 25`); Free site freshmandate.atlassian.net returned 1 team (Finance Operations) and 1 goal (Safe autonomous payments Q1). Context is evidence beside the receipt, never a verdict input (`src/teamwork-graph.js`) |
 | SOP change recovery loop | `npm run demo` step 5 + named test: SOP v1→v2 HOLD (`sop_unchanged_since_approval` only) → reapproval guard allows request on HOLD → re-approved against SOP v2 → ALLOW 14/14 chained to the HOLD receipt |
 | MCP tools are real (Rovo Studio) | Verified 18 Dec 2026: the four tools appear under **Connected apps** in Rovo Studio on the demo site — that is where Atlassian's own tutorial says `rovo:mcp` tools surface for custom agents |
-| MCP tools via external MCP client | **Not proven.** The "Expose tools to MCP-compatible apps" toggle is Enabled for the enterprise demo installation, discovery + Dynamic Client Registration (profile `ai.dcr3p`) are verified live, but the OAuth token exchange was rejected, so authenticated `tools/list` at `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77` is **not proven** and is not claimed (see "MCP status" below) |
+| MCP tools via external MCP client | **Proven 20 Dec 2026.** Authenticated `tools/list` at `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77` returned exactly the four tools (`check_mandate_freshness`, `explain_mandate_hold`, `get_mandate_lineage`, `request_reapproval`) after the exposure-toggle workaround on one-atlas-h3p9x (see "MCP status" below) |
 | Production deploy | App deployed to the production environment 18 Dec 2026 (in addition to development) |
 | Agent does not invent verdicts | Agent prompt + SKILL.md forbid deciding; actions return the verdict |
 
@@ -344,10 +344,7 @@ deploy would force a major-version upgrade judges may not see.
 
 Still open, honestly unproven:
 
-1. **Authenticated external MCP `tools/list`** — toggle Enabled,
-   discovery + DCR (`ai.dcr3p`) verified, token exchange rejected;
-   not proven, not claimed (see "MCP status").
-2. **Fresh install on a clean site via the installation link** — the
+1. **Fresh install on a clean site via the installation link** — the
    regenerated link was click-tested 18 Dec 2026 (FreshMandate by M Zul
    for Jira + Confluence, site picker works) and Judge Demo Mode was
    clicked through live on the enterprise demo site, but a fresh
@@ -400,7 +397,7 @@ Update 18 Dec 2026: the demo-site path worked — on
 and answered from chat (see verification table). The Free site still
 has no Rovo surface; that part is unchanged.
 
-## MCP status — Connected apps proven, external endpoint not proven
+## MCP status — Connected apps and external endpoint proven
 
 Proven: the four `rovo:mcp` tools (`freshmandate-mcp-v2`, same app,
 scopes, endpoint, and installation link) appear under **Connected
@@ -411,15 +408,15 @@ are verified, and the unauthenticated endpoint
 `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`
 returns HTTP 401 `invalid_token` (live and OAuth-protected).
 
-**Not proven:** authenticated external MCP `tools/list`. Every lawful
-OAuth variant tried 19-20 Dec 2026 (including deleting and recreating
-the MCP module inside the same app) was rejected at Atlassian's token
-exchange, while the identical pattern proved `tools/list` for the
-sibling BackupBlindspot app on the same site. The boundary is
-Atlassian-side for this app/installation; the exact internal cause is
-not proven and is not guessed. The complete dated record — variants,
-errors, and sources — is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md), so
-this README leads with the product proofs instead of the failure log.
+**Proven 20 Dec 2026:** authenticated external MCP `tools/list`
+returned exactly the four tools (`check_mandate_freshness`,
+`explain_mandate_hold`, `get_mandate_lineage`, `request_reapproval`).
+Earlier lawful OAuth variants were rejected at Atlassian's token
+exchange; the fix was the documented exposure-toggle workaround
+(disconnect Confluence, disable/enable tools, reconnect) on
+one-atlas-h3p9x, then consent + immediate read-only exchange. The
+complete dated record — variants, errors, and the successful run — is
+in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 ## Screenshots (verified live UI states, 19 Dec 2026)
 
