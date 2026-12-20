@@ -344,18 +344,19 @@ deploy would force a major-version upgrade judges may not see.
 
 Still open, honestly unproven:
 
-1. **Fresh install on a clean site via the installation link** — the
-   regenerated link was click-tested 18 Dec 2026 (FreshMandate by M Zul
-   for Jira + Confluence, site picker works) and Judge Demo Mode was
-   clicked through live on the enterprise demo site, but a fresh
-   clean-site install end to end is not yet proven. Any further major
-   version bump can invalidate the link; re-click-test the submitted
-   link before the deadline.
-3. **Live real-object transitions** — close KAN-6 → ALLOW and edit SOP
+1. **Clean-site install via the submitted installation link** — a
+   production CLI install to the brand-new mzul7734.atlassian.net site
+   (Jira + Confluence, Up-to-date) is proven 21 Dec 2026, but that was
+   `forge install`, not the signed link; the link was click-tested
+   18 Dec 2026 (site picker works) and a fresh install through it end
+   to end is still not claimed. The site carries Atlassian-seeded
+   sample content, so it is brand-new, not empty; no UI click there is
+   claimed.
+2. **Live real-object transitions** — close KAN-6 → ALLOW and edit SOP
    131084 → HOLD (drift) are proven in local demo/tests and via Judge
    Demo Mode, not yet on the real demo objects, which are deliberately
    left untouched so the seeded HOLD state stays intact.
-4. **Bound-evidence live proof** — seeded evidence is now bound to
+3. **Bound-evidence live proof** — seeded evidence is now bound to
    KAN-4 and the full check pipeline (bound read, blocker/SOP
    transitions, approver-only SOP re-approval acceptance, empty-tenant
    fail-closed) is proven at resolver level with a mock Forge API

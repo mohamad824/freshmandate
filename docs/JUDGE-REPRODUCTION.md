@@ -64,8 +64,13 @@ immediate read-only exchange per `docs/VERIFICATION-RUNBOOKS.md`.
 
 ## Honest limits
 
-- Live bound-evidence observation, live real-object HOLD -> ALLOW transitions,
-  and clean-site installation end to end remain not proven; exact steps are in
+- Proven 21 Dec 2026: production CLI install (`forge install`) to the
+  brand-new mzul7734.atlassian.net site, Jira + Confluence Up-to-date.
+  That is not an install through the signed installation link, the site
+  is brand-new with Atlassian-seeded sample content (not empty), and no
+  UI click there is claimed.
+- Live bound-evidence observation and live real-object HOLD -> ALLOW
+  transitions remain not proven; exact steps are in
   `docs/VERIFICATION-RUNBOOKS.md`.
 - The agent demo proves gate integration against a local ledger sink, not a
   real bank/payment API.

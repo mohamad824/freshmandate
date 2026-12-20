@@ -149,7 +149,8 @@ stored by either script.
 ## Other honest limits
 
 - Fresh install on a clean site via the installation link: **not
-  proven** end to end. The regenerated link was click-tested
+  proven** end to end (dated entry; see the 21 Dec 2026 CLI-install
+  proof appended below). The regenerated link was click-tested
   18 Dec 2026 (FreshMandate by M Zul for Jira + Confluence, site
   picker works, "App already installed on this site").
 - Live real-object transitions (close KAN-6 → ALLOW; edit SOP
@@ -505,3 +506,14 @@ stored by either script.
   No tool was invoked. Earlier same-day entries recording this as not
   proven are dated history superseded by this entry. No code, state,
   token, or secret is recorded.
+
+- 21 Dec 2026 clean-site CLI install **PROVEN (CLI, not link)**:
+  production FreshMandate installed via `forge install` to the
+  brand-new mzul7734.atlassian.net site (created 20 Dec 2026);
+  `forge install list` shows production, Jira (required) + Confluence,
+  version 3, **Up-to-date**. Honest scope: this was a Forge CLI
+  install, not an install through the signed Devpost installation
+  link; the site carries Atlassian-seeded sample content, so it is
+  brand-new but not empty; no UI click on that site is claimed.
+  Earlier entries recording clean-site install as not proven are
+  dated history superseded for the CLI path only.
