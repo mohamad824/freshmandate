@@ -8,10 +8,10 @@ entry (Apps for Specialized Industries; bonus: Atlassian MCP, Rovo
 Agent, Teamwork Graph). Deadline: 23 Dec 2026, 03:00 WIB.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
-Demo video (public): https://youtu.be/FOARbjo3l4I
+Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
 **Current state (20 Dec 2026):** production v3.13.0, development v3.9.0,
-130/130 tests, installations Up-to-date (major 3; installation link
+132/132 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
@@ -20,6 +20,9 @@ with executor 0, and two independent receipt verifiers anyone can run
 (`npm run verify:receipts`, `npm run verify:receipts:py`). Authenticated
 external MCP `tools/list` is **not proven** and is not claimed; the full
 dated MCP record is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+Judge reproduction summary: [`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTION.md)
+(`npm run demo:agent` runs an autonomous payables agent through the
+execution gate: approved action executes once, drift/TOCTOU ledger stays 1).
 
 **Problem.** AI agents act on approvals given earlier — but by execution
 time the SOP may have been edited, the authorizing decision superseded,
@@ -67,8 +70,8 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 130/130 tests passing; development v3.9.0, production v3.13.0.
-- Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
+- 132/132 tests passing; development v3.9.0, production v3.13.0.
+- Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
@@ -143,7 +146,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 130/130 tests passing, including named proofs
+permit binding swap. 132/132 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -232,7 +235,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-130/130 tests, `check:docs` ok,
+132/132 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -296,7 +299,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 130/130 unit tests
+npm test                 # 132/132 unit tests
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
 npm run verify:receipts:py  # independent Python receipt verifier
@@ -306,7 +309,7 @@ npm run verify:receipts:py  # independent Python receipt verifier
 
 Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
-https://youtu.be/FOARbjo3l4I; public repo
+https://youtu.be/CZ2mOzyg7m4; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
 and production (production v3.13.0 deployed 20 Dec 2026:
 Execution-Time Mandate Drift Detection on top of v3.11.0's independent
@@ -324,7 +327,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 130/130 tests passing;
+receipt-chain verification exercised live; 132/132 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

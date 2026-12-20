@@ -1,0 +1,74 @@
+# FreshMandate — Judge reproduction summary
+
+Current state, 20 Dec 2026:
+
+| Item | Value |
+|---|---|
+| Package / production | v3.13.0 |
+| Development environment | v3.9.0 (Forge environment counter; same submitted source line) |
+| Tests | 132/132 |
+| Demo video | https://youtu.be/CZ2mOzyg7m4 |
+| Repo | https://github.com/mohamad824/freshmandate |
+| Devpost | https://devpost.com/software/freshmandate |
+| Authenticated external MCP `tools/list` | **not proven** |
+
+Production and development version numbers differ because Forge versions each
+environment independently. The current-state claims in README, EVIDENCE, and
+AUDIT-REPORT all use production v3.13.0 / development v3.9.0; older version
+numbers in those files are dated history, not current state.
+
+## Reproduce in a fresh clone
+
+```bash
+npm test
+npm run check:docs
+npm run demo
+npm run demo:agent
+npm run verify:receipts
+npm run verify:receipts:py
+```
+
+Expected results:
+
+- `npm test`: **132/132 pass**, including 100 concurrent permit attempts ->
+  exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
+  -> HOLD at 14/14 rules, and the agent integration demo below.
+- `npm run check:docs`: `ok: true`, version `3.13.0`, test claim `132`.
+- `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
+  mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
+  reapproval recovery to ALLOW, bypass/revocation reuse refused, and
+  execution-time drift HOLD.
+- `npm run demo:agent`: an autonomous payables agent proposes three actions
+  through the real execution gate:
+  1. approved payment -> ALLOW, permit issued, executed once, duplicate
+     refused `permit_already_used`, ledger = 1;
+  2. drifted amount/recipient -> HOLD, no permit, ledger stays 1;
+  3. approved payment after SOP drift -> HOLD at TOCTOU recheck, executor 0,
+     ledger stays 1.
+  Receipt chain verifies OK. The ledger is the local consequential sink for
+  reproduction; no external payment is made or claimed.
+- Both receipt verifiers independently recompute the committed sample chain
+  without importing app code and exit successfully.
+
+## MCP status
+
+Proven: four `rovo:mcp` tools in Rovo Studio Connected apps, endpoint live,
+unauthenticated `tools/list` HTTP 401, discovery and Dynamic Client
+Registration verified, exposure toggle Enabled on the enterprise demo site.
+
+Not proven: authenticated external MCP `tools/list`. A fresh `bb-scopes`
+OAuth flow is prepared and awaits one browser consent on
+one-atlas-h3p9x.atlassian.net followed immediately by the read-only exchange
+in `docs/VERIFICATION-RUNBOOKS.md`. Until that returns exactly the four tools,
+the claim remains **not proven**.
+
+## Honest limits
+
+- Live bound-evidence observation, live real-object HOLD -> ALLOW transitions,
+  and clean-site installation end to end remain not proven; exact steps are in
+  `docs/VERIFICATION-RUNBOOKS.md`.
+- The agent demo proves gate integration against a local ledger sink, not a
+  real bank/payment API.
+- Atomic permit concurrency is proven in repo tests and relies in production
+  on Forge KVS create-if-absent claim semantics; live concurrent invocation
+  against production KVS was not run.

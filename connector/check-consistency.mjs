@@ -19,7 +19,7 @@ export function checkConsistency(root = process.cwd()) {
   for (const stale of ['82/82', '84/84', 'No project created', 'No project submission', '11 deterministic rules', '12/13', '13/13', 'not yet in the deployed', 'minor deploy pending'])
     if (readme.includes(stale) || audit.includes(stale)) problems.push(`stale claim present: ${stale}`);
   if (claims.length && !audit.includes(`${claims[0]}/${claims[0]}`)) problems.push(`AUDIT-REPORT test claim != README ${claims[0]}`);
-  for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/FOARbjo3l4I'])
+  for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/CZ2mOzyg7m4'])
     if (!readme.includes(link) || !audit.includes(link)) problems.push(`README/AUDIT missing link: ${link}`);
   if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(readme)) problems.push('README must state authenticated MCP tools/list not proven');
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
@@ -47,7 +47,7 @@ export function checkConsistency(root = process.cwd()) {
     if (!/authenticated[^.]*tools\/list[^.]*not proven/i.test(evidence)) problems.push('EVIDENCE.md must state authenticated MCP tools/list not proven');
     for (const stale of ['82/82', '84/84'])
       if (evidence.includes(stale)) problems.push(`EVIDENCE.md stale claim present: ${stale}`);
-    for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/FOARbjo3l4I'])
+    for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/CZ2mOzyg7m4'])
       if (!evidence.includes(link)) problems.push(`EVIDENCE.md missing link: ${link}`);
   }
   // 20 Dec 2026 strengthening must stay documented and present:
@@ -89,6 +89,18 @@ export function checkConsistency(root = process.cwd()) {
   }
   if (evidence && !evidence.includes('VERIFICATION-RUNBOOKS.md'))
     problems.push('EVIDENCE.md must link the verification runbooks');
+  for (const needle of ['docs/JUDGE-REPRODUCTION.md', 'demo:agent', 'development v3.9.0'])
+    if (!readme.includes(needle)) problems.push(`README missing judge/agent wording: ${needle}`);
+  let judge = '';
+  try { judge = read('docs/JUDGE-REPRODUCTION.md'); } catch { problems.push('docs/JUDGE-REPRODUCTION.md missing'); }
+  if (judge) {
+    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.9.0', '132/132', 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
+      if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
+    if (!/authenticated external MCP `tools\/list`[^\n]*not proven/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP not proven');
+  }
+  try { read('connector/agent-execution-demo.mjs'); read('test/agent-execution-demo.test.js'); }
+  catch { problems.push('agent integration demo/test missing'); }
+  if (!evidence.includes('production v3.13.0 (development v3.9.0)')) problems.push('EVIDENCE current version header stale');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

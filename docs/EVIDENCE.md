@@ -7,14 +7,14 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.11.0 (development v3.8.0); see the
-20 Dec 2026 notes at the end. Earlier:
+App: FreshMandate, production v3.13.0 (development v3.9.0), 132/132 tests;
+judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
 on both sites.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
-Demo video (public): https://youtu.be/FOARbjo3l4I
+Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
 ## Surfaces in the manifest
 
@@ -433,3 +433,17 @@ stored by either script.
   needs no demo objects); manifest scopes unchanged (12, Confluence
   optional). A fresh clean-site install end to end remains
   **not proven** (runbook 4, needs a new site by the account owner).
+
+
+- 20 Dec 2026 agent integration + version alignment: production v3.13.0 /
+  development v3.9.0 stated consistently as current state in README,
+  EVIDENCE, AUDIT-REPORT, and `docs/JUDGE-REPRODUCTION.md`; demo video link
+  aligned to https://youtu.be/CZ2mOzyg7m4. `npm run demo:agent`
+  (`connector/agent-execution-demo.mjs`) runs an autonomous payables agent
+  through the execution gate: approved action ALLOW and executed exactly
+  once (duplicate refused), drifted amount/recipient HOLD with no permit,
+  SOP-drift TOCTOU HOLD with executor 0; local ledger stays at 1 entry and
+  the receipt chain verifies. No external payment is claimed. Tests
+  132/132. Authenticated external MCP `tools/list` remains **not proven**:
+  a fresh bb-scopes flow awaits browser consent + immediate read-only
+  exchange per `docs/VERIFICATION-RUNBOOKS.md`.

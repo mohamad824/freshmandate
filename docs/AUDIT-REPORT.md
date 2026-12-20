@@ -8,7 +8,7 @@ Up-to-date major 3. Authenticated external MCP tools/list not proven,
 not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
-Demo video (public): https://youtu.be/FOARbjo3l4I
+Demo video (public): https://youtu.be/CZ2mOzyg7m4
 Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
 
 - Static: Gitleaks full history no leaks; Semgrep 0 findings (prior run);
@@ -182,3 +182,14 @@ authenticated external MCP tools/list, live bound-evidence panel
 observation, live real-object transitions, clean-site install end to
 end — exact steps in docs/VERIFICATION-RUNBOOKS.md. Authenticated MCP
 tools/list remains not proven.
+
+
+Agent integration + version alignment 20 Dec 2026: current state aligned to
+production v3.13.0 / development v3.9.0 and demo video
+https://youtu.be/CZ2mOzyg7m4 across README/EVIDENCE/AUDIT;
+`docs/JUDGE-REPRODUCTION.md` is the one-page judge summary.
+`npm run demo:agent` proves an autonomous payables agent through the
+execution gate (approved executes once, duplicate refused, drift HOLD no
+permit, TOCTOU executor 0, local ledger 1, receipt chain OK; no external
+payment claimed). Tests 132/132. Authenticated external MCP tools/list
+remains not proven, awaiting browser consent for the prepared bb-scopes flow.
