@@ -10,9 +10,11 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
 
-**Current state (20 Dec 2026):** production v3.11.0, development v3.8.0,
-105/105 tests, installations Up-to-date (major 3; installation link
-unchanged). Strongest proofs first: atomic single-use permit
+**Current state (20 Dec 2026):** production v3.12.0, development v3.8.0,
+121/121 tests, installations Up-to-date (major 3; installation link
+unchanged). Strongest proofs first: Execution-Time Mandate Drift
+Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
+14/14 rules, executor 0), atomic single-use permit
 (100 concurrent attempts -> exactly 1 executor), TOCTOU/bypass refusal
 with executor 0, and two independent receipt verifiers anyone can run
 (`npm run verify:receipts`, `npm run verify:receipts:py`). Authenticated
@@ -65,7 +67,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 105/105 tests passing; development v3.8.0, production v3.11.0.
+- 121/121 tests passing; development v3.8.0, production v3.12.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -89,6 +91,50 @@ verification), `request_reapproval`.
 - **External action flow:** gated outbound payment API call
   (httpbin.org/post echo) — no permit, no HTTP request leaves the app.
 
+## Execution-Time Mandate Drift Detection (20 Dec 2026)
+
+The 14 rules check a request against the mandate's standing terms
+(allowlist, cap, budget, SOP, expiry). They cannot catch the execution
+quietly becoming a *different* execution than the one approved: a larger
+amount still under the cap, another allowlisted recipient, a changed
+purpose. `src/core/mandate-drift.js` closes that gap: at execution time
+the frozen approved snapshot (`mandate.approvedExecution`: amount,
+currency, recipient, purpose, SOP version/hash, expiry, mandate/decision
+status, agent/action/target scope) is compared field by field against
+the actual execution context. Each field is `UNCHANGED`, `DRIFTED`
+(approved -> actual recorded), or `UNVERIFIED` (unreadable — fail-closed,
+never treated as unchanged).
+
+- **Material drift** (amount/currency/recipient/purpose/SOP/scope change
+  -> HOLD; expiry passed or moved, revocation, superseded decision ->
+  REAPPROVE) raises the verdict floor even when all 14 rules pass: no
+  permit is minted and the executor runs 0 times. Judge Demo scenario
+  `execution-drift` shows exactly this: approved 3200 USD to
+  `supplier:acme-logistics`, execution tries 4500 USD to
+  `supplier:northwind-parts` -> HOLD at 14/14 rules.
+- **Non-material drift** (purpose whitespace/case, recipient display
+  label, amount representation) is recorded in the receipt and does not
+  block by itself.
+- **Unverifiable fields** (missing purpose, no approved snapshot,
+  unreadable live SOP/decision) fail closed to UNVERIFIED.
+- The drift report lives inside the hash-chained receipt payload;
+  tampering breaks the hash, and both independent verifiers
+  (`verify:receipts`, `verify:receipts:py`) re-derive the verdict from
+  rules + drift, so a re-signed ALLOW over material drift still fails.
+- The no-drift control ALLOWs and executes exactly once under the atomic
+  single-use permit (proven in `test/mandate-drift.test.js`, 16 tests).
+- Honest limits: the approved snapshot terms are the seeded mandate's
+  fictional finance values; a pre-drift stored copy of that mandate gets
+  the snapshot backfilled from seed terms anchored to its stored
+  SOP/expiry (a captured SOP baseline or revocation is never masked),
+  while any other mandate without a snapshot drift-checks UNVERIFIED.
+  Purpose is compared when the caller states one; the manifest inputs
+  are unchanged, so an unstated purpose defaults to the approved purpose
+  on the Rovo/MCP surface (amount/recipient drift still applies there).
+  Re-approval moves the snapshot to the re-approved terms
+  (`withReapprovedSnapshot`), so a legitimate re-approval is not
+  drift-blocked forever.
+
 ## No-bypass proof (test/bypass.test.js)
 
 The goal is not feature count; it is that no execution path skips
@@ -97,7 +143,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 105/105 tests passing, including named proofs
+permit binding swap. 121/121 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -185,7 +231,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-105/105 tests, `check:docs` ok,
+121/121 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -195,8 +241,9 @@ endpoint answering HTTP 401 without a token).
 |---|---|
 | Verdict is deterministic | `npm test` — same input, same verdict and receipt hash |
 | SOP drift flips ALLOW → HOLD | `npm run demo`, or edit the SOP page on the demo site and re-check |
+| Execution-time mandate drift (amount/recipient/purpose) | Judge Demo `execution-drift` scenario (HOLD at 14/14 rules, executor 0), `npm run demo` step 8, `test/mandate-drift.test.js` |
 | Superseded decision / reopened blocker also hold | Covered by named unit tests |
-| Receipts verify without trusting the app | `npm run verify:receipts` and `npm run verify:receipts:py` — two independent implementations (Node + Python, zero app imports) recompute every hash/link, re-derive each verdict from rule outcomes, and recompute contextHash from replay bundles in `docs/receipt-chain-sample.json` (labelled local-proof sample: ALLOW -> HOLD -> ALLOW -> REAPPROVE); tamper, verdict-lie, broken-link, and empty-chain cases fail in `test/receipt-verifier.test.js` |
+| Receipts verify without trusting the app | `npm run verify:receipts` and `npm run verify:receipts:py` — two independent implementations (Node + Python, zero app imports) recompute every hash/link, re-derive each verdict from rule outcomes, and recompute contextHash from replay bundles in `docs/receipt-chain-sample.json` (labelled local-proof sample: ALLOW -> HOLD -> ALLOW -> execution-drift HOLD -> REAPPROVE); tamper, verdict-lie, broken-link, and empty-chain cases fail in `test/receipt-verifier.test.js` |
 | Bound evidence is live-checked | Evidence bound to a Confluence page / Jira issue is re-read at check time (`src/core/evidence-sync.js`); unreadable required bound evidence fails closed to UNVERIFIED. The seeded demo evidence is unbound and labelled `snapshot` (not live-synced) in every explanation |
 | Receipts are tamper-evident | UI "Verify receipt chain" / `get_mandate_lineage`; tamper + chain tests in `test/engine.test.js`, `test/trust.test.js` |
 | Rovo agent is live | Verified 18 Dec 2026 on the enterprise demo site `one-atlas-h3p9x.atlassian.net`: the FreshMandate agent was found via **Browse agents**, `check_mandate_freshness` was invoked from chat, and the agent answered **ALLOW via snapshot fallback** (labelled as such — not a `jira-live` read; see the HOLD note under "Demo site data") with the receipt hash self-check OK |
@@ -248,7 +295,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 105/105 unit tests
+npm test                 # 121/121 unit tests
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
 npm run verify:receipts:py  # independent Python receipt verifier
@@ -260,9 +307,10 @@ Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
 https://youtu.be/FOARbjo3l4I; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.11.0 deployed 20 Dec 2026: independent
-receipt verifiers, bound-evidence live-sync fail-closed, receipt-chain
-window verification; development v3.8.0) and installed
+and production (production v3.12.0 deployed 20 Dec 2026:
+Execution-Time Mandate Drift Detection on top of v3.11.0's independent
+receipt verifiers, bound-evidence live-sync fail-closed, and
+receipt-chain window verification; development v3.8.0) and installed
 in Jira + Confluence on freshmandate.atlassian.net (development) and
 the enterprise demo site (production + development); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →
@@ -275,7 +323,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 105/105 tests passing;
+receipt-chain verification exercised live; 121/121 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

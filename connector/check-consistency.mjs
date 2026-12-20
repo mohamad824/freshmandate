@@ -59,6 +59,15 @@ export function checkConsistency(root = process.cwd()) {
   }
   if (read('connector/verify-receipts.mjs').includes("from '../src/"))
     problems.push('Node receipt verifier must not import app code');
+  // Execution-Time Mandate Drift Detection (20 Dec 2026) must stay
+  // documented and present; the demo scenario is its judge surface.
+  for (const needle of ['Execution-Time Mandate Drift Detection', 'execution-drift', 'mandate-drift'])
+    if (!readme.includes(needle)) problems.push(`README missing drift wording: ${needle}`);
+  for (const f of ['src/core/mandate-drift.js', 'test/mandate-drift.test.js']) {
+    try { read(f); } catch { problems.push(`drift file missing: ${f}`); }
+  }
+  if (!demoScenario.includes('execution-drift')) problems.push('demo-scenario missing execution-drift scenario');
+  if (!frontend.includes('Execution-time mandate drift')) problems.push('frontend missing drift report surface');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

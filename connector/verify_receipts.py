@@ -45,17 +45,54 @@ def sha256(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def drift_floor(receipt):
+    drift = receipt.get("driftReport")
+    if not isinstance(drift, dict) or not isinstance(drift.get("fields"), list):
+        return None
+    material = [f for f in drift["fields"] if isinstance(f, dict)
+                and f.get("status") == "DRIFTED" and f.get("materiality") == "material"]
+    if any(f.get("severity") == "REAPPROVE" for f in material):
+        return "REAPPROVE"
+    if material:
+        return "HOLD"
+    if any(isinstance(f, dict) and f.get("status") == "UNVERIFIED" for f in drift["fields"]):
+        return "UNVERIFIED"
+    return "ALLOW"
+
+
 def derive_verdict(receipt):
     failed = [r for r in receipt.get("rules") or [] if isinstance(r, dict) and r.get("pass") is False]
     if any(r.get("key") == "check_time_supplied" for r in failed):
         return "UNVERIFIED"
-    if any(r.get("severity") == "REAPPROVE" for r in failed):
+    floor = drift_floor(receipt)
+    if any(r.get("severity") == "REAPPROVE" for r in failed) or floor == "REAPPROVE":
         return "REAPPROVE"
-    if failed:
+    if failed or floor == "HOLD":
         return "HOLD"
-    if receipt.get("unavailableSources"):
+    if receipt.get("unavailableSources") or floor == "UNVERIFIED":
         return "UNVERIFIED"
     return "ALLOW"
+
+
+def drift_consistent(receipt):
+    drift = receipt.get("driftReport")
+    if drift is None:
+        return True  # pre-drift receipt
+    if not isinstance(drift, dict) or drift.get("schema") != "freshmandate.drift/v1" \
+            or not isinstance(drift.get("fields"), list):
+        return False
+    fields = drift["fields"]
+    names = lambda pred: [f.get("field") for f in fields if isinstance(f, dict) and pred(f)]
+    return (
+        drift.get("verdictFloor") == drift_floor(receipt)
+        and drift.get("materialFields") == names(
+            lambda f: f.get("status") == "DRIFTED" and f.get("materiality") == "material")
+        and drift.get("nonMaterialFields") == names(
+            lambda f: f.get("status") == "DRIFTED" and f.get("materiality") == "non-material")
+        and drift.get("unverifiedFields") == names(lambda f: f.get("status") == "UNVERIFIED")
+        and all(isinstance(f, dict) and f.get("status") in ("UNCHANGED", "DRIFTED", "UNVERIFIED")
+                for f in fields)
+    )
 
 
 def parse_time(text):
@@ -139,6 +176,9 @@ def verify_export(data, window=False):
             if derived != receipt.get("verdict"):
                 rules_ok = False
                 fail(f"verdict {receipt.get('verdict')} contradicts rule outcomes (derived {derived})")
+            if not drift_consistent(receipt):
+                rules_ok = False
+                fail("drift report summary contradicts its per-field rows")
 
         context_ok = None
         bundle = bundles.get(receipt.get("hash"))

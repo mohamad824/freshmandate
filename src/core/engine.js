@@ -1,6 +1,9 @@
 // FreshMandate deterministic core. Plain Node, zero dependencies.
 // The LLM explains; these rules decide. Same input -> same verdict, always.
 import { createHash } from 'node:crypto';
+import { buildDriftReport, formatDriftReport } from './mandate-drift.js';
+
+export { formatDriftReport };
 
 export const POLICY_VERSION = 'freshmandate.policy/v2';
 export const VERDICTS = Object.freeze({ ALLOW: 'ALLOW', HOLD: 'HOLD', REAPPROVE: 'REAPPROVE', UNVERIFIED: 'UNVERIFIED' });
@@ -172,22 +175,36 @@ export function evaluateMandate({ mandate, request, context, previousReceipt = n
   // freshness cannot be confirmed is UNVERIFIED, not approved.
   const unavailableSources = Array.isArray(context?.unavailableSources)
     ? context.unavailableSources.filter(Boolean) : [];
+  // Execution-Time Mandate Drift Detection: compare the frozen approved
+  // snapshot against this execution context, field by field. Material
+  // drift raises the verdict floor (HOLD/REAPPROVE) even when all 14
+  // rules pass — e.g. a larger amount still under the cap, or another
+  // allowlisted recipient, is not the execution that was approved.
+  // Unverifiable fields fail closed (UNVERIFIED), non-material drift is
+  // recorded in the receipt without blocking.
+  const driftReport = buildDriftReport({
+    mandate, request,
+    context: { ...context, unavailableSources },
+    nowMs: suppliedNow || NaN,
+  });
   const verdict = !suppliedNow ? VERDICTS.UNVERIFIED
-    : failed.some((r) => r.severity === 'REAPPROVE') ? VERDICTS.REAPPROVE
-    : failed.length > 0 ? VERDICTS.HOLD
-    : unavailableSources.length > 0 ? VERDICTS.UNVERIFIED
+    : failed.some((r) => r.severity === 'REAPPROVE')
+      || driftReport.verdictFloor === 'REAPPROVE' ? VERDICTS.REAPPROVE
+    : failed.length > 0 || driftReport.verdictFloor === 'HOLD' ? VERDICTS.HOLD
+    : unavailableSources.length > 0
+      || driftReport.verdictFloor === 'UNVERIFIED' ? VERDICTS.UNVERIFIED
     : VERDICTS.ALLOW;
 
-  const receipt = buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt });
+  const receipt = buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt, driftReport });
   return {
-    verdict, rules, failedRules: failed.map((r) => r.key), unavailableSources, receipt,
+    verdict, rules, failedRules: failed.map((r) => r.key), unavailableSources, driftReport, receipt,
     // Decision replay bundle: the exact inputs the verdict was computed
     // from, so an auditor can re-run the policy and compare.
     replay: { mandate, request, context: { ...context, now: new Date(now).toISOString() } },
   };
 }
 
-function buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt }) {
+function buildReceipt({ mandate, request, context, rules, verdict, now, previousReceipt, driftReport }) {
   const payload = {
     schema: 'freshmandate.receipt/v1',
     mandateId: mandate.id,
@@ -213,6 +230,11 @@ function buildReceipt({ mandate, request, context, rules, verdict, now, previous
     scenario: context?.scenario ?? null,
     checkedAt: new Date(now).toISOString(),
     contextHash: sha256(canonicalJson({ mandate, request, currentSop: context?.currentSop ?? null })),
+    purpose: request.purpose ?? null,
+    // Drift report inside the signed payload: tampering with any field's
+    // approved/actual/status breaks the receipt hash, and independent
+    // verifiers re-derive the verdict from rules + drift together.
+    driftReport: driftReport ?? null,
     rules: rules.map(({ key, pass, severity }) => ({ key, pass, severity })),
     previousReceiptHash: previousReceipt?.hash ?? null,
   };
@@ -245,13 +267,26 @@ export function verifyChain(receipts) {
 }
 
 export function explainHold(result) {
-  if (result.verdict === VERDICTS.ALLOW) return 'ALLOW: every mandate rule passed at check time.';
+  const drift = result.driftReport ?? result.receipt?.driftReport ?? null;
+  const driftText = drift && drift.status !== 'NO_DRIFT' ? `\n${formatDriftReport(drift)}` : '';
+  if (result.verdict === VERDICTS.ALLOW) {
+    return 'ALLOW: every mandate rule passed at check time and the execution ' +
+      `matches the approved snapshot (drift: ${drift?.status ?? 'not recorded'}).${driftText}`;
+  }
   if (result.verdict === VERDICTS.UNVERIFIED) {
-    return `UNVERIFIED: required live source(s) unavailable (${(result.unavailableSources ?? []).join(', ')}). ` +
-      'Snapshot values were not trusted for an ALLOW; do not proceed until freshness can be confirmed live.';
+    const sources = (result.unavailableSources ?? []).join(', ');
+    const unverifiedFields = (drift?.unverifiedFields ?? []).join(', ');
+    return `UNVERIFIED: freshness could not be confirmed live` +
+      `${sources ? ` (unavailable source(s): ${sources})` : ''}` +
+      `${unverifiedFields ? `; drift field(s) unverified: ${unverifiedFields}` : ''}. ` +
+      'Snapshot values were not trusted for an ALLOW; do not proceed until freshness can be confirmed live.' +
+      driftText;
   }
   const lines = result.rules.filter((r) => !r.pass).map((r) => `- [${r.severity}] ${r.key}: ${r.reason}`);
-  return `${result.verdict}:\n${lines.join('\n')}`;
+  if (lines.length === 0 && drift?.materialFields?.length) {
+    lines.push(`- [${drift.verdictFloor}] mandate_drift: material drift in ${drift.materialFields.join(', ')} — the execution differs from the approved snapshot even though all 14 rules pass.`);
+  }
+  return `${result.verdict}:\n${lines.join('\n')}${driftText}`;
 }
 
 // Decision replay: re-evaluate the stored bundle under the recorded
@@ -267,13 +302,17 @@ export function replayDecision(bundle, receipt) {
     previousReceipt: receipt?.previousReceiptHash ? { hash: receipt.previousReceiptHash } : null,
   });
   const verdictMatches = rerun.verdict === receipt?.verdict;
+  // Receipts issued before drift detection carry no driftReport; their
+  // replay is judged on verdict/context/policy only, never retro-failed.
+  const driftMatches = receipt?.driftReport === undefined
+    || canonicalJson(rerun.driftReport ?? null) === canonicalJson(receipt.driftReport ?? null);
   const contextMatches = rerun.receipt.contextHash === receipt?.contextHash;
   const policyMatches = (receipt?.policyVersion ?? POLICY_VERSION) === POLICY_VERSION;
   return {
-    ok: verdictMatches && contextMatches && policyMatches,
+    ok: verdictMatches && contextMatches && policyMatches && driftMatches,
     verdict: rerun.verdict,
     recordedVerdict: receipt?.verdict ?? null,
-    verdictMatches, contextMatches, policyMatches,
+    verdictMatches, contextMatches, policyMatches, driftMatches,
     policyVersion: POLICY_VERSION,
     recordedPolicyVersion: receipt?.policyVersion ?? null,
   };

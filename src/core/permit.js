@@ -146,15 +146,18 @@ async function consumePermit({ store, permitId, nowMs, recheck, execute }) {
   } catch {
     return { executed: false, reason: 'toctou_recheck_failed', permit: current, permitBurned: true };
   }
-  if (fresh.verdict !== 'ALLOW') {
-    return { executed: false, reason: `toctou_recheck_${fresh.verdict.toLowerCase()}`, permit: current, fresh, permitBurned: true };
-  }
+  // Binding first: a swapped amount/recipient/agent is the most specific
+  // refusal (it is also material mandate drift, so the fresh verdict will
+  // be HOLD — but the permit was minted for different execution values).
   if (fresh.receipt.mandateId !== current.mandateId
       || fresh.receipt.agentId !== current.agentId
       || fresh.receipt.action !== current.action
       || fresh.receipt.recipientId !== current.target
       || fresh.receipt.amount !== current.amount) {
     return { executed: false, reason: 'permit_binding_mismatch', permit: current, fresh, permitBurned: true };
+  }
+  if (fresh.verdict !== 'ALLOW') {
+    return { executed: false, reason: `toctou_recheck_${fresh.verdict.toLowerCase()}`, permit: current, fresh, permitBurned: true };
   }
   const outcome = await execute(current);
   return { executed: true, reason: 'executed', permit: current, outcome, fresh, claimId: claim.claimId };

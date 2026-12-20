@@ -75,6 +75,38 @@ const Verification = ({ verification }) => {
   );
 };
 
+// Execution-Time Mandate Drift Detection surface: approved snapshot vs
+// actual execution, per field. Material drift blocks even at 14/14 rules.
+const DriftReport = ({ driftReport }) => {
+  if (!driftReport?.fields?.length) return null;
+  const appearance = {
+    NO_DRIFT: 'success', NON_MATERIAL_DRIFT: 'moved',
+    MATERIAL_DRIFT: 'removed', UNVERIFIED: 'moved',
+  };
+  const fmt = (v) => (v === null || v === undefined ? '(unreadable)'
+    : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  return (
+    <Stack space="space.050">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <PillarBadge pillarKey="control" name="Control" />
+        <Text weight="bold">Execution-time mandate drift</Text>
+        <Lozenge appearance={appearance[driftReport.status] ?? 'moved'} isBold>
+          {driftReport.status}
+        </Lozenge>
+        <Text>verdict floor {driftReport.verdictFloor}</Text>
+      </Inline>
+      {driftReport.fields.map((f) => (
+        <Text key={f.field} weight={f.status === 'UNCHANGED' ? 'regular' : 'bold'}>
+          {f.status === 'UNCHANGED' ? '✓' : '✗'} {f.field}: {f.status}
+          {f.materiality ? ` [${f.materiality}${f.severity ? `/${f.severity}` : ''}]` : ''}
+          {f.status === 'DRIFTED' ? ` ${fmt(f.approved)} -> ${fmt(f.actual)}` : ''}
+          {f.status === 'UNVERIFIED' ? ` — ${f.reason}` : ''}
+        </Text>
+      ))}
+    </Stack>
+  );
+};
+
 const GraphContext = ({ graphContext }) => {
   if (!graphContext) {
     return (
@@ -384,6 +416,7 @@ const App = () => {
                   </Text>
                 ))}
               </Stack>
+              <DriftReport driftReport={demoResult.driftReport ?? demoResult.receipt?.driftReport} />
               <Inline space="space.100" alignBlock="center" shouldWrap>
                 <PillarBadge pillarKey="trust" name="Trust" />
                 <Text>
@@ -515,6 +548,7 @@ const App = () => {
               </Text>
             ))}
           </Stack>
+          <DriftReport driftReport={result.driftReport ?? result.receipt?.driftReport} />
 
           {(result.liveSync?.blockers ?? []).map((b) => (
             <Text key={b.id}>

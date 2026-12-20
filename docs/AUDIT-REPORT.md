@@ -3,7 +3,7 @@
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
-Production v3.11.0 (20 Dec 2026 strengthening, below), install
+Production v3.12.0 (20 Dec 2026 mandate-drift feature, below), install
 Up-to-date major 3. Authenticated external MCP tools/list not proven,
 not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
@@ -141,3 +141,21 @@ forge deploy production v3.11.0 + development v3.8.0 success, install
 list Up-to-date major 3 on both sites. Manifest, scopes, and
 installation link unchanged. Authenticated MCP tools/list remains not
 proven.
+
+Production v3.12.0 Execution-Time Mandate Drift Detection 20 Dec 2026:
+src/core/mandate-drift.js compares the frozen approved snapshot
+(amount/currency/recipient/purpose/SOP hash/expiry/mandate+decision
+status/scope) against the execution context per field
+(UNCHANGED/DRIFTED approved->actual/UNVERIFIED fail-closed), classifies
+material vs non-material, and raises the verdict floor (material HOLD,
+expiry/revocation/decision REAPPROVE) even at 14/14 rules — approved
+3200 -> acme vs execution 4500 -> northwind HOLDs, no permit, executor
+0; no-drift control ALLOWs and executes exactly once under the atomic
+permit. Drift report is inside the hash-chained receipt; both
+independent verifiers re-derive verdict from rules + drift (re-signed
+ALLOW over material drift fails). Judge Demo `execution-drift`
+scenario + UI drift surface + Rovo explanation text; manifest/scopes/
+installation link unchanged. npm test 121/121, check:docs ok, forge
+lint 0 errors / 1 frozen-permissions warning, forge deploy production
+v3.12.0 success, install list Up-to-date major 3. Authenticated MCP
+tools/list remains not proven.

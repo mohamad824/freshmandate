@@ -17,6 +17,9 @@
 //   decision-superseded -> REAPPROVE 13/14 (decision_accepted)
 //   mandate-expired     -> REAPPROVE 13/14 (mandate_not_expired); the
 //                          execution gate runs the executor 0 times
+//   execution-drift     -> HOLD      14/14 rules pass, but amount +
+//                          recipient differ from the approved snapshot
+//                          (material drift; no permit, executor 0)
 //   delete-resource     -> ALLOW     14/14 (non-finance action, same gate)
 //   reset               -> back to blocker-open (the initial state)
 import { sha256 } from './engine.js';
@@ -56,6 +59,12 @@ export const DEMO_SCENARIOS = Object.freeze([
     label: 'Mandate expired (no permit)',
     expectedVerdict: 'REAPPROVE',
     description: 'Demo scenario: the mandate expiry has passed and nothing else changed, so no permit is issued and the executor runs 0 times until a human re-approves.',
+  }),
+  Object.freeze({
+    key: 'execution-drift',
+    label: 'Execution drift: amount + recipient changed',
+    expectedVerdict: 'HOLD',
+    description: 'Demo scenario: approval was 3200 USD to supplier:acme-logistics, but execution tries 4500 USD to supplier:northwind-parts — still under the cap and on the allowlist, so all 14 rules pass, yet material mandate drift blocks it (no permit, executor 0).',
   }),
   Object.freeze({
     key: 'delete-resource',
@@ -136,11 +145,28 @@ export function applyDemoScenario(key, nowMs = Date.now()) {
   }
 
   let request = demoRequest();
+  if (scenario === 'execution-drift') {
+    // Approved snapshot stays 3200 -> acme; execution tries 4500 ->
+    // northwind. Both values pass cap/allowlist/budget/scope rules.
+    request = { ...request, amount: 4500, recipientId: 'supplier:northwind-parts',
+      recipientLabel: 'Northwind Parts' };
+  }
   if (scenario === 'delete-resource') {
     mandate.agent = { id: 'agent:ops-bot', actions: ['delete_resource'], targets: ['resource:customer-archive'] };
     mandate.recipientAllowlist = ['resource:customer-archive'];
     request = { ...request, action: 'delete_resource', recipientId: 'resource:customer-archive',
-      amount: 1, agentId: 'agent:ops-bot', executorId: 'agent:ops-bot', requesterId: 'agent:ops-bot' };
+      recipientLabel: 'Customer archive', amount: 1,
+      purpose: 'Delete archived customer resource past retention',
+      agentId: 'agent:ops-bot', executorId: 'agent:ops-bot', requesterId: 'agent:ops-bot' };
+    // This scenario's approval is for the deletion itself: snapshot moves
+    // with the scenario definition, so a matching execution is NO_DRIFT.
+    mandate.approvedExecution = {
+      ...mandate.approvedExecution,
+      amount: 1, recipientId: 'resource:customer-archive',
+      recipientLabel: 'Customer archive',
+      purpose: 'Delete archived customer resource past retention',
+      scope: { agentId: 'agent:ops-bot', actions: ['delete_resource'], targets: ['resource:customer-archive'] },
+    };
   }
   return {
     scenario,

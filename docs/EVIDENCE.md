@@ -353,3 +353,37 @@ stored by either script.
   external MCP `tools/list` remains **not proven**: it still needs one
   browser consent (site one-atlas-h3p9x only) followed immediately by
   `exchange '<callback_url>' --tools-list-only`.
+
+- 20 Dec 2026 Execution-Time Mandate Drift Detection (production
+  v3.12.0). New `src/core/mandate-drift.js`: frozen approved snapshot
+  (`mandate.approvedExecution`: amount/currency/recipient/purpose/SOP
+  version+hash/expiry/mandate+decision status/agent-action-target
+  scope) compared per field against the execution context —
+  UNCHANGED / DRIFTED (approved -> actual) / UNVERIFIED (fail-closed).
+  Material drift raises the verdict floor (HOLD; expiry/revocation/
+  superseded decision REAPPROVE) even when all 14 rules pass: approved
+  3200 USD -> supplier:acme-logistics vs execution 4500 USD ->
+  supplier:northwind-parts (under cap, allowlisted) HOLDs, no permit
+  minted, executor 0; Judge Demo scenario `execution-drift`
+  (demo-scenario labelled) and `npm run demo` step 8 show it; the
+  no-drift control ALLOWs and executes exactly once under the atomic
+  single-use permit. Non-material drift (purpose formatting, recipient
+  label, amount representation) is recorded in the receipt without
+  blocking; missing purpose/snapshot or unreadable live SOP/decision
+  is UNVERIFIED. Drift report is inside the hash-chained receipt
+  payload; `connector/verify-receipts.mjs` and
+  `connector/verify_receipts.py` re-derive the verdict from rules +
+  drift and validate drift-summary consistency (tamper and re-signed
+  ALLOW-over-material-drift fail in `test/mandate-drift.test.js`, 16
+  tests). Sample chain regenerated: ALLOW -> HOLD -> ALLOW ->
+  execution-drift HOLD -> REAPPROVE, both verifiers exit 0. Honest
+  limits: approved snapshot terms are the seeded mandate's fictional
+  finance values (pre-drift stored copy backfilled from seed anchored
+  to stored SOP/expiry; other snapshot-less mandates UNVERIFIED);
+  purpose defaults to the approved purpose when unstated on the
+  Rovo/MCP surface because manifest inputs are unchanged. Deploy:
+  forge lint 0 errors / 1 frozen-permissions warning, production
+  v3.12.0 deployed, `forge install list -e production` Up-to-date
+  (major 3, one-atlas-h3p9x Jira + Confluence); manifest/scopes/
+  installation link/Devpost unchanged. npm test 121/121, check:docs
+  ok. Authenticated external MCP `tools/list` remains **not proven**.

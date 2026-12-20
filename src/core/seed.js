@@ -103,6 +103,28 @@ export function seedMandate() {
       authorities: ['payments:approve', 'change:approve'],
     },
     requiredAuthority: 'payments:approve',
+    // Frozen approved execution snapshot (Execution-Time Mandate Drift
+    // Detection): exactly what the human approved — amount, recipient,
+    // purpose, SOP hash, expiry, scope. Execution contexts are compared
+    // against this field by field; a different amount/recipient/purpose
+    // is material drift even when still under the cap / on the allowlist.
+    approvedExecution: {
+      amount: 3200,
+      currency: 'USD',
+      recipientId: 'supplier:acme-logistics',
+      recipientLabel: 'Acme Logistics',
+      purpose: 'Supplier payment for Q1 logistics services',
+      sopVersion: DEMO_SITE.sop.version,
+      sopHash: sha256(SOP_V1_TEXT),
+      expiresAt: '2027-03-31T23:59:59.000Z',
+      mandateStatus: 'active',
+      decisionStatus: 'accepted',
+      scope: {
+        agentId: 'agent:payables-bot',
+        actions: ['supplier_payment'],
+        targets: ['supplier:acme-logistics', 'supplier:northwind-parts'],
+      },
+    },
     // Agent identity + scope binding: this mandate authorizes exactly one
     // agent, for named actions, against named targets. Another agent
     // presenting the same approval fails agent_scope_binding.
@@ -137,7 +159,9 @@ export function seedRequest() {
     siteStatus: DEMO_SITE.issues.request.siteStatus,
     action: 'supplier_payment',
     recipientId: 'supplier:acme-logistics',
+    recipientLabel: 'Acme Logistics',
     amount: 3200,
+    purpose: 'Supplier payment for Q1 logistics services',
     requesterId: 'agent:payables-bot',
     executorId: 'agent:payables-bot',
   };

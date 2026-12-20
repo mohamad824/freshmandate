@@ -15,8 +15,8 @@ test('independent verifier: committed sample chain verifies (Node implementation
   const r = verifyReceiptExport(sample);
   assert.equal(r.ok, true, r.problems.join('; '));
   assert.equal(r.status, 'verified');
-  assert.equal(r.length, 4);
-  assert.deepEqual(r.checks.map((c) => c.verdict), ['ALLOW', 'HOLD', 'ALLOW', 'REAPPROVE']);
+  assert.equal(r.length, 5);
+  assert.deepEqual(r.checks.map((c) => c.verdict), ['ALLOW', 'HOLD', 'ALLOW', 'HOLD', 'REAPPROVE']);
   assert.ok(r.checks.every((c) => c.hashOk && c.linkOk && c.rulesOk && c.contextOk));
 });
 
@@ -48,7 +48,7 @@ test('independent verifier: tampered amount, verdict lie, and broken link all fa
 test('independent verifier: empty chain never verifies; window needs the flag', () => {
   assert.equal(verifyReceiptExport({ receipts: [] }).ok, false);
   assert.equal(verifyReceiptExport([]).status, 'empty');
-  const windowExport = { receipts: sample.receipts.slice(2) };
+  const windowExport = { receipts: sample.receipts.slice(3) };
   assert.equal(verifyReceiptExport(windowExport).ok, false);
   const windowed = verifyReceiptExport(windowExport, { window: true });
   assert.equal(windowed.ok, true);

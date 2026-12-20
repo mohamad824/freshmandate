@@ -56,7 +56,27 @@ import { formatEvidenceSync, syncEvidence } from './core/evidence-sync.js';
 
 async function loadMandate(mandateId) {
   const stored = mandateId ? await kvs.get(`mandate:${mandateId}`) : null;
-  return stored ?? seedMandate();
+  if (!stored) return seedMandate();
+  if (!stored.approvedExecution && stored.id === seedMandate().id) {
+    // Pre-drift stored snapshot of the seeded mandate: backfill the
+    // approved execution snapshot from the seed terms, anchored to the
+    // stored SOP/expiry/status so a captured SOP baseline or a
+    // revocation is never masked. Other mandates without a snapshot
+    // stay snapshot-less and drift-check UNVERIFIED (fail-closed).
+    const seed = seedMandate();
+    return {
+      ...stored,
+      approvedExecution: {
+        ...seed.approvedExecution,
+        sopVersion: stored.sop?.version ?? seed.approvedExecution.sopVersion,
+        sopHash: stored.sop?.hash ?? seed.approvedExecution.sopHash,
+        expiresAt: stored.expiresAt ?? seed.approvedExecution.expiresAt,
+        mandateStatus: 'active',
+        decisionStatus: seed.approvedExecution.decisionStatus,
+      },
+    };
+  }
+  return stored;
 }
 
 async function currentSopState(mandate) {
@@ -144,7 +164,7 @@ async function fetchJiraIssue(issueKey) {
   return res.json();
 }
 
-async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId, executorId }, context) {
+async function runCheck({ mandateId, issueKey, recipientId, recipientLabel, amount, purpose, requesterId, executorId }, context) {
   const storedMandate = await loadMandate(mandateId);
   // Live blocker/decision sync: the stored mandate is a snapshot and can
   // claim a blocker is Done while Jira still has it open. Re-read the
@@ -159,7 +179,12 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
     ...seedRequest(),
     issueKey: issueKey ?? seedRequest().issueKey,
     recipientId: recipientId ?? seedRequest().recipientId,
+    recipientLabel: recipientLabel ?? seedRequest().recipientLabel,
     amount: amount ?? seedRequest().amount,
+    // Purpose defaults to the approved purpose only when the caller does
+    // not state one (manifest inputs unchanged); a stated different
+    // purpose is material drift. See README honest limits.
+    purpose: purpose ?? seedRequest().purpose,
     requesterId: requesterId ?? seedRequest().requesterId,
     executorId: executorId ?? seedRequest().executorId,
     // Caller-supplied agentId is ignored: identity comes from the
@@ -317,6 +342,7 @@ resolver.define('runCheck', async ({ payload, context }) => {
   return {
     verdict: r.verdict,
     rules: r.rules,
+    driftReport: r.driftReport,
     receipt: r.receipt,
     receiptSelfCheck: r.receiptSelfCheck,
     liveSync: r.liveSync,
@@ -360,6 +386,7 @@ async function runDemoScenario(scenarioKey) {
     expectedVerdict: s.meta.expectedVerdict,
     verdict: result.verdict,
     rules: result.rules,
+    driftReport: result.driftReport,
     receipt: result.receipt,
     receiptSelfCheck: verifyReceipt(result.receipt),
     receiptVerification: await verifyStoredReceipts(DEMO_MANDATE_ID),
@@ -503,8 +530,11 @@ resolver.define('attemptExternalPayment', async ({ payload, context }) => {
   const r = demo ?? await runCheck(payload ?? {}, context);
   const permit = issuePermit(r, Date.now());
   if (!permit) {
+    const driftNote = r.driftReport?.materialFields?.length
+      ? ` Material mandate drift: ${r.driftReport.materialFields.join(', ')}.` : '';
     return { blocked: true, executed: false, verdict: r.verdict,
-      reason: `No execution permit issued: verdict ${r.verdict}. No external call was made.`,
+      reason: `No execution permit issued: verdict ${r.verdict}.${driftNote} No external call was made.`,
+      driftReport: r.driftReport ?? null,
       scenario: demo?.scenario ?? null, demo };
   }
   await storePermit(permit);

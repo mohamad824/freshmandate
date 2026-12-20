@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { evaluateMandate, sha256, verifyChain, verifyReceipt } from '../src/core/engine.js';
 import { SOP_V2_TEXT } from '../src/core/seed.js';
 import { attemptGatedExecution, reapprovalGuard } from '../src/core/execution-gate.js';
+import { withReapprovedSnapshot } from '../src/core/mandate-drift.js';
 import { issuePermit } from '../src/core/permit.js';
 import {
   DEMO_MANDATE_ID,
@@ -112,12 +113,12 @@ test('SOP changed -> HOLD -> reapproval -> ALLOW (re-approved against SOP v2)', 
   //    approved SOP baseline moves to v2 (version + hash) with a lineage
   //    event. Nothing else changes.
   const s = applyDemoScenario('sop-drift', Date.parse(NOW));
-  const reapproved = {
+  const reapproved = withReapprovedSnapshot({
     ...s.mandate,
     sop: { ...s.mandate.sop, version: 2, hash: sha256(SOP_V2_TEXT), hashSource: 'reapproval' },
     lineage: [...s.mandate.lineage,
       { at: NOW, event: 'mandate_reapproved', ref: s.mandate.id, actor: 'user:m-zul', sopVersion: 2 }],
-  };
+  }, s.request);
   const after = evaluateMandate({
     mandate: reapproved, request: s.request,
     context: { now: NOW, currentSop: s.currentSop, source: s.source, scenario: 'sop-reapproved' },

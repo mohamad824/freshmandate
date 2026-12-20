@@ -5,7 +5,8 @@
 // verify an exported receipt chain without trusting the app's own code.
 // It re-implements canonical JSON + SHA-256 from the receipt format spec
 // (docs/EVIDENCE.md), recomputes every hash and link, re-derives the
-// verdict from the recorded rule outcomes, and — when the export carries
+// verdict from the recorded rule outcomes + execution-time drift report,
+// and — when the export carries
 // replay bundles — recomputes each contextHash from the recorded inputs.
 //
 // Usage:
@@ -29,15 +30,48 @@ export function canonicalJson(value) {
 const sha256 = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
 const VERDICTS = new Set(['ALLOW', 'HOLD', 'REAPPROVE', 'UNVERIFIED']);
 
+// Drift floor re-derived from the recorded per-field report (never
+// trusting the recorded verdictFloor): material REAPPROVE > material
+// HOLD > unverified field. Receipts issued before drift detection have
+// no driftReport and derive from rules alone.
+function driftFloor(receipt) {
+  const drift = receipt.driftReport;
+  if (!drift || !Array.isArray(drift.fields)) return null;
+  const material = drift.fields.filter((f) => f?.status === 'DRIFTED' && f?.materiality === 'material');
+  if (material.some((f) => f.severity === 'REAPPROVE')) return 'REAPPROVE';
+  if (material.length > 0) return 'HOLD';
+  if (drift.fields.some((f) => f?.status === 'UNVERIFIED')) return 'UNVERIFIED';
+  return 'ALLOW';
+}
+
 function deriveVerdict(receipt) {
   const failed = (receipt.rules ?? []).filter((r) => r && r.pass === false);
   if (failed.some((r) => r.key === 'check_time_supplied')) return 'UNVERIFIED';
-  if (failed.some((r) => r.severity === 'REAPPROVE')) return 'REAPPROVE';
-  if (failed.length > 0) return 'HOLD';
-  if (Array.isArray(receipt.unavailableSources) && receipt.unavailableSources.length > 0) {
+  const floor = driftFloor(receipt);
+  if (failed.some((r) => r.severity === 'REAPPROVE') || floor === 'REAPPROVE') return 'REAPPROVE';
+  if (failed.length > 0 || floor === 'HOLD') return 'HOLD';
+  if ((Array.isArray(receipt.unavailableSources) && receipt.unavailableSources.length > 0)
+      || floor === 'UNVERIFIED') {
     return 'UNVERIFIED';
   }
   return 'ALLOW';
+}
+
+// The recorded drift summary must agree with its own per-field rows:
+// a receipt cannot hide material drift by editing the summary lists
+// (the hash already forbids editing at all; this catches a re-signed
+// or hand-built receipt whose summary lies about its fields).
+function driftConsistent(receipt) {
+  const drift = receipt.driftReport;
+  if (drift === undefined || drift === null) return true; // pre-drift receipt
+  if (drift.schema !== 'freshmandate.drift/v1' || !Array.isArray(drift.fields)) return false;
+  const names = (pred) => drift.fields.filter(pred).map((f) => f.field);
+  const same = (a, b) => Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i]);
+  return drift.verdictFloor === driftFloor(receipt)
+    && same(drift.materialFields, names((f) => f.status === 'DRIFTED' && f.materiality === 'material'))
+    && same(drift.nonMaterialFields, names((f) => f.status === 'DRIFTED' && f.materiality === 'non-material'))
+    && same(drift.unverifiedFields, names((f) => f.status === 'UNVERIFIED'))
+    && drift.fields.every((f) => ['UNCHANGED', 'DRIFTED', 'UNVERIFIED'].includes(f.status));
 }
 
 export function verifyReceiptExport(data, { window = false } = {}) {
@@ -101,6 +135,10 @@ export function verifyReceiptExport(data, { window = false } = {}) {
       if (derived !== receipt.verdict) {
         rulesOk = false;
         fail(`verdict ${receipt.verdict} contradicts rule outcomes (derived ${derived})`);
+      }
+      if (!driftConsistent(receipt)) {
+        rulesOk = false;
+        fail('drift report summary contradicts its per-field rows');
       }
     }
 

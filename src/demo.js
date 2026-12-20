@@ -56,12 +56,13 @@ console.log(`   executor calls: ${toctouCalls} (old approval does not survive th
 import { SOP_V2_TEXT } from './core/seed.js';
 import { sha256 } from './core/engine.js';
 import { reapprovalGuard } from './core/execution-gate.js';
-const reapprovedMandate = {
+const { withReapprovedSnapshot } = await import('./core/mandate-drift.js');
+const reapprovedMandate = withReapprovedSnapshot({
   ...mandate,
   sop: { ...mandate.sop, version: 2, hash: sha256(SOP_V2_TEXT), hashSource: 'reapproval' },
   lineage: [...mandate.lineage,
     { at: seedContext().now, event: 'mandate_reapproved', ref: mandate.id, actor: 'user:m-zul', sopVersion: 2 }],
-};
+}, request);
 const recovered = evaluateMandate({
   mandate: reapprovedMandate, request,
   context: driftedContext(), previousReceipt: after.receipt,
@@ -109,3 +110,20 @@ const revokedReuse = await executeWithPermit({
   execute: async () => { revokeCalls += 1; },
 });
 console.log(`\n7) Bypass attack via revocation: permits invalidated: ${killed}; execute -> ${revokedAttempt.reason}; reuse -> ${revokedReuse.reason}; executor calls total: ${revokeCalls}`);
+
+// 8) Execution-Time Mandate Drift Detection: approval was 3200 USD to
+// acme; execution tries 4500 USD to northwind — under the cap and on the
+// allowlist, so all 14 rules pass, yet material drift HOLDs, no permit
+// mints, and the executor runs 0 times. Control (step 1 values) ALLOWs
+// and executes exactly once under the atomic single-use permit.
+const driftAttempt = evaluateMandate({
+  mandate,
+  request: { ...request, amount: 4500, recipientId: 'supplier:northwind-parts', recipientLabel: 'Northwind Parts' },
+  context: seedContext('2026-12-18T06:20:00.000Z'),
+  previousReceipt: recovered.receipt,
+});
+let driftCalls = 0;
+const driftGate = await attemptGatedExecution(driftAttempt, async () => { driftCalls += 1; });
+console.log(`\n8) Execution drift 3200/acme -> 4500/northwind (14/14 rules pass: ${driftAttempt.failedRules.length === 0}) -> ${driftAttempt.verdict}, drift ${driftAttempt.driftReport.status} [${driftAttempt.driftReport.materialFields.join(', ')}]`);
+console.log(`   permit issued: ${issuePermit(driftAttempt, Date.parse(seedContext().now)) !== null}; executor calls: ${driftCalls}; blocked: ${driftGate.blocked}`);
+console.log(explainHold(driftAttempt).split('\n').map((l) => `   ${l}`).join('\n'));

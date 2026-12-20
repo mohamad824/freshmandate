@@ -163,6 +163,16 @@ export function decideSopBaseline(mandate, liveSop, nowIso) {
         hashSource: 'confluence-storage',
         baselineCapturedAt: nowIso ?? new Date().toISOString(),
       },
+      // Same approved version, hash representation changes from local
+      // snapshot to Confluence storage body: move the approved drift
+      // snapshot with it, or every later check would false-drift.
+      ...(mandate.approvedExecution ? {
+        approvedExecution: {
+          ...mandate.approvedExecution,
+          sopVersion: sop.version,
+          sopHash: liveSop.hash,
+        },
+      } : {}),
       lineage: [
         ...(mandate.lineage ?? []),
         {
