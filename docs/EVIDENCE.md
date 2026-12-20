@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.13.0 (development v3.9.0), 132/132 tests;
+App: FreshMandate, production v3.13.0 (development v3.9.0), 134/134 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
@@ -444,6 +444,28 @@ stored by either script.
   once (duplicate refused), drifted amount/recipient HOLD with no permit,
   SOP-drift TOCTOU HOLD with executor 0; local ledger stays at 1 entry and
   the receipt chain verifies. No external payment is claimed. Tests
-  132/132. Authenticated external MCP `tools/list` remains **not proven**:
+  134/134. Authenticated external MCP `tools/list` remains **not proven**:
   a fresh bb-scopes flow awaits browser consent + immediate read-only
   exchange per `docs/VERIFICATION-RUNBOOKS.md`.
+- 20 Dec 2026 ~14:55 WIB MCP boundary re-probe + flow hardening (no
+  browser): protected-resource metadata HTTP 200 (resource
+  byte-identical to https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77,
+  authorization server https://auth.atlassian.com/VCeDsk8ZHncYF1g234fKtc4lNipbBhu3,
+  scopes_supported includes every bb-scopes scope); unauthenticated
+  `initialize` and `tools/list` both HTTP 401 `{"error":"invalid_token"}`.
+  Authenticated external MCP `tools/list` remains **not proven** and is
+  not claimed: the pending bb-scopes flow (prepared 20 Dec 2026
+  11:54 WIB) still awaits one browser consent (one-atlas-h3p9x only)
+  plus immediate read-only `exchange '<callback_url>' --tools-list-only`
+  per `docs/VERIFICATION-RUNBOOKS.md` runbook 1. Hardening, pending
+  flow untouched: exchange now validates variant/scope binding and
+  secret-basic secret presence BEFORE consuming the single-use code (a
+  refused validation no longer burns it); legacy
+  `connector/mcp-external-check.mjs` full flow is refused (superseded,
+  pre-bb-scopes scopes + localhost redirect would register a second
+  DCR client and break the one-clean-flow rule; `--discover-only`
+  read-only discovery still works). Two synthetic-state CLI guard tests
+  added (state mismatch / drifted scope refuse without consuming;
+  valid shape consumes once and deletes state even when the token POST
+  fails; no browser, no real code). Tests 134/134. Production v3.13.0
+  unchanged (connector/test/docs only, no deploy, no manifest change).

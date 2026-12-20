@@ -6,7 +6,7 @@ Current state, 20 Dec 2026:
 |---|---|
 | Package / production | v3.13.0 |
 | Development environment | v3.9.0 (Forge environment counter; same submitted source line) |
-| Tests | 132/132 |
+| Tests | 134/134 |
 | Demo video | https://youtu.be/CZ2mOzyg7m4 |
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
@@ -30,10 +30,10 @@ npm run verify:receipts:py
 
 Expected results:
 
-- `npm test`: **132/132 pass**, including 100 concurrent permit attempts ->
+- `npm test`: **134/134 pass**, including 100 concurrent permit attempts ->
   exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
   -> HOLD at 14/14 rules, and the agent integration demo below.
-- `npm run check:docs`: `ok: true`, version `3.13.0`, test claim `132`.
+- `npm run check:docs`: `ok: true`, version `3.13.0`, test claim `134`.
 - `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
   mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
   reapproval recovery to ALLOW, bypass/revocation reuse refused, and

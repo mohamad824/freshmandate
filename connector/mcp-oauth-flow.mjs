@@ -279,15 +279,20 @@ async function exchange(callbackUrl, skipReapproval, toolsListOnly = false) {
     throw new Error('state mismatch: this code belongs to a different flow; NOT exchanged');
   }
 
+  // Validate the variant binding BEFORE consuming: a drifted or
+  // mislabelled state file must refuse without burning the code.
+  const cfg = variantConfig(flow.variant ?? 'bb-scopes');
+  if (cfg.scopes.join(' ') !== flow.scope) {
+    throw new Error('state scope does not match its variant label; refusing to exchange a drifted flow (code NOT consumed)');
+  }
+  if (cfg.authMethod === 'client_secret_basic' && !flow.clientSecret) {
+    throw new Error('secret-basic flow has no client secret from DCR; not exchanged (code NOT consumed)');
+  }
   // Consume before the POST: even if the exchange fails, this code/verifier
   // pair must never be retried or mixed into another attempt.
   flow.consumed = true;
   saveState(flow);
   try {
-    const cfg = variantConfig(flow.variant ?? 'bb-scopes');
-    if (cfg.scopes.join(' ') !== flow.scope) {
-      throw new Error('state scope does not match its variant label; refusing to exchange a drifted flow');
-    }
     const params = new URLSearchParams(buildTokenParams(cfg, {
       code, redirectUri: flow.redirectUri, clientId: flow.clientId,
       verifier: flow.verifier, resource: flow.resource,
@@ -299,7 +304,6 @@ async function exchange(callbackUrl, skipReapproval, toolsListOnly = false) {
     // secret-basic variant (confidential registration) sends Basic auth.
     const headers = { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' };
     if (cfg.authMethod === 'client_secret_basic') {
-      if (!flow.clientSecret) throw new Error('secret-basic flow has no client secret from DCR; not exchanged');
       headers.authorization = `Basic ${Buffer.from(`${flow.clientId}:${flow.clientSecret}`).toString('base64')}`;
     }
     const { res, body } = await fetchJson(flow.tokenEndpoint, {

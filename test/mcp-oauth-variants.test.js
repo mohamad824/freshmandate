@@ -4,6 +4,10 @@
 // single-use consent and misattribute an Atlassian-side rejection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   VARIANTS, variantConfig, buildAuthorizeParams, buildTokenParams,
 } from '../connector/mcp-oauth-flow.mjs';
@@ -106,4 +110,59 @@ test('DCR body is exactly the proven ai.dcr3p public-client shape', async () => 
   assert.equal(buildDcrBody(variantConfig('secret-post'), redirect).token_endpoint_auth_method, 'none');
   assert.deepEqual(buildDcrBody(variantConfig('no-offline'), redirect).grant_types,
     ['authorization_code']);
+});
+
+// Synthetic-state CLI checks: no browser, no real code, no network beyond
+// a refused loopback port. A refused validation must never consume the
+// flow (the real code stays exchangeable); a consumed exchange deletes
+// the state file even when the token POST fails. Authenticated external
+// MCP tools/list is not proven by these tests.
+const REDIRECT = 'https://mohamad824.github.io/backupblindspot-privacy/oauth/callback.html';
+function syntheticState(overrides = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'fm-mcp-test-'));
+  const path = join(dir, 'state.json');
+  writeFileSync(path, JSON.stringify({
+    createdAt: new Date().toISOString(), consumed: false, variant: 'bb-scopes',
+    resource: RESOURCE, redirectUri: REDIRECT,
+    scope: variantConfig('bb-scopes').scopes.join(' '),
+    tokenEndpoint: 'http://127.0.0.1:9/token', clientId: 'client-x',
+    clientSecret: null, verifier: 'verifier-x', state: 'state-x',
+    authorizeUrl: 'https://example.invalid/authorize',
+    ...overrides,
+  }), { mode: 0o600 });
+  return path;
+}
+function runExchange(statePath, callbackUrl) {
+  try {
+    const out = execFileSync(process.execPath,
+      ['connector/mcp-oauth-flow.mjs', 'exchange', callbackUrl, '--tools-list-only'],
+      { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8',
+        env: { ...process.env, FM_OAUTH_STATE: statePath } });
+    return { code: 0, out };
+  } catch (err) {
+    return { code: err.status, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
+  }
+}
+
+test('exchange with mismatched state refuses and does not consume the flow', () => {
+  const path = syntheticState();
+  const r = runExchange(path, `${REDIRECT}?code=code-x&state=other-flow`);
+  assert.notEqual(r.code, 0);
+  assert.match(r.out, /state mismatch/);
+  assert.equal(existsSync(path), true);
+  assert.equal(JSON.parse(readFileSync(path, 'utf8')).consumed, false);
+});
+
+test('exchange with drifted scope label refuses before consuming; valid shape consumes once and deletes state', () => {
+  const drifted = syntheticState({ scope: 'read:me' });
+  const r1 = runExchange(drifted, `${REDIRECT}?code=code-x&state=state-x`);
+  assert.notEqual(r1.code, 0);
+  assert.match(r1.out, /does not match its variant label/);
+  assert.equal(JSON.parse(readFileSync(drifted, 'utf8')).consumed, false);
+
+  const valid = syntheticState();
+  const r2 = runExchange(valid, `${REDIRECT}?code=code-x&state=state-x`);
+  assert.notEqual(r2.code, 0); // loopback token endpoint refuses: no token, no claim
+  assert.match(r2.out, /FLOW_STATE=deleted/);
+  assert.equal(existsSync(valid), false);
 });

@@ -191,5 +191,14 @@ https://youtu.be/CZ2mOzyg7m4 across README/EVIDENCE/AUDIT;
 `npm run demo:agent` proves an autonomous payables agent through the
 execution gate (approved executes once, duplicate refused, drift HOLD no
 permit, TOCTOU executor 0, local ledger 1, receipt chain OK; no external
-payment claimed). Tests 132/132. Authenticated external MCP tools/list
+payment claimed). Tests 134/134. Authenticated external MCP tools/list
 remains not proven, awaiting browser consent for the prepared bb-scopes flow.
+
+MCP re-probe + flow hardening 20 Dec 2026 ~14:55 WIB (no browser):
+PRM HTTP 200, unauthenticated initialize + tools/list HTTP 401
+invalid_token; exchange validates before consuming the single-use
+code; legacy mcp-external-check full flow refused (superseded,
+discover-only kept); 2 synthetic-state CLI guard tests. Tests 134/134.
+Authenticated external MCP tools/list remains not proven, awaiting
+browser consent for the prepared bb-scopes flow + immediate read-only
+exchange. Production v3.13.0 unchanged.

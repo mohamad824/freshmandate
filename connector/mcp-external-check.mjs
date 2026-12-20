@@ -14,12 +14,18 @@
 // any client secret in process memory only and never prints a token,
 // code, or secret — only the authorize URL and the returned tool names.
 //
+// SUPERSEDED for the consent flow by connector/mcp-oauth-flow.mjs
+// (prepare/exchange split, bb-scopes variant, Pages callback). This
+// legacy script's scopes predate bb-scopes (no read:all:twg, no
+// confluence user+space) and its localhost redirect differs, so running
+// its full flow would register a second DCR client and break the
+// one-clean-flow rule while a bb-scopes flow is pending. It therefore
+// refuses anything except read-only discovery; the historical full-flow
+// code below is kept only as the record of the 19 Dec 2026 attempts.
+//
 // Usage:
 //   node connector/mcp-external-check.mjs --discover-only   # no registration
-//   node connector/mcp-external-check.mjs                   # full flow:
-//     prints AUTHORIZE_URL=..., listens on 127.0.0.1:8765/callback,
-//     waits for the browser consent redirect, exchanges the code, and
-//     prints TOOLS=[...] from tools/list.
+//   node connector/mcp-oauth-flow.mjs prepare|status|exchange ...  # consent flow
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -134,6 +140,9 @@ async function mcpCall(token, sessionId, payload) {
 }
 
 async function main() {
+  if (!process.argv.includes('--discover-only')) {
+    throw new Error('superseded: use connector/mcp-oauth-flow.mjs (bb-scopes prepare/exchange); this legacy full flow is refused so it cannot register a second DCR client or mix flows. Read-only discovery: --discover-only');
+  }
   const { prm, as, unsupported } = await discover();
   console.log(`RESOURCE=${prm.resource}`);
   console.log(`ISSUER=${as.issuer}`);
