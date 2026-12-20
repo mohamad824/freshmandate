@@ -1,6 +1,10 @@
 # Independent Audit Report — FreshMandate (19 Dec 2026)
 
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
+20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
+`freshmandate-mcp-v2` created, same app/scopes/endpoint);
+Production v3.10.0, install Up-to-date major 3. Authenticated
+external MCP tools/list re-test pending consent, not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I

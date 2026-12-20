@@ -56,7 +56,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 91/91 tests passing; development v3.5.0, production v3.8.0.
+- 91/91 tests passing; development v3.7.0, production v3.10.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -311,6 +311,19 @@ and answered from chat (see verification table). The Free site still
 has no Rovo surface; that part is unchanged.
 
 ## MCP status — Connected apps proven, external endpoint not yet
+
+Update 20 Dec 2026 (owner-ordered): the old `rovo:mcp` module
+(`freshmandate-mcp`) was deleted and a new one created
+(`freshmandate-mcp-v2`, same four tools) inside the same app, so the
+app id, scopes, MCP endpoint, and installation link are unchanged.
+Production went 3.8.0 -> 3.9.0 (module removed) -> 3.10.0 (new
+module), both minor deploys; `forge install list` shows production
+Up-to-date (major 3) on one-atlas-h3p9x. Unauthenticated
+`initialize`/`tools/list` against the endpoint return HTTP 401
+`invalid_token` (endpoint alive, OAuth-protected). Authenticated
+external `tools/list` against the new module is being re-tested and
+is **not claimed** until a consent + exchange + `tools/list` run
+actually returns the four tools.
 
 Honest status 18 Dec 2026, checked against official Atlassian docs
 the same day. Two different surfaces are easy to confuse:

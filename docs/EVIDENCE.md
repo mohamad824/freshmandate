@@ -7,8 +7,9 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.8.0 (development v3.5.0), production
-deployed 19 Dec 2026 21:41 WIB; forge install list shows production
+App: FreshMandate, production v3.10.0 (development v3.7.0); see the
+20 Dec 2026 MCP module replacement note at the end. Earlier:
+production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
 on both sites.
 Repo (public): https://github.com/mohamad824/freshmandate ·
@@ -280,3 +281,23 @@ stored by either script.
   `tools/list` for FreshMandate remains **not proven** and is not
   claimed anywhere. No code, state, token, or secret is recorded;
   each single-use flow state file was deleted after its exchange.
+
+- 20 Dec 2026 ~08:47-09:00 WIB MCP module replacement (owner-ordered:
+  delete the current Forge MCP, create a new one, keep the
+  installation link): `rovo:mcp` key `freshmandate-mcp` was removed
+  and deployed (development 3.6.0, production 3.9.0), then a new
+  module `freshmandate-mcp-v2` (same name, same four tools) was
+  created and deployed (development 3.7.0, production 3.10.0). Same
+  app id `3c3eabf3-c02b-4164-aeaa-667050679f77`, same scopes, same
+  endpoint `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`;
+  both production deploys were minor (no major-version bump), and
+  `forge install list` afterwards shows production Up-to-date
+  (major 3) on one-atlas-h3p9x.atlassian.net, so the existing
+  installation link remains valid. Unauthenticated MCP `initialize`
+  and `tools/list` return HTTP 401 `{"error":"invalid_token"}` and
+  protected-resource metadata resolves (discover-only check ok).
+  A fresh DCR + PKCE OAuth flow (bb-scopes pattern) was prepared for
+  browser consent; authenticated external `tools/list` against the
+  new module remains **not proven** until that consent + immediate
+  exchange + read-only `tools/list` completes. No code, state,
+  token, or secret is recorded here.

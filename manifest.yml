@@ -61,7 +61,7 @@ modules:
           - get_mandate_lineage
           - request_reapproval
   rovo:mcp:
-    - key: freshmandate-mcp
+    - key: freshmandate-mcp-v2
       name: FreshMandate MCP
       tools:
         - check_mandate_freshness
