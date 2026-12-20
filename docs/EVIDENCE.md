@@ -246,3 +246,37 @@ stored by either script.
     uploaded and does not replace the public video above until the
     owner publishes it.
   - `npm test` 91/91 and `npm run check:docs` ok re-verified this run.
+
+- 20 Dec 2026 08:00 WIB authenticated MCP variant run (owner-ordered):
+  the three remaining legal OAuth variants were tried one at a time,
+  each with a fresh Dynamic Client Registration client (profile
+  `ai.dcr3p`), PKCE S256, browser consent selecting only
+  `one-atlas-h3p9x.atlassian.net`, and the single-use authorization
+  code exchanged immediately with `--tools-list-only` (read-only; no
+  tool invoked):
+  1. `no-resource-token` — RFC 8707 `resource=` on authorize, omitted
+     on token exchange -> token exchange HTTP 400 `invalid_request`,
+     `authorization_code` is invalid.
+  2. `secret-post` — `resource=` on authorize and token, plus
+     `client_secret` in the token POST body -> HTTP 400
+     `invalid_request`, `authorization_code` is invalid.
+  3. `no-resource-authorize` — `resource=` omitted on authorize,
+     present on token exchange (consent offered both
+     freshmandate.atlassian.net and one-atlas-h3p9x; only One-atlas
+     selected) -> HTTP 400 `invalid_request`,
+     `authorization_code` is invalid.
+  Consent succeeded every time (app "FreshMandate external MCP check",
+  Read/Write/Search; with `resource=` only the One-atlas site was
+  offered, confirming the exposure toggle is enabled there).
+  Protected-resource metadata and authorization-server metadata
+  resolve (token endpoint auth methods advertised: none,
+  client_secret_post, client_secret_basic, private_key_jwt; PKCE
+  S256), and unauthenticated `tools/list` still returns HTTP 401
+  `{"error":"invalid_token"}`. The same DCR + PKCE + `resource=`
+  pattern proved authenticated `tools/list` (exactly 4 tools) for the
+  sibling BackupBlindspot app on the same site on 19 Dec 2026, so the
+  remaining boundary is Atlassian-side for this app/installation; the
+  exact internal cause is not proven. Authenticated external MCP
+  `tools/list` for FreshMandate remains **not proven** and is not
+  claimed anywhere. No code, state, token, or secret is recorded;
+  each single-use flow state file was deleted after its exchange.

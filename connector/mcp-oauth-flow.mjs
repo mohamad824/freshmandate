@@ -28,7 +28,9 @@
 //        tools/list, and tools/call for all four FreshMandate tools.
 //        NOTE: request_reapproval posts a Jira comment on KAN-4 when the
 //        verdict is HOLD/REAPPROVE (that is the tool's designed write).
-//        Add --skip-reapproval to call only the three read tools.
+//        Add --skip-reapproval to call only the three read tools, or
+//        --tools-list-only to stop after authenticated tools/list
+//        (fully read-only: no tool is invoked at all).
 //   node connector/mcp-oauth-flow.mjs prepare --force-new
 //     -> abandon a pending/expired flow and register a fresh one.
 //
@@ -194,7 +196,7 @@ function summarizeToolResult(name, call) {
   console.log(rendered.length > 2500 ? `${rendered.slice(0, 2500)}...[truncated ${rendered.length} chars]` : rendered);
 }
 
-async function exchange(callbackUrl, skipReapproval) {
+async function exchange(callbackUrl, skipReapproval, toolsListOnly = false) {
   const flow = loadState();
   if (!flow) throw new Error('no pending flow state; run prepare first (one flow only)');
   if (flow.consumed) throw new Error('flow already consumed; codes are single-use, run prepare --force-new');
@@ -257,6 +259,10 @@ async function exchange(callbackUrl, skipReapproval) {
     }
     const toolNames = (list.json?.result?.tools ?? []).map((t) => t.name);
     console.log(`TOOLS=${JSON.stringify(toolNames)}`);
+    if (toolsListOnly) {
+      console.log('TOOLS_LIST_ONLY=yes (no tool invoked; read-only verification)');
+      return;
+    }
 
     let id = 3;
     for (const [wanted, args] of TOOLS) {
@@ -285,13 +291,13 @@ try {
     const flow = loadState();
     if (!flow) console.log('PENDING_FLOW=no');
     else {
-      console.log(`PENDING_FLOW=${flow.consumed ? 'consumed' : 'yes'} CREATED_AT=${flow.createdAt}`);
+      console.log(`PENDING_FLOW=${flow.consumed ? 'consumed' : 'yes'} CREATED_AT=${flow.createdAt} VARIANT=${flow.variant ?? 'bb-scopes'}`);
       console.log(`AUTHORIZE_URL=${flow.authorizeUrl}`);
     }
   } else if (mode === 'exchange') {
     const url = rest.find((a) => !a.startsWith('--'));
-    if (!url) throw new Error("usage: exchange '<callback_url>' [--skip-reapproval]");
-    await exchange(url, rest.includes('--skip-reapproval'));
+    if (!url) throw new Error("usage: exchange '<callback_url>' [--skip-reapproval|--tools-list-only]");
+    await exchange(url, rest.includes('--skip-reapproval'), rest.includes('--tools-list-only'));
   } else {
     console.error('usage: mcp-oauth-flow.mjs prepare [--force-new] | status | exchange <callback_url> [--skip-reapproval]');
     process.exit(2);

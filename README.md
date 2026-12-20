@@ -383,6 +383,29 @@ flow was rejected, so authenticated external MCP `tools/list` remains
 **not proven** and is not claimed anywhere in this repo, the submission
 draft, or Devpost.
 
+Update 20 Dec 2026 (08:00 WIB run): the three remaining legal variants
+were tried one at a time, each with a fresh DCR client (profile
+`ai.dcr3p`), PKCE S256, browser consent selecting only
+`one-atlas-h3p9x.atlassian.net`, and the single-use code exchanged
+immediately (read-only `--tools-list-only`, no tool invoked):
+`no-resource-token` (`resource=` on authorize, omitted on token),
+`secret-post` (`resource=` on both, `client_secret` in the token POST
+body), and `no-resource-authorize` (`resource=` omitted on authorize,
+present on token). All three token exchanges were rejected identically
+by Atlassian: **HTTP 400 `invalid_request` — `authorization_code` is
+invalid**. The consent screens themselves succeeded (app
+"FreshMandate external MCP check", Read/Write/Search; with `resource=`
+only the One-atlas site was offered, confirming exposure is enabled
+there), protected-resource and authorization-server metadata resolve,
+and the unauthenticated endpoint still returns HTTP 401
+`invalid_token`. The same DCR + PKCE + `resource=` pattern proved
+authenticated `tools/list` for the sibling BackupBlindspot app on the
+same site on 19 Dec 2026, so the remaining boundary is Atlassian-side
+for this app/installation; the exact internal cause is not proven and
+is not guessed here. Authenticated external MCP `tools/list` for
+FreshMandate remains **not proven** and is not claimed. No code, state,
+token, or secret is recorded.
+
 Sources:
 https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
 (module, disabled-by-default external exposure, admin path, endpoint
