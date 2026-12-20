@@ -11,7 +11,7 @@ Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
 
 **Current state (20 Dec 2026):** production v3.11.0, development v3.8.0,
-100/100 tests, installations Up-to-date (major 3; installation link
+105/105 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: atomic single-use permit
 (100 concurrent attempts -> exactly 1 executor), TOCTOU/bypass refusal
 with executor 0, and two independent receipt verifiers anyone can run
@@ -65,7 +65,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 100/100 tests passing; development v3.8.0, production v3.11.0.
+- 105/105 tests passing; development v3.8.0, production v3.11.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -97,7 +97,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 100/100 tests passing, including named proofs
+permit binding swap. 105/105 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -185,7 +185,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-100/100 tests, `check:docs` ok,
+105/105 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -248,7 +248,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 100/100 unit tests
+npm test                 # 105/105 unit tests
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
 npm run verify:receipts:py  # independent Python receipt verifier
@@ -275,7 +275,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 100/100 tests passing;
+receipt-chain verification exercised live; 105/105 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

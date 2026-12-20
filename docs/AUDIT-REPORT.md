@@ -135,7 +135,7 @@ labelled snapshot in every explanation; no bound evidence object exists
 on the demo site yet, so a live bound read is not claimed. (3) Receipt
 chain window verification: a truncated storage walk verifies as
 verified-window against its anchor instead of false BROKEN; a missing
-predecessor stays BROKEN; empty chains never verify. npm test 100/100,
+predecessor stays BROKEN; empty chains never verify. npm test 105/105,
 check:docs ok, forge lint 0 errors / 1 frozen-permissions warning,
 forge deploy production v3.11.0 + development v3.8.0 success, install
 list Up-to-date major 3 on both sites. Manifest, scopes, and

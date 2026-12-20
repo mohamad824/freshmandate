@@ -319,3 +319,37 @@ stored by either script.
   chains never verify. npm test 100/100, check:docs ok, forge lint
   0 errors / 1 frozen-permissions warning. Authenticated external MCP
   `tools/list` remains **not proven**.
+
+- 20 Dec 2026 ~11:00 WIB MCP comparison vs BackupBlindspot (proven
+  authenticated external `tools/list`, 19 Dec) + OAuth variant hardening.
+  Concrete manifest differences: FreshMandate lacks
+  `read:confluence-content.summary`, `read:confluence-user`,
+  `read:space:confluence` (BackupBlindspot has all three) and declares
+  an external fetch permission (`https://httpbin.org`) BackupBlindspot
+  does not; `rovo:mcp` key is `freshmandate-mcp-v2` (replaced 20 Dec)
+  vs `backupblindspot-mcp`; one action input is `type: number`
+  (`amount`) vs all-string inputs; no `scheduledTrigger`. Tool/action
+  structure, output contexts, graph scopes, runtime, and compatibility
+  are the same pattern. Live checks this run: protected-resource
+  metadata `scopes_supported` is byte-identical between the two apps'
+  endpoints, unauthenticated `tools/list` still HTTP 401, and
+  `forge install list -e production` shows FreshMandate Up-to-date
+  (major 3) on one-atlas-h3p9x Jira + Confluence (BackupBlindspot is
+  additionally installed on a second site). No manifest change was
+  made: scopes/permissions are frozen for the submitted build (a scope
+  change forces a major-version upgrade), and none of the differences
+  above is proven to cause the exchange rejection.
+  `connector/mcp-oauth-flow.mjs` now defines each OAuth variant as a
+  tested single-variable experiment (pure authorize/token builders,
+  unknown variant fails closed, exchange-failure diagnostic prints
+  variant shape + flow age, never a code/verifier/secret/token) and
+  adds untried variants in order: `bb-scopes` against the current
+  `freshmandate-mcp-v2` module (proven pattern; prepared 20 Dec ~09:00
+  but no consent/exchange recorded), then `minimal` (scope-binding
+  isolation), `no-offline` (refresh-grant isolation), `secret-basic`
+  (confidential-client registration), `audience` (last resort, deviates
+  from the proven pattern). Guard tests
+  `test/mcp-oauth-variants.test.js`; npm test 105/105. Authenticated
+  external MCP `tools/list` remains **not proven**: it still needs one
+  browser consent (site one-atlas-h3p9x only) followed immediately by
+  `exchange '<callback_url>' --tools-list-only`.

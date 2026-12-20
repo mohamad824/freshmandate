@@ -53,15 +53,78 @@ const BASE_SCOPES = [
 // BackupBlindspot's proven consent ALSO requested confluence user+space
 // scopes (dropped from its issued token). FreshMandate attempts omitted
 // them and every exchange was rejected; --variant bb-scopes replicates
-// the proven request exactly. Other variants isolate one variable each:
-// no-resource-token, secret-post, no-resource-authorize.
-const VARIANTS = {
-  'bb-scopes': [...BASE_SCOPES, 'read:confluence-user', 'read:space:confluence'],
-  'no-resource-token': BASE_SCOPES,
-  'secret-post': BASE_SCOPES,
-  'no-resource-authorize': BASE_SCOPES,
+// the proven request exactly. Other variants isolate one variable each.
+// Tried and rejected at token exchange (19-20 Dec 2026, old module):
+// resource on authorize+token (base scopes), no-resource-token,
+// secret-post, no-resource-authorize. NOT yet tried against the current
+// freshmandate-mcp-v2 module, in order: bb-scopes (proven pattern),
+// minimal (scope-binding isolation), no-offline (refresh-grant
+// isolation), secret-basic (confidential-client registration, unlike
+// secret-post which kept the public-client registration), audience
+// (LAST resort: deviates from the proven no-audience pattern).
+export const VARIANTS = {
+  'bb-scopes': { scopes: [...BASE_SCOPES, 'read:confluence-user', 'read:space:confluence'] },
+  'no-resource-token': { scopes: BASE_SCOPES, resourceOnToken: false },
+  'secret-post': { scopes: BASE_SCOPES, authMethod: 'client_secret_post' },
+  'no-resource-authorize': { scopes: BASE_SCOPES, resourceOnAuthorize: false },
+  'minimal': { scopes: ['read:me', 'offline_access', 'read:jira-work'] },
+  'no-offline': {
+    scopes: BASE_SCOPES.filter((s) => s !== 'offline_access'),
+    grantTypes: ['authorization_code'],
+  },
+  'secret-basic': {
+    scopes: [...BASE_SCOPES, 'read:confluence-user', 'read:space:confluence'],
+    authMethod: 'client_secret_basic',
+  },
+  'audience': {
+    scopes: [...BASE_SCOPES, 'read:confluence-user', 'read:space:confluence'],
+    audience: true,
+  },
 };
-let SCOPES = BASE_SCOPES;
+export function variantConfig(name) {
+  const cfg = VARIANTS[name];
+  if (!cfg) {
+    throw new Error(`unknown variant "${name}"; known: ${Object.keys(VARIANTS).join(', ')}`);
+  }
+  return {
+    scopes: cfg.scopes,
+    resourceOnAuthorize: cfg.resourceOnAuthorize ?? true,
+    resourceOnToken: cfg.resourceOnToken ?? true,
+    authMethod: cfg.authMethod ?? 'none',
+    audience: cfg.audience ?? false,
+    grantTypes: cfg.grantTypes ?? ['authorization_code', 'refresh_token'],
+  };
+}
+// Pure builders (unit-tested): exactly what goes on the wire per variant,
+// so an experiment can never silently drift from its label.
+export function buildAuthorizeParams(cfg, { clientId, redirectUri, state, challenge, resource }) {
+  return {
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: cfg.scopes.join(' '),
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    ...(cfg.resourceOnAuthorize ? { resource } : {}),
+    ...(cfg.audience ? { audience: resource } : {}),
+  };
+}
+export function buildTokenParams(cfg, { code, redirectUri, clientId, verifier, resource, clientSecret }) {
+  return {
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: redirectUri,
+    // Confidential-basic clients authenticate via the Authorization
+    // header instead; every other variant sends client_id in the body.
+    ...(cfg.authMethod === 'client_secret_basic' ? {} : { client_id: clientId }),
+    code_verifier: verifier,
+    ...(cfg.resourceOnToken ? { resource } : {}),
+    ...(cfg.audience ? { audience: resource } : {}),
+    ...(cfg.authMethod === 'client_secret_post' && clientSecret
+      ? { client_secret: clientSecret } : {}),
+  };
+}
 const STATE_PATH = process.env.FM_OAUTH_STATE
   ?? join(homedir(), '.cache', 'freshmandate-mcp-oauth', 'state.json');
 const TOOLS = [
@@ -87,7 +150,8 @@ async function fetchJson(url, init = {}) {
 }
 
 async function prepare(forceNew, variant = 'bb-scopes') {
-  SCOPES = VARIANTS[variant] ?? BASE_SCOPES;
+  const cfg = variantConfig(variant); // unknown variant fails closed
+  const SCOPES = cfg.scopes;
   const existing = loadState();
   if (existing && !existing.consumed && !forceNew) {
     console.log('PENDING_FLOW=yes (refusing a second DCR; this is the one clean flow)');
@@ -114,9 +178,13 @@ async function prepare(forceNew, variant = 'bb-scopes') {
       profile: 'ai.dcr3p',
       client_name: 'FreshMandate external MCP check',
       redirect_uris: [REDIRECT_URI],
-      grant_types: ['authorization_code', 'refresh_token'],
+      grant_types: cfg.grantTypes,
       response_types: ['code'],
-      token_endpoint_auth_method: 'none',
+      // secret-basic registers as a confidential client; all other
+      // variants keep the BackupBlindspot-proven public-client ('none')
+      // registration, including secret-post.
+      token_endpoint_auth_method: cfg.authMethod === 'client_secret_basic'
+        ? 'client_secret_basic' : 'none',
       scope: SCOPES.join(' '),
     }),
   });
@@ -128,17 +196,10 @@ async function prepare(forceNew, variant = 'bb-scopes') {
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const state = randomBytes(16).toString('base64url');
   const authorize = new URL(as.authorization_endpoint);
-  authorize.search = new URLSearchParams({
-    response_type: 'code',
-    client_id: client.client_id,
-    redirect_uri: REDIRECT_URI,
-    scope: SCOPES.join(' '),
-    state,
-    code_challenge: challenge,
-    code_challenge_method: 'S256',
-    ...(variant === 'no-resource-authorize' ? {} : { resource: RESOURCE }),
-    // NO audience parameter (BackupBlindspot-proven pattern).
-  }).toString();
+  authorize.search = new URLSearchParams(buildAuthorizeParams(cfg, {
+    clientId: client.client_id, redirectUri: REDIRECT_URI, state,
+    challenge, resource: RESOURCE,
+  })).toString();
 
   saveState({
     createdAt: new Date().toISOString(),
@@ -155,6 +216,7 @@ async function prepare(forceNew, variant = 'bb-scopes') {
     authorizeUrl: authorize.toString(),
   });
   console.log('DCR_REGISTERED=yes (one client; credentials in 0600 state file outside repo, never printed)');
+  console.log(`VARIANT=${variant} AUTH_METHOD=${cfg.authMethod} RESOURCE_ON_AUTHORIZE=${cfg.resourceOnAuthorize} RESOURCE_ON_TOKEN=${cfg.resourceOnToken} AUDIENCE=${cfg.audience}`);
   console.log(`RESOURCE=${RESOURCE}`);
   console.log(`REDIRECT_URI=${REDIRECT_URI}`);
   console.log(`SCOPE=${SCOPES.join(' ')}`);
@@ -219,25 +281,33 @@ async function exchange(callbackUrl, skipReapproval, toolsListOnly = false) {
   flow.consumed = true;
   saveState(flow);
   try {
-    const params = new URLSearchParams({
-      grant_type: 'authorization_code',
-      code,
-      redirect_uri: flow.redirectUri,
-      client_id: flow.clientId,
-      code_verifier: flow.verifier,
-      ...(flow.variant === 'no-resource-token' ? {} : { resource: flow.resource }),
-      ...(flow.variant === 'secret-post' && flow.clientSecret ? { client_secret: flow.clientSecret } : {}),
-      // NO audience parameter.
-    });
+    const cfg = variantConfig(flow.variant ?? 'bb-scopes');
+    if (cfg.scopes.join(' ') !== flow.scope) {
+      throw new Error('state scope does not match its variant label; refusing to exchange a drifted flow');
+    }
+    const params = new URLSearchParams(buildTokenParams(cfg, {
+      code, redirectUri: flow.redirectUri, clientId: flow.clientId,
+      verifier: flow.verifier, resource: flow.resource,
+      clientSecret: flow.clientSecret,
+    }));
     // Public client (token_endpoint_auth_method=none, ai.dcr3p profile):
     // never send client_secret even if DCR issued one — BackupBlindspot-
-    // proven exchange authenticated with PKCE + client_id only.
+    // proven exchange authenticated with PKCE + client_id only. Only the
+    // secret-basic variant (confidential registration) sends Basic auth.
+    const headers = { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' };
+    if (cfg.authMethod === 'client_secret_basic') {
+      if (!flow.clientSecret) throw new Error('secret-basic flow has no client secret from DCR; not exchanged');
+      headers.authorization = `Basic ${Buffer.from(`${flow.clientId}:${flow.clientSecret}`).toString('base64')}`;
+    }
     const { res, body } = await fetchJson(flow.tokenEndpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
-      body: params,
+      method: 'POST', headers, body: params,
     });
     if (!res.ok || !body.access_token) {
+      // Diagnostics only: variant shape + flow age distinguish scope/
+      // resource/auth causes from an expired code. No code, verifier,
+      // secret, or token is ever printed.
+      const ageSec = Math.round((Date.now() - Date.parse(flow.createdAt)) / 1000);
+      console.log(`EXCHANGE_DIAGNOSTIC variant=${flow.variant ?? 'bb-scopes'} auth=${cfg.authMethod} resource_on_authorize=${cfg.resourceOnAuthorize} resource_on_token=${cfg.resourceOnToken} audience=${cfg.audience} scopes="${flow.scope}" flow_age_sec=${ageSec} http=${res.status} error=${body.error ?? ''}`);
       throw new Error(`token exchange -> HTTP ${res.status} ${body.error ?? ''} ${body.error_description ?? ''}`.trim());
     }
     const token = body.access_token; // memory only, never printed/persisted
@@ -284,8 +354,11 @@ async function exchange(callbackUrl, skipReapproval, toolsListOnly = false) {
   }
 }
 
+const isMain = process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href;
 const [mode, ...rest] = process.argv.slice(2);
 try {
+  if (!isMain) { /* imported by guard tests: builders only, no flow */ }
+  else
   if (mode === 'prepare') await prepare(rest.includes('--force-new'), (rest.find((a) => a.startsWith('--variant=')) ?? '--variant=bb-scopes').split('=')[1]);
   else if (mode === 'status') {
     const flow = loadState();
