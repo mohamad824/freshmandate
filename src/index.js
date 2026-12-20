@@ -52,6 +52,7 @@ function trustedAgentId(context, mandate) {
     : `agent:user:${accountId}`;
 }
 import { formatLiveSync, syncMandateFromJira } from './jira-sync.js';
+import { formatEvidenceSync, syncEvidence } from './core/evidence-sync.js';
 
 async function loadMandate(mandateId) {
   const stored = mandateId ? await kvs.get(`mandate:${mandateId}`) : null;
@@ -80,25 +81,59 @@ async function currentSopState(mandate) {
 }
 
 // Walk the stored receipt chain from the head back to genesis.
+// Returns walk metadata so verification can tell three states apart:
+// complete (genesis reached), truncated (walk limit hit; verify the
+// loaded window against its anchor, claim nothing older), and missing
+// predecessor (a deleted receipt: genuinely BROKEN, never truncation).
 async function loadReceiptChain(mandateId, limit = 50) {
   const chain = [];
   let cursor = await kvs.get(`receipt-head:${mandateId}`);
   const seen = new Set();
-  while (cursor && chain.length < limit && !seen.has(cursor.hash)) {
+  let truncated = false;
+  let missingPredecessor = false;
+  while (cursor && !seen.has(cursor.hash)) {
+    if (chain.length >= limit) { truncated = true; break; }
     seen.add(cursor.hash);
     chain.push(cursor);
-    cursor = cursor.previousReceiptHash
-      ? await kvs.get(`receipt:${cursor.previousReceiptHash}`)
-      : null;
-    // A missing predecessor ends the walk; verification then reports the
-    // broken link instead of pretending the chain is complete.
-    if (cursor === undefined) cursor = null;
+    if (!cursor.previousReceiptHash) { cursor = null; break; }
+    const predecessor = await kvs.get(`receipt:${cursor.previousReceiptHash}`);
+    if (!predecessor) { missingPredecessor = true; cursor = null; break; }
+    cursor = predecessor;
   }
-  return chain.reverse();
+  chain.reverse();
+  return {
+    receipts: chain,
+    truncated,
+    missingPredecessor,
+    anchorHash: truncated ? (chain[0]?.previousReceiptHash ?? null) : null,
+  };
 }
 
 async function verifyStoredReceipts(mandateId) {
-  return verifyReceiptChainDetailed(await loadReceiptChain(mandateId));
+  const walk = await loadReceiptChain(mandateId);
+  return verifyReceiptChainDetailed(walk.receipts, {
+    truncated: walk.truncated,
+    anchorHash: walk.anchorHash,
+  });
+}
+
+// Live evidence read for bound evidence items (see evidence-sync.js).
+// Confluence: page existence + version; Jira: issue status. Existing
+// scopes only (read:page:confluence / read:jira-work) — no scope change.
+async function fetchEvidence(binding) {
+  if (binding.kind === 'confluence') {
+    const res = await api.asApp().requestConfluence(
+      route`/wiki/api/v2/pages/${binding.id}`,
+    );
+    if (!res.ok) throw new Error(`Confluence ${res.status} for evidence page ${binding.id}`);
+    const page = await res.json();
+    return {
+      version: page.version?.number ?? null,
+      updatedAt: page.version?.createdAt ?? null,
+    };
+  }
+  const issue = await fetchJiraIssue(binding.id);
+  return { statusName: issue?.fields?.status?.name ?? null };
 }
 
 async function fetchJiraIssue(issueKey) {
@@ -118,7 +153,8 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
   // synced copy drives this check only; it is never written back over
   // the stored snapshot.
   const synced = await syncMandateFromJira(fetchJiraIssue, storedMandate);
-  let mandate = synced.mandate;
+  const evidenceSynced = await syncEvidence(fetchEvidence, synced.mandate);
+  let mandate = evidenceSynced.mandate;
   const request = {
     ...seedRequest(),
     issueKey: issueKey ?? seedRequest().issueKey,
@@ -154,6 +190,9 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
     unavailableSources.push(`jira-decision:${synced.sources.decision.id}`);
   }
   if (liveSop.source === 'approved-snapshot-fallback') unavailableSources.push('confluence-sop');
+  // Required evidence bound to a live object that could not be read is
+  // unconfirmed: fail closed exactly like blocker/decision/SOP reads.
+  unavailableSources.push(...evidenceSynced.unavailable);
   // Serialized append: concurrent checks queue per mandate and each
   // receipt is built on the head read inside the critical section, so
   // the chain cannot fork (see receipt-store.js).
@@ -172,6 +211,7 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
   await kvs.set(`monitor:${mandate.id}`, result.monitoring);
   result.impactGraph = buildImpactGraph(mandate, request);
   result.liveSync = synced.sources;
+  result.evidenceSync = evidenceSynced.sources;
   result.sopBaseline = { captured: baseline.captured, reason: baseline.reason, sopSource: liveSop.source };
   result.receiptSelfCheck = verifyReceipt(result.receipt);
   // Teamwork Graph approver context (Intelligence): evidence beside the
@@ -186,7 +226,7 @@ async function runCheck({ mandateId, issueKey, recipientId, amount, requesterId,
 }
 
 function explainWithTrust(result) {
-  const lines = [explainHold(result), formatLiveSync(result.liveSync)];
+  const lines = [explainHold(result), formatLiveSync(result.liveSync), formatEvidenceSync(result.evidenceSync)];
   if (result.sopBaseline?.captured) lines.push(`SOP baseline: ${result.sopBaseline.reason}`);
   if (result.sopBaseline?.sopSource === 'approved-snapshot-fallback') {
     lines.push('SOP source: approved snapshot fallback (Confluence live read unavailable) — fail-closed, no ALLOW from snapshot.');
@@ -280,6 +320,7 @@ resolver.define('runCheck', async ({ payload, context }) => {
     receipt: r.receipt,
     receiptSelfCheck: r.receiptSelfCheck,
     liveSync: r.liveSync,
+    evidenceSync: r.evidenceSync,
     unavailableSources: r.unavailableSources,
     monitoring: r.monitoring,
     impactGraph: r.impactGraph,
@@ -387,7 +428,8 @@ resolver.define('replayReceipt', async ({ payload, context }) => {
 resolver.define('monitorStatus', async () => {
   const storedMandate = await loadMandate(null);
   const synced = await syncMandateFromJira(fetchJiraIssue, storedMandate);
-  const liveSop = await currentSopState(synced.mandate);
+  const evidenceSynced = await syncEvidence(fetchEvidence, synced.mandate);
+  const liveSop = await currentSopState(evidenceSynced.mandate);
   const unavailableSources = [];
   for (const b of synced.sources?.blockers ?? []) {
     if (b.source === 'snapshot-fallback') unavailableSources.push(`jira-blocker:${b.id}`);
@@ -396,16 +438,18 @@ resolver.define('monitorStatus', async () => {
     unavailableSources.push(`jira-decision:${synced.sources.decision.id}`);
   }
   if (liveSop.source === 'approved-snapshot-fallback') unavailableSources.push('confluence-sop');
+  unavailableSources.push(...evidenceSynced.unavailable);
   const fingerprint = contextFingerprint({
-    mandate: synced.mandate, currentSop: liveSop, unavailableSources,
+    mandate: evidenceSynced.mandate, currentSop: liveSop, unavailableSources,
   });
-  const previous = await kvs.get(`monitor:${synced.mandate.id}`);
+  const previous = await kvs.get(`monitor:${evidenceSynced.mandate.id}`);
   return {
     ...monitoringStatus(previous?.fingerprint ?? null, fingerprint),
     fingerprint,
     previousFingerprint: previous?.fingerprint ?? null,
     unavailableSources,
-    impactGraph: buildImpactGraph(synced.mandate, seedRequest()),
+    evidenceSync: evidenceSynced.sources,
+    impactGraph: buildImpactGraph(evidenceSynced.mandate, seedRequest()),
   };
 });
 resolver.define('impactOf', async ({ payload, context }) => {

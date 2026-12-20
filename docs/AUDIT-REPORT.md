@@ -3,8 +3,9 @@
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
-Production v3.10.0, install Up-to-date major 3. Authenticated
-external MCP tools/list re-test pending consent, not claimed.
+Production v3.11.0 (20 Dec 2026 strengthening, below), install
+Up-to-date major 3. Authenticated external MCP tools/list not proven,
+not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
@@ -119,3 +120,24 @@ permit_already_used; 20 concurrent under TOCTOU refusal, executor 0;
 check:docs ok, forge lint 0 errors / 1 frozen-permissions warning,
 forge deploy -e production success (version 3.8.0), forge install list
 production Up-to-date. Manifest, scopes, installation link unchanged.
+
+Production v3.11.0 strengthening 20 Dec 2026: (1) two independent
+receipt verifiers — connector/verify-receipts.mjs (Node) and
+connector/verify_receipts.py (Python), zero app imports — recompute
+hash/link, re-derive verdict from rule outcomes, and recompute
+contextHash from replay bundles over docs/receipt-chain-sample.json
+(labelled local-proof ALLOW -> HOLD -> ALLOW -> REAPPROVE); both exit 0,
+tamper/verdict-lie/broken-link/empty cases fail in tests. (2) Bound
+evidence live-sync (src/core/evidence-sync.js): evidence bound to a
+Confluence page/Jira issue is re-read at check time, unreadable required
+bound evidence fails closed to UNVERIFIED, unbound seeded evidence is
+labelled snapshot in every explanation; no bound evidence object exists
+on the demo site yet, so a live bound read is not claimed. (3) Receipt
+chain window verification: a truncated storage walk verifies as
+verified-window against its anchor instead of false BROKEN; a missing
+predecessor stays BROKEN; empty chains never verify. npm test 100/100,
+check:docs ok, forge lint 0 errors / 1 frozen-permissions warning,
+forge deploy production v3.11.0 + development v3.8.0 success, install
+list Up-to-date major 3 on both sites. Manifest, scopes, and
+installation link unchanged. Authenticated MCP tools/list remains not
+proven.

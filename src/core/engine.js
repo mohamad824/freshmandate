@@ -227,7 +227,12 @@ export function verifyReceipt(receipt) {
 }
 
 // Verify an ordered chain: every receipt valid and linked to its predecessor.
+// An empty chain is never verified (fail-closed): "nothing to check" must
+// not read as "audit passed".
 export function verifyChain(receipts) {
+  if (!Array.isArray(receipts) || receipts.length === 0) {
+    return { ok: false, length: 0, headHash: null, brokenAt: null, reason: 'empty chain: no receipts to verify' };
+  }
   let previousHash = null;
   for (const receipt of receipts) {
     if (!verifyReceipt(receipt)) return { ok: false, brokenAt: receipt?.requestId ?? null, reason: 'hash mismatch (tampered or corrupted)' };

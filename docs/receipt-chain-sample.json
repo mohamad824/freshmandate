@@ -1,0 +1,881 @@
+{
+  "schema": "freshmandate.receipt-export/v1",
+  "provenance": "local-proof-sample: deterministic seed inputs, labelled inside every receipt payload; not a live-site chain",
+  "generatedBy": "connector/export-receipt-sample.mjs",
+  "verifyWith": [
+    "node connector/verify-receipts.mjs docs/receipt-chain-sample.json",
+    "python3 connector/verify_receipts.py docs/receipt-chain-sample.json"
+  ],
+  "receipts": [
+    {
+      "schema": "freshmandate.receipt/v1",
+      "mandateId": "MND-2026-041",
+      "requestId": "REQ-9001",
+      "issueKey": "KAN-4",
+      "action": "supplier_payment",
+      "recipientId": "supplier:acme-logistics",
+      "amount": 3200,
+      "currency": "USD",
+      "requesterId": "agent:payables-bot",
+      "executorId": "agent:payables-bot",
+      "approverId": "user:m-zul",
+      "agentId": "agent:payables-bot",
+      "boundAgentId": "agent:payables-bot",
+      "policyVersion": "freshmandate.policy/v2",
+      "verdict": "ALLOW",
+      "source": "local-proof-sample",
+      "unavailableSources": [],
+      "scenario": "sop-at-approved-v1",
+      "checkedAt": "2026-12-18T06:00:00.000Z",
+      "contextHash": "070cc19b96a38050306c649ec8c4722dbdd58150d7f69ebe7e6484022d36b924",
+      "rules": [
+        {
+          "key": "recipient_allowlist",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "amount_positive",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "per_transaction_cap",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "remaining_budget",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_expired",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "decision_accepted",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "sop_unchanged_since_approval",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "evidence_fresh",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "separation_of_duties",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "approver_authority",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "no_open_blockers",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "agent_scope_binding",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_revoked",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "check_time_supplied",
+          "pass": true,
+          "severity": "HOLD"
+        }
+      ],
+      "previousReceiptHash": null,
+      "hash": "abb8225e641e18236ae96f00862386e59ddec3229dc1896c9d9aeb1dac7abe85"
+    },
+    {
+      "schema": "freshmandate.receipt/v1",
+      "mandateId": "MND-2026-041",
+      "requestId": "REQ-9001",
+      "issueKey": "KAN-4",
+      "action": "supplier_payment",
+      "recipientId": "supplier:acme-logistics",
+      "amount": 3200,
+      "currency": "USD",
+      "requesterId": "agent:payables-bot",
+      "executorId": "agent:payables-bot",
+      "approverId": "user:m-zul",
+      "agentId": "agent:payables-bot",
+      "boundAgentId": "agent:payables-bot",
+      "policyVersion": "freshmandate.policy/v2",
+      "verdict": "HOLD",
+      "source": "local-proof-sample",
+      "unavailableSources": [],
+      "scenario": "sop-drift-v2",
+      "checkedAt": "2026-12-18T06:05:00.000Z",
+      "contextHash": "369ccddb10db02df83d257b6754fa9119a22c41647b92e95663a2af3263e40dd",
+      "rules": [
+        {
+          "key": "recipient_allowlist",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "amount_positive",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "per_transaction_cap",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "remaining_budget",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_expired",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "decision_accepted",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "sop_unchanged_since_approval",
+          "pass": false,
+          "severity": "HOLD"
+        },
+        {
+          "key": "evidence_fresh",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "separation_of_duties",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "approver_authority",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "no_open_blockers",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "agent_scope_binding",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_revoked",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "check_time_supplied",
+          "pass": true,
+          "severity": "HOLD"
+        }
+      ],
+      "previousReceiptHash": "abb8225e641e18236ae96f00862386e59ddec3229dc1896c9d9aeb1dac7abe85",
+      "hash": "c1473fe5a8b2fdbac89aaa7a38f5aed38b3e23456ebd3f1ea38a834b4a9a2213"
+    },
+    {
+      "schema": "freshmandate.receipt/v1",
+      "mandateId": "MND-2026-041",
+      "requestId": "REQ-9001",
+      "issueKey": "KAN-4",
+      "action": "supplier_payment",
+      "recipientId": "supplier:acme-logistics",
+      "amount": 3200,
+      "currency": "USD",
+      "requesterId": "agent:payables-bot",
+      "executorId": "agent:payables-bot",
+      "approverId": "user:m-zul",
+      "agentId": "agent:payables-bot",
+      "boundAgentId": "agent:payables-bot",
+      "policyVersion": "freshmandate.policy/v2",
+      "verdict": "ALLOW",
+      "source": "local-proof-sample",
+      "unavailableSources": [],
+      "scenario": "reapproved-against-sop-v2",
+      "checkedAt": "2026-12-18T06:10:00.000Z",
+      "contextHash": "fac03ae7aac586d8746036f5472993ff9950cad116b0f5ae12d33230bb28016d",
+      "rules": [
+        {
+          "key": "recipient_allowlist",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "amount_positive",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "per_transaction_cap",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "remaining_budget",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_expired",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "decision_accepted",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "sop_unchanged_since_approval",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "evidence_fresh",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "separation_of_duties",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "approver_authority",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "no_open_blockers",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "agent_scope_binding",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_revoked",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "check_time_supplied",
+          "pass": true,
+          "severity": "HOLD"
+        }
+      ],
+      "previousReceiptHash": "c1473fe5a8b2fdbac89aaa7a38f5aed38b3e23456ebd3f1ea38a834b4a9a2213",
+      "hash": "b6caaaf2c24ac02a886875505e62161166753e4f7ca06db187b5837e2cb42d3f"
+    },
+    {
+      "schema": "freshmandate.receipt/v1",
+      "mandateId": "MND-2026-041",
+      "requestId": "REQ-9001",
+      "issueKey": "KAN-4",
+      "action": "supplier_payment",
+      "recipientId": "supplier:acme-logistics",
+      "amount": 3200,
+      "currency": "USD",
+      "requesterId": "agent:payables-bot",
+      "executorId": "agent:payables-bot",
+      "approverId": "user:m-zul",
+      "agentId": "agent:payables-bot",
+      "boundAgentId": "agent:payables-bot",
+      "policyVersion": "freshmandate.policy/v2",
+      "verdict": "REAPPROVE",
+      "source": "local-proof-sample",
+      "unavailableSources": [],
+      "scenario": "mandate-expired",
+      "checkedAt": "2026-12-18T06:15:00.000Z",
+      "contextHash": "624aacae9030032b75d46921b35b03c9116e93f5f7ed4d4b4f60f43b3d9152f5",
+      "rules": [
+        {
+          "key": "recipient_allowlist",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "amount_positive",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "per_transaction_cap",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "remaining_budget",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_expired",
+          "pass": false,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "decision_accepted",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "sop_unchanged_since_approval",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "evidence_fresh",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "separation_of_duties",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "approver_authority",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "no_open_blockers",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "agent_scope_binding",
+          "pass": true,
+          "severity": "HOLD"
+        },
+        {
+          "key": "mandate_not_revoked",
+          "pass": true,
+          "severity": "REAPPROVE"
+        },
+        {
+          "key": "check_time_supplied",
+          "pass": true,
+          "severity": "HOLD"
+        }
+      ],
+      "previousReceiptHash": "b6caaaf2c24ac02a886875505e62161166753e4f7ca06db187b5837e2cb42d3f",
+      "hash": "3d06a908bdf97a9e3b573b5380d987ed0d31e9b1e91438e646b64dc7d5b97b58"
+    }
+  ],
+  "replayBundles": {
+    "abb8225e641e18236ae96f00862386e59ddec3229dc1896c9d9aeb1dac7abe85": {
+      "mandate": {
+        "id": "MND-2026-041",
+        "title": "AI agent supplier-payment mandate, Q1",
+        "currency": "USD",
+        "siteUrl": "https://freshmandate.atlassian.net",
+        "recipientAllowlist": [
+          "supplier:acme-logistics",
+          "supplier:northwind-parts"
+        ],
+        "perTransactionCap": 5000,
+        "budgetTotal": 40000,
+        "budgetSpent": 12750,
+        "expiresAt": "2027-03-31T23:59:59.000Z",
+        "status": "active",
+        "decision": {
+          "id": "DEC-118",
+          "issueKey": "KAN-5",
+          "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-5",
+          "status": "accepted",
+          "siteStatus": "Done",
+          "supersededBy": null
+        },
+        "sop": {
+          "pageId": "131084",
+          "title": "SOP-PAY-114 Supplier Payment Procedure",
+          "spaceKey": "FIN",
+          "url": "https://freshmandate.atlassian.net/wiki/spaces/FIN/pages/131084/SOP-PAY-114+Supplier+Payment+Procedure",
+          "version": 1,
+          "hash": "c3fcc4440b23e2e164a885e96f2a55b6d54a3ac8ab32cfcde5762119a24d9e6e",
+          "hashSource": "local-snapshot"
+        },
+        "evidence": [
+          {
+            "id": "EV-KYC-ACME",
+            "label": "Supplier KYC pack",
+            "required": true,
+            "expiresAt": "2027-02-15T00:00:00.000Z"
+          },
+          {
+            "id": "EV-BANK-ACME",
+            "label": "Bank account verification",
+            "required": true,
+            "expiresAt": "2027-01-31T00:00:00.000Z"
+          }
+        ],
+        "approver": {
+          "id": "user:m-zul",
+          "name": "M Zul",
+          "accountId": "712020:bf4d3ee5-d6e7-4de7-9112-e320cfcf98a0",
+          "active": true,
+          "authorities": [
+            "payments:approve",
+            "change:approve"
+          ]
+        },
+        "requiredAuthority": "payments:approve",
+        "agent": {
+          "id": "agent:payables-bot",
+          "actions": [
+            "supplier_payment"
+          ],
+          "targets": [
+            "supplier:acme-logistics",
+            "supplier:northwind-parts"
+          ]
+        },
+        "blockers": [
+          {
+            "id": "KAN-6",
+            "ref": "BLK-77",
+            "status": "Done",
+            "siteStatus": "open",
+            "blocks": "KAN-4",
+            "url": "https://freshmandate.atlassian.net/browse/KAN-6"
+          }
+        ],
+        "lineage": [
+          {
+            "at": "2026-12-01T09:00:00.000Z",
+            "event": "decision_accepted",
+            "ref": "DEC-118",
+            "issueKey": "KAN-5",
+            "actor": "user:m-zul"
+          },
+          {
+            "at": "2026-12-01T09:05:00.000Z",
+            "event": "mandate_approved",
+            "ref": "MND-2026-041",
+            "actor": "user:m-zul",
+            "sopVersion": 1
+          },
+          {
+            "at": "2026-12-10T14:20:00.000Z",
+            "event": "evidence_attached",
+            "ref": "EV-KYC-ACME",
+            "actor": "user:ops-analyst"
+          }
+        ]
+      },
+      "request": {
+        "id": "REQ-9001",
+        "issueKey": "KAN-4",
+        "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-4",
+        "siteStatus": "To Do",
+        "action": "supplier_payment",
+        "recipientId": "supplier:acme-logistics",
+        "amount": 3200,
+        "requesterId": "agent:payables-bot",
+        "executorId": "agent:payables-bot"
+      },
+      "context": {
+        "now": "2026-12-18T06:00:00.000Z",
+        "currentSop": {
+          "version": 1,
+          "hash": "c3fcc4440b23e2e164a885e96f2a55b6d54a3ac8ab32cfcde5762119a24d9e6e"
+        },
+        "source": "local-proof-sample",
+        "scenario": "sop-at-approved-v1"
+      }
+    },
+    "c1473fe5a8b2fdbac89aaa7a38f5aed38b3e23456ebd3f1ea38a834b4a9a2213": {
+      "mandate": {
+        "id": "MND-2026-041",
+        "title": "AI agent supplier-payment mandate, Q1",
+        "currency": "USD",
+        "siteUrl": "https://freshmandate.atlassian.net",
+        "recipientAllowlist": [
+          "supplier:acme-logistics",
+          "supplier:northwind-parts"
+        ],
+        "perTransactionCap": 5000,
+        "budgetTotal": 40000,
+        "budgetSpent": 12750,
+        "expiresAt": "2027-03-31T23:59:59.000Z",
+        "status": "active",
+        "decision": {
+          "id": "DEC-118",
+          "issueKey": "KAN-5",
+          "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-5",
+          "status": "accepted",
+          "siteStatus": "Done",
+          "supersededBy": null
+        },
+        "sop": {
+          "pageId": "131084",
+          "title": "SOP-PAY-114 Supplier Payment Procedure",
+          "spaceKey": "FIN",
+          "url": "https://freshmandate.atlassian.net/wiki/spaces/FIN/pages/131084/SOP-PAY-114+Supplier+Payment+Procedure",
+          "version": 1,
+          "hash": "c3fcc4440b23e2e164a885e96f2a55b6d54a3ac8ab32cfcde5762119a24d9e6e",
+          "hashSource": "local-snapshot"
+        },
+        "evidence": [
+          {
+            "id": "EV-KYC-ACME",
+            "label": "Supplier KYC pack",
+            "required": true,
+            "expiresAt": "2027-02-15T00:00:00.000Z"
+          },
+          {
+            "id": "EV-BANK-ACME",
+            "label": "Bank account verification",
+            "required": true,
+            "expiresAt": "2027-01-31T00:00:00.000Z"
+          }
+        ],
+        "approver": {
+          "id": "user:m-zul",
+          "name": "M Zul",
+          "accountId": "712020:bf4d3ee5-d6e7-4de7-9112-e320cfcf98a0",
+          "active": true,
+          "authorities": [
+            "payments:approve",
+            "change:approve"
+          ]
+        },
+        "requiredAuthority": "payments:approve",
+        "agent": {
+          "id": "agent:payables-bot",
+          "actions": [
+            "supplier_payment"
+          ],
+          "targets": [
+            "supplier:acme-logistics",
+            "supplier:northwind-parts"
+          ]
+        },
+        "blockers": [
+          {
+            "id": "KAN-6",
+            "ref": "BLK-77",
+            "status": "Done",
+            "siteStatus": "open",
+            "blocks": "KAN-4",
+            "url": "https://freshmandate.atlassian.net/browse/KAN-6"
+          }
+        ],
+        "lineage": [
+          {
+            "at": "2026-12-01T09:00:00.000Z",
+            "event": "decision_accepted",
+            "ref": "DEC-118",
+            "issueKey": "KAN-5",
+            "actor": "user:m-zul"
+          },
+          {
+            "at": "2026-12-01T09:05:00.000Z",
+            "event": "mandate_approved",
+            "ref": "MND-2026-041",
+            "actor": "user:m-zul",
+            "sopVersion": 1
+          },
+          {
+            "at": "2026-12-10T14:20:00.000Z",
+            "event": "evidence_attached",
+            "ref": "EV-KYC-ACME",
+            "actor": "user:ops-analyst"
+          }
+        ]
+      },
+      "request": {
+        "id": "REQ-9001",
+        "issueKey": "KAN-4",
+        "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-4",
+        "siteStatus": "To Do",
+        "action": "supplier_payment",
+        "recipientId": "supplier:acme-logistics",
+        "amount": 3200,
+        "requesterId": "agent:payables-bot",
+        "executorId": "agent:payables-bot"
+      },
+      "context": {
+        "now": "2026-12-18T06:05:00.000Z",
+        "currentSop": {
+          "version": 2,
+          "hash": "ed4e53d61eb9127a841f9d7765a2d91049cef5524713db222e5388e6912b27c0"
+        },
+        "source": "local-proof-sample",
+        "scenario": "sop-drift-v2"
+      }
+    },
+    "b6caaaf2c24ac02a886875505e62161166753e4f7ca06db187b5837e2cb42d3f": {
+      "mandate": {
+        "id": "MND-2026-041",
+        "title": "AI agent supplier-payment mandate, Q1",
+        "currency": "USD",
+        "siteUrl": "https://freshmandate.atlassian.net",
+        "recipientAllowlist": [
+          "supplier:acme-logistics",
+          "supplier:northwind-parts"
+        ],
+        "perTransactionCap": 5000,
+        "budgetTotal": 40000,
+        "budgetSpent": 12750,
+        "expiresAt": "2027-03-31T23:59:59.000Z",
+        "status": "active",
+        "decision": {
+          "id": "DEC-118",
+          "issueKey": "KAN-5",
+          "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-5",
+          "status": "accepted",
+          "siteStatus": "Done",
+          "supersededBy": null
+        },
+        "sop": {
+          "pageId": "131084",
+          "title": "SOP-PAY-114 Supplier Payment Procedure",
+          "spaceKey": "FIN",
+          "url": "https://freshmandate.atlassian.net/wiki/spaces/FIN/pages/131084/SOP-PAY-114+Supplier+Payment+Procedure",
+          "version": 2,
+          "hash": "ed4e53d61eb9127a841f9d7765a2d91049cef5524713db222e5388e6912b27c0",
+          "hashSource": "reapproval"
+        },
+        "evidence": [
+          {
+            "id": "EV-KYC-ACME",
+            "label": "Supplier KYC pack",
+            "required": true,
+            "expiresAt": "2027-02-15T00:00:00.000Z"
+          },
+          {
+            "id": "EV-BANK-ACME",
+            "label": "Bank account verification",
+            "required": true,
+            "expiresAt": "2027-01-31T00:00:00.000Z"
+          }
+        ],
+        "approver": {
+          "id": "user:m-zul",
+          "name": "M Zul",
+          "accountId": "712020:bf4d3ee5-d6e7-4de7-9112-e320cfcf98a0",
+          "active": true,
+          "authorities": [
+            "payments:approve",
+            "change:approve"
+          ]
+        },
+        "requiredAuthority": "payments:approve",
+        "agent": {
+          "id": "agent:payables-bot",
+          "actions": [
+            "supplier_payment"
+          ],
+          "targets": [
+            "supplier:acme-logistics",
+            "supplier:northwind-parts"
+          ]
+        },
+        "blockers": [
+          {
+            "id": "KAN-6",
+            "ref": "BLK-77",
+            "status": "Done",
+            "siteStatus": "open",
+            "blocks": "KAN-4",
+            "url": "https://freshmandate.atlassian.net/browse/KAN-6"
+          }
+        ],
+        "lineage": [
+          {
+            "at": "2026-12-01T09:00:00.000Z",
+            "event": "decision_accepted",
+            "ref": "DEC-118",
+            "issueKey": "KAN-5",
+            "actor": "user:m-zul"
+          },
+          {
+            "at": "2026-12-01T09:05:00.000Z",
+            "event": "mandate_approved",
+            "ref": "MND-2026-041",
+            "actor": "user:m-zul",
+            "sopVersion": 1
+          },
+          {
+            "at": "2026-12-10T14:20:00.000Z",
+            "event": "evidence_attached",
+            "ref": "EV-KYC-ACME",
+            "actor": "user:ops-analyst"
+          }
+        ]
+      },
+      "request": {
+        "id": "REQ-9001",
+        "issueKey": "KAN-4",
+        "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-4",
+        "siteStatus": "To Do",
+        "action": "supplier_payment",
+        "recipientId": "supplier:acme-logistics",
+        "amount": 3200,
+        "requesterId": "agent:payables-bot",
+        "executorId": "agent:payables-bot"
+      },
+      "context": {
+        "now": "2026-12-18T06:10:00.000Z",
+        "currentSop": {
+          "version": 2,
+          "hash": "ed4e53d61eb9127a841f9d7765a2d91049cef5524713db222e5388e6912b27c0"
+        },
+        "source": "local-proof-sample",
+        "scenario": "reapproved-against-sop-v2"
+      }
+    },
+    "3d06a908bdf97a9e3b573b5380d987ed0d31e9b1e91438e646b64dc7d5b97b58": {
+      "mandate": {
+        "id": "MND-2026-041",
+        "title": "AI agent supplier-payment mandate, Q1",
+        "currency": "USD",
+        "siteUrl": "https://freshmandate.atlassian.net",
+        "recipientAllowlist": [
+          "supplier:acme-logistics",
+          "supplier:northwind-parts"
+        ],
+        "perTransactionCap": 5000,
+        "budgetTotal": 40000,
+        "budgetSpent": 12750,
+        "expiresAt": "2026-12-01T00:00:00.000Z",
+        "status": "active",
+        "decision": {
+          "id": "DEC-118",
+          "issueKey": "KAN-5",
+          "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-5",
+          "status": "accepted",
+          "siteStatus": "Done",
+          "supersededBy": null
+        },
+        "sop": {
+          "pageId": "131084",
+          "title": "SOP-PAY-114 Supplier Payment Procedure",
+          "spaceKey": "FIN",
+          "url": "https://freshmandate.atlassian.net/wiki/spaces/FIN/pages/131084/SOP-PAY-114+Supplier+Payment+Procedure",
+          "version": 2,
+          "hash": "ed4e53d61eb9127a841f9d7765a2d91049cef5524713db222e5388e6912b27c0",
+          "hashSource": "reapproval"
+        },
+        "evidence": [
+          {
+            "id": "EV-KYC-ACME",
+            "label": "Supplier KYC pack",
+            "required": true,
+            "expiresAt": "2027-02-15T00:00:00.000Z"
+          },
+          {
+            "id": "EV-BANK-ACME",
+            "label": "Bank account verification",
+            "required": true,
+            "expiresAt": "2027-01-31T00:00:00.000Z"
+          }
+        ],
+        "approver": {
+          "id": "user:m-zul",
+          "name": "M Zul",
+          "accountId": "712020:bf4d3ee5-d6e7-4de7-9112-e320cfcf98a0",
+          "active": true,
+          "authorities": [
+            "payments:approve",
+            "change:approve"
+          ]
+        },
+        "requiredAuthority": "payments:approve",
+        "agent": {
+          "id": "agent:payables-bot",
+          "actions": [
+            "supplier_payment"
+          ],
+          "targets": [
+            "supplier:acme-logistics",
+            "supplier:northwind-parts"
+          ]
+        },
+        "blockers": [
+          {
+            "id": "KAN-6",
+            "ref": "BLK-77",
+            "status": "Done",
+            "siteStatus": "open",
+            "blocks": "KAN-4",
+            "url": "https://freshmandate.atlassian.net/browse/KAN-6"
+          }
+        ],
+        "lineage": [
+          {
+            "at": "2026-12-01T09:00:00.000Z",
+            "event": "decision_accepted",
+            "ref": "DEC-118",
+            "issueKey": "KAN-5",
+            "actor": "user:m-zul"
+          },
+          {
+            "at": "2026-12-01T09:05:00.000Z",
+            "event": "mandate_approved",
+            "ref": "MND-2026-041",
+            "actor": "user:m-zul",
+            "sopVersion": 1
+          },
+          {
+            "at": "2026-12-10T14:20:00.000Z",
+            "event": "evidence_attached",
+            "ref": "EV-KYC-ACME",
+            "actor": "user:ops-analyst"
+          }
+        ]
+      },
+      "request": {
+        "id": "REQ-9001",
+        "issueKey": "KAN-4",
+        "issueUrl": "https://freshmandate.atlassian.net/browse/KAN-4",
+        "siteStatus": "To Do",
+        "action": "supplier_payment",
+        "recipientId": "supplier:acme-logistics",
+        "amount": 3200,
+        "requesterId": "agent:payables-bot",
+        "executorId": "agent:payables-bot"
+      },
+      "context": {
+        "now": "2026-12-18T06:15:00.000Z",
+        "currentSop": {
+          "version": 2,
+          "hash": "ed4e53d61eb9127a841f9d7765a2d91049cef5524713db222e5388e6912b27c0"
+        },
+        "source": "local-proof-sample",
+        "scenario": "mandate-expired"
+      }
+    }
+  }
+}

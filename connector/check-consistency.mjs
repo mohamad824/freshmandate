@@ -50,6 +50,15 @@ export function checkConsistency(root = process.cwd()) {
     for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/FOARbjo3l4I'])
       if (!evidence.includes(link)) problems.push(`EVIDENCE.md missing link: ${link}`);
   }
+  // 20 Dec 2026 strengthening must stay documented and present:
+  // independent verifiers, bound-evidence fail-closed, window status.
+  for (const needle of ['verify:receipts', 'verify:receipts:py', 'receipt-chain-sample.json', 'verified-window', 'evidence-sync'])
+    if (!readme.includes(needle)) problems.push(`README missing strengthening wording: ${needle}`);
+  for (const f of ['connector/verify-receipts.mjs', 'connector/verify_receipts.py', 'docs/receipt-chain-sample.json', 'src/core/evidence-sync.js']) {
+    try { read(f); } catch { problems.push(`strengthening file missing: ${f}`); }
+  }
+  if (read('connector/verify-receipts.mjs').includes("from '../src/"))
+    problems.push('Node receipt verifier must not import app code');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

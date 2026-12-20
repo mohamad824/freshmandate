@@ -10,6 +10,15 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/FOARbjo3l4I
 
+**Current state (20 Dec 2026):** production v3.11.0, development v3.8.0,
+100/100 tests, installations Up-to-date (major 3; installation link
+unchanged). Strongest proofs first: atomic single-use permit
+(100 concurrent attempts -> exactly 1 executor), TOCTOU/bypass refusal
+with executor 0, and two independent receipt verifiers anyone can run
+(`npm run verify:receipts`, `npm run verify:receipts:py`). Authenticated
+external MCP `tools/list` is **not proven** and is not claimed; the full
+dated MCP record is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+
 **Problem.** AI agents act on approvals given earlier — but by execution
 time the SOP may have been edited, the authorizing decision superseded,
 evidence expired, the approver gone, or a blocker reopened. The context
@@ -56,7 +65,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 91/91 tests passing; development v3.7.0, production v3.10.0.
+- 100/100 tests passing; development v3.8.0, production v3.11.0.
 - Demo video (public, 4:35): https://youtu.be/FOARbjo3l4I
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -88,7 +97,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 91/91 tests passing, including named proofs
+permit binding swap. 100/100 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -129,6 +138,9 @@ claim above.
 src/core/engine.js   Deterministic rules + canonical-JSON SHA-256 receipts
 src/core/seed.js     Finance mandate wired to the real demo site (below)
 src/core/trust.js    Trust pillar: receipt-chain verification, SOP baseline
+src/core/evidence-sync.js  Bound-evidence live read, fail-closed, source labels
+connector/verify-receipts.mjs / verify_receipts.py
+                     Independent receipt verifiers (no app imports)
 src/demo.js          Local proof: ALLOW → SOP HOLD, expired REAPPROVE
                      (executor 0), SOP-drift TOCTOU permit refusal (0)
 src/index.js         Forge backend: UI resolver + 4 action handlers
@@ -155,6 +167,10 @@ the UI "Verify receipt chain" button and the `get_mandate_lineage` action
 walk the stored chain from head to genesis and recompute every hash,
 reporting per receipt whether hash and link hold — including an honest
 empty state before the first check and a loud BROKEN on any tampering.
+A truncated storage walk over a long chain reports `verified-window`
+(latest receipts verify against their anchor; older history not loaded
+and not claimed), while a missing predecessor stays BROKEN and an
+empty chain never verifies.
 
 SOP baseline capture: the seed SOP hash is over local snapshot text while
 the live check hashes the Confluence storage body, so the first live
@@ -168,7 +184,8 @@ Consolidated, dated evidence for every live claim below — Jira UI and
 live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
-including the 19 Dec 2026 re-checks: 91/91 tests, `check:docs` ok,
+including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
+100/100 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -179,6 +196,8 @@ endpoint answering HTTP 401 without a token).
 | Verdict is deterministic | `npm test` — same input, same verdict and receipt hash |
 | SOP drift flips ALLOW → HOLD | `npm run demo`, or edit the SOP page on the demo site and re-check |
 | Superseded decision / reopened blocker also hold | Covered by named unit tests |
+| Receipts verify without trusting the app | `npm run verify:receipts` and `npm run verify:receipts:py` — two independent implementations (Node + Python, zero app imports) recompute every hash/link, re-derive each verdict from rule outcomes, and recompute contextHash from replay bundles in `docs/receipt-chain-sample.json` (labelled local-proof sample: ALLOW -> HOLD -> ALLOW -> REAPPROVE); tamper, verdict-lie, broken-link, and empty-chain cases fail in `test/receipt-verifier.test.js` |
+| Bound evidence is live-checked | Evidence bound to a Confluence page / Jira issue is re-read at check time (`src/core/evidence-sync.js`); unreadable required bound evidence fails closed to UNVERIFIED. The seeded demo evidence is unbound and labelled `snapshot` (not live-synced) in every explanation |
 | Receipts are tamper-evident | UI "Verify receipt chain" / `get_mandate_lineage`; tamper + chain tests in `test/engine.test.js`, `test/trust.test.js` |
 | Rovo agent is live | Verified 18 Dec 2026 on the enterprise demo site `one-atlas-h3p9x.atlassian.net`: the FreshMandate agent was found via **Browse agents**, `check_mandate_freshness` was invoked from chat, and the agent answered **ALLOW via snapshot fallback** (labelled as such — not a `jira-live` read; see the HOLD note under "Demo site data") with the receipt hash self-check OK |
 | Teamwork Graph returns real approver context | Live on both sites: enterprise demo site `one-atlas-h3p9x.atlassian.net` returned 20 teams and 25 goals/projects for the approver (curated queries `atlassianUserInTeams` / `atlassianUserGoalsAndProjects`, `first: 25`); Free site freshmandate.atlassian.net returned 1 team (Finance Operations) and 1 goal (Safe autonomous payments Q1). Context is evidence beside the receipt, never a verdict input (`src/teamwork-graph.js`) |
@@ -217,7 +236,7 @@ from Jira REST (`src/jira-sync.js`): the live `statusCategory` drives
 site verdict even though the seed snapshot says Done. Every mapped
 value is labelled `jira-live` or `snapshot-fallback` in the panel and
 in action explanations; a failed Jira read falls back to the snapshot
-explicitly, never silently. Evidence status remains a seed snapshot.
+explicitly, never silently. Seeded evidence is unbound and labelled `snapshot` in output; bound evidence (Confluence page / Jira issue) is live-read and fail-closed (see verification table).
 Likewise the seed SOP hash is over the local snapshot text:
 capture the Confluence storage-body hash of page 131084 into the stored
 mandate at deploy time so the live drift check compares like with like.
@@ -229,19 +248,21 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test    # unit tests (engine + Teamwork Graph + Trust)
-npm run demo
+npm test                 # 100/100 unit tests
+npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
+npm run verify:receipts  # independent Node receipt verifier (sample chain)
+npm run verify:receipts:py  # independent Python receipt verifier
 ```
 
-## Status and remaining steps (19 Dec 2026)
+## Status and remaining steps (20 Dec 2026)
 
 Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
 https://youtu.be/FOARbjo3l4I; public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.8.0 deployed 19 Dec 2026 21:51 WIB
-incl. the bypass-attack permit-burn hardening and the Step 1 / Step 2
-bypass/expired button-clarity polish; development v3.5.0) and installed
+and production (production v3.11.0 deployed 20 Dec 2026: independent
+receipt verifiers, bound-evidence live-sync fail-closed, receipt-chain
+window verification; development v3.8.0) and installed
 in Jira + Confluence on freshmandate.atlassian.net (development) and
 the enterprise demo site (production + development); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →
@@ -254,7 +275,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 91/91 tests passing;
+receipt-chain verification exercised live; 100/100 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.
@@ -275,7 +296,7 @@ Still open, honestly unproven:
    131084 → HOLD (drift) are proven in local demo/tests and via Judge
    Demo Mode, not yet on the real demo objects, which are deliberately
    left untouched so the seeded HOLD state stays intact.
-4. **Evidence status live-sync** — currently a seed snapshot.
+4. **Bound-evidence live proof** — the live-sync mechanism is implemented and tested, but no evidence item on the demo site is bound to a real page/issue yet, so a live bound-evidence read is not proven; seeded evidence stays labelled `snapshot`.
 
 ## Rovo visibility — why the agent does not appear on the Free site
 
@@ -310,127 +331,26 @@ Update 18 Dec 2026: the demo-site path worked — on
 and answered from chat (see verification table). The Free site still
 has no Rovo surface; that part is unchanged.
 
-## MCP status — Connected apps proven, external endpoint not yet
+## MCP status — Connected apps proven, external endpoint not proven
 
-Update 20 Dec 2026 (owner-ordered): the old `rovo:mcp` module
-(`freshmandate-mcp`) was deleted and a new one created
-(`freshmandate-mcp-v2`, same four tools) inside the same app, so the
-app id, scopes, MCP endpoint, and installation link are unchanged.
-Production went 3.8.0 -> 3.9.0 (module removed) -> 3.10.0 (new
-module), both minor deploys; `forge install list` shows production
-Up-to-date (major 3) on one-atlas-h3p9x. Unauthenticated
-`initialize`/`tools/list` against the endpoint return HTTP 401
-`invalid_token` (endpoint alive, OAuth-protected). Authenticated
-external `tools/list` against the new module is being re-tested and
-is **not claimed** until a consent + exchange + `tools/list` run
-actually returns the four tools.
+Proven: the four `rovo:mcp` tools (`freshmandate-mcp-v2`, same app,
+scopes, endpoint, and installation link) appear under **Connected
+apps** in Rovo Studio, `check_mandate_freshness` has been invoked from
+the Rovo agent, the "Expose tools to MCP-compatible apps" toggle is
+Enabled on `one-atlas-h3p9x`, discovery + Dynamic Client Registration
+are verified, and the unauthenticated endpoint
+`https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`
+returns HTTP 401 `invalid_token` (live and OAuth-protected).
 
-Honest status 18 Dec 2026, checked against official Atlassian docs
-the same day. Two different surfaces are easy to confuse:
-
-- **Inside Rovo (proven).** A `rovo:mcp` module exposes its actions
-  as tools to custom agents in Rovo Studio, where they appear under
-  **Connected apps** in the Add-tools picker — not in the list of
-  external MCP servers. That list is the reverse direction (adding a
-  third-party MCP server *into* Rovo). FreshMandate's four tools
-  (`check_mandate_freshness`, `explain_mandate_hold`,
-  `get_mandate_lineage`, `request_reapproval`) are visible there on
-  the demo site, and `check_mandate_freshness` has been invoked from
-  the Rovo agent.
-- **External MCP clients (not yet proven active).** `rovo:mcp` does
-  **not** automatically expose tools to third-party MCP clients:
-  external exposure is **disabled by default**. A site or org admin
-  must enable it per app installation in Atlassian Administration
-  (admin.atlassian.com) → **Apps → Sites → *your site* → Connected
-  apps** → select the Forge app → open its app details → under
-  **Tools**, turn on the tools to expose. Only then can a client
-  connect to the per-app endpoint
-  `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77`
-  (the UUID from `app.id` in `manifest.yml`), complete the OAuth 2.1
-  consent (site picker lists only sites where the app is installed
-  *and* exposure is enabled), and list/call the tools subject to the
-  invoking user's permissions. Rovo MCP is in Preview.
-
-So the remaining verification is: an MCP client completes OAuth against
-the endpoint above, `tools/list` returns the four tools, and each is
-called once (`request_reapproval` is a CREATE action — it posts a comment
-on the Jira issue, so verify it against an issue that exists on that
-site). The admin-enable step is done (see updates below); the OAuth
-exchange is where it currently stops. Until that run is recorded,
-external MCP access is a documented capability of the manifest, not a
-proven live claim.
-
-Update 19 Dec 2026: the BackupBlindspot-proven method is now scripted in
-`connector/mcp-external-check.mjs` and its non-browser stages are
-verified live against this app: protected-resource metadata resolves
-(resource = the endpoint above; scopes_supported includes read:me,
-read:account, offline_access, read:jira-work, write:jira-work,
-search:confluence, read:page:confluence), authorization-server metadata
-resolves, and Dynamic Client Registration with client profile
-`ai.dcr3p` was accepted. The script then prints an authorize URL
-(PKCE S256, RFC 8707 `resource=` on authorize and token exchange) and
-waits on a loopback callback for the browser consent — that consent,
-and therefore authenticated `tools/list`, is still **not proven** for
-FreshMandate until a browser session approves it on a site where the
-"Expose tools to MCP-compatible apps" toggle is Enabled. No token,
-code, or secret is printed or stored by the script.
-
-Update 19 Dec 2026 (later): the toggle is now **Enabled** for the
-`one-atlas-h3p9x` installation. Three ad-hoc exchange attempts failed —
-first `authorization_code` invalid (code/verifier/client mixed across
-attempts), then `invalid_target` ("Incorrect resource parameters").
-Root cause, checked against the live metadata (protected-resource
-`resource` = the endpoint above exactly; authorization-server metadata
-advertises no `audience` parameter): those attempts registered the DCR
-client **without** the `ai.dcr3p` profile, and the first also sent
-`audience=` alongside `resource=` on authorize while the token exchange
-sent `resource=` only. The BackupBlindspot-proven pattern is DCR profile
-`ai.dcr3p`, GitHub Pages callback, and `resource=` alone — byte-identical
-on authorize and token exchange, no `audience`. That single clean flow
-is now `connector/mcp-oauth-flow.mjs` (`prepare` prints one authorize
-URL and refuses a second pending flow; `exchange '<callback_url>'`
-verifies state, consumes the flow once, then runs MCP `initialize`,
-`tools/list`, and all four tools; `request_reapproval` posts its
-designed Jira comment on KAN-4). The token exchange in the attempted
-flow was rejected, so authenticated external MCP `tools/list` remains
-**not proven** and is not claimed anywhere in this repo, the submission
-draft, or Devpost.
-
-Update 20 Dec 2026 (08:00 WIB run): the three remaining legal variants
-were tried one at a time, each with a fresh DCR client (profile
-`ai.dcr3p`), PKCE S256, browser consent selecting only
-`one-atlas-h3p9x.atlassian.net`, and the single-use code exchanged
-immediately (read-only `--tools-list-only`, no tool invoked):
-`no-resource-token` (`resource=` on authorize, omitted on token),
-`secret-post` (`resource=` on both, `client_secret` in the token POST
-body), and `no-resource-authorize` (`resource=` omitted on authorize,
-present on token). All three token exchanges were rejected identically
-by Atlassian: **HTTP 400 `invalid_request` — `authorization_code` is
-invalid**. The consent screens themselves succeeded (app
-"FreshMandate external MCP check", Read/Write/Search; with `resource=`
-only the One-atlas site was offered, confirming exposure is enabled
-there), protected-resource and authorization-server metadata resolve,
-and the unauthenticated endpoint still returns HTTP 401
-`invalid_token`. The same DCR + PKCE + `resource=` pattern proved
-authenticated `tools/list` for the sibling BackupBlindspot app on the
-same site on 19 Dec 2026, so the remaining boundary is Atlassian-side
-for this app/installation; the exact internal cause is not proven and
-is not guessed here. Authenticated external MCP `tools/list` for
-FreshMandate remains **not proven** and is not claimed. No code, state,
-token, or secret is recorded.
-
-Sources:
-https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
-(module, disabled-by-default external exposure, admin path, endpoint
-pattern, OAuth consent);
-https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/
-(Connected apps picker step; third-party client steps);
-https://support.atlassian.com/organization-administration/docs/configure-tools-for-an-external-mcp-server/
-(admin tool configuration);
-https://support.atlassian.com/organization-administration/docs/add-an-external-mcp-server-from-atlassian-administration
-(the reverse direction: external servers added into Rovo);
-https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/
-(demo site = enterprise editions incl. Rovo).
+**Not proven:** authenticated external MCP `tools/list`. Every lawful
+OAuth variant tried 19-20 Dec 2026 (including deleting and recreating
+the MCP module inside the same app) was rejected at Atlassian's token
+exchange, while the identical pattern proved `tools/list` for the
+sibling BackupBlindspot app on the same site. The boundary is
+Atlassian-side for this app/installation; the exact internal cause is
+not proven and is not guessed. The complete dated record — variants,
+errors, and sources — is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md), so
+this README leads with the product proofs instead of the failure log.
 
 ## Screenshots (verified live UI states, 19 Dec 2026)
 

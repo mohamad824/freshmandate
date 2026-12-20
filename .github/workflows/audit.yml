@@ -16,6 +16,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run check:docs
+      - run: npm run verify:receipts
+      - run: npm run verify:receipts:py
       - name: Gitleaks
         uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }

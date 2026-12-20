@@ -15,11 +15,14 @@
   "private": true,
   "scripts": {
     "demo": "node src/demo.js",
-    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js test/bypass.test.js test/bypass-attack.test.js test/permit-concurrency.test.js",
-    "check:docs": "node connector/check-consistency.mjs"
+    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js test/bypass.test.js test/bypass-attack.test.js test/permit-concurrency.test.js test/receipt-verifier.test.js",
+    "check:docs": "node connector/check-consistency.mjs",
+    "verify:receipts": "node connector/verify-receipts.mjs",
+    "verify:receipts:py": "python3 connector/verify_receipts.py",
+    "export:receipt-sample": "node connector/export-receipt-sample.mjs"
   },
   "type": "module",
-  "version": "3.10.0",
+  "version": "3.11.0",
   "devDependencies": {
     "@forge/cli": "^16.2.0"
   }

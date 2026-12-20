@@ -47,8 +47,9 @@ const Verification = ({ verification }) => {
       </SectionMessage>
     );
   }
-  // verified = green, empty = neutral (honest no-receipts state), broken = red.
-  const statusAppearance = { verified: 'success', empty: 'default', broken: 'removed' };
+  // verified = green, verified-window = amber (latest receipts verify,
+  // older history not loaded), empty = neutral, broken = red.
+  const statusAppearance = { verified: 'success', 'verified-window': 'moved', empty: 'default', broken: 'removed' };
   return (
     <Stack space="space.100">
       <Inline space="space.100" alignBlock="center">

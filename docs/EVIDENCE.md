@@ -7,8 +7,8 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.10.0 (development v3.7.0); see the
-20 Dec 2026 MCP module replacement note at the end. Earlier:
+App: FreshMandate, production v3.11.0 (development v3.8.0); see the
+20 Dec 2026 notes at the end. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
 on both sites.
@@ -301,3 +301,21 @@ stored by either script.
   new module remains **not proven** until that consent + immediate
   exchange + read-only `tools/list` completes. No code, state,
   token, or secret is recorded here.
+
+- 20 Dec 2026 technical strengthening (production v3.11.0,
+  development v3.8.0, installations Up-to-date major 3, manifest/scopes/
+  installation link unchanged): independent receipt verifiers in Node
+  (`npm run verify:receipts`) and Python (`npm run verify:receipts:py`)
+  with no app imports verify the labelled local-proof sample chain
+  `docs/receipt-chain-sample.json` (ALLOW -> HOLD -> ALLOW -> REAPPROVE,
+  replay bundles included; both exit 0; tamper, verdict-lie,
+  broken-link, and empty-chain cases fail). Bound-evidence live-sync
+  (`src/core/evidence-sync.js`) re-reads evidence bound to a Confluence
+  page/Jira issue at check time and fails closed to UNVERIFIED when a
+  required bound object is unreadable; seeded demo evidence is unbound
+  and labelled `snapshot`, and no live bound-evidence read is claimed.
+  Receipt-chain storage walks now distinguish complete / truncated
+  window (`verified-window`) / missing predecessor (BROKEN); empty
+  chains never verify. npm test 100/100, check:docs ok, forge lint
+  0 errors / 1 frozen-permissions warning. Authenticated external MCP
+  `tools/list` remains **not proven**.

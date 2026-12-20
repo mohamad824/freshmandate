@@ -9,6 +9,10 @@ export function contextFingerprint({ mandate, currentSop, unavailableSources = [
   return sha256(canonicalJson({
     decisionStatus: mandate.decision?.status ?? null,
     blockers: (mandate.blockers ?? []).map((b) => ({ id: b.id, status: b.status })),
+    evidence: (mandate.evidence ?? []).map((e) => ({
+      id: e.id, expiresAt: e.expiresAt, statusSource: e.statusSource ?? null,
+      liveVersion: e.liveVersion ?? null, liveStatus: e.liveStatus ?? null,
+    })),
     sopVersion: currentSop?.version ?? null,
     sopHash: currentSop?.hash ?? null,
     sopSource: currentSop?.source ?? null,
