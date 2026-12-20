@@ -202,3 +202,15 @@ discover-only kept); 2 synthetic-state CLI guard tests. Tests 134/134.
 Authenticated external MCP tools/list remains not proven, awaiting
 browser consent for the prepared bb-scopes flow + immediate read-only
 exchange. Production v3.13.0 unchanged.
+
+Security-checklist verification 20 Dec 2026 ~15:37 WIB (no browser):
+unauthorized-execution bypass suite executor 0; single-use permit printed
+by demo:agent (duplicate=false permit_already_used, ledger 1) plus
+100-concurrent -> 1 executor in tests; TOCTOU toctou_recheck_hold
+executorCalls=0; audit receipt verified by both independent verifiers
+(ok true, 5 receipts). README front security checklist guarded by
+check:docs; Forge/Rovo manifest wiring (modules, four actions on
+agent/skill/MCP, five handlers, 12 scopes) cross-checked in tests.
+forge lint not re-run (CLI config/non-TTY blocker in this environment);
+no fresh lint claim. Production v3.13.0 / development v3.9.0 unchanged,
+134/134 tests. Authenticated external MCP tools/list remains not proven.

@@ -40,11 +40,11 @@ Expected results:
   execution-time drift HOLD.
 - `npm run demo:agent`: an autonomous payables agent proposes three actions
   through the real execution gate:
-  1. approved payment -> ALLOW, permit issued, executed once, duplicate
-     refused `permit_already_used`, ledger = 1;
+  1. approved payment -> ALLOW, permit issued, executed once, printed
+     `duplicate=false (permit_already_used)`, ledger = 1;
   2. drifted amount/recipient -> HOLD, no permit, ledger stays 1;
-  3. approved payment after SOP drift -> HOLD at TOCTOU recheck, executor 0,
-     ledger stays 1.
+  3. approved payment after SOP drift -> HOLD at TOCTOU recheck, printed
+     `reason=toctou_recheck_hold executorCalls=0`, ledger stays 1.
   Receipt chain verifies OK. The ledger is the local consequential sink for
   reproduction; no external payment is made or claimed.
 - Both receipt verifiers independently recompute the committed sample chain

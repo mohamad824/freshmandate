@@ -24,6 +24,15 @@ Judge reproduction summary: [`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTI
 (`npm run demo:agent` runs an autonomous payables agent through the
 execution gate: approved action executes once, drift/TOCTOU ledger stays 1).
 
+## Security checklist — reproduce it
+
+| # | Proof | Reproduce | Expected |
+|---|---|---|---|
+| 1 | **Unauthorized execution refused** — forged/missing agent identity, revoked/expired mandate, unreadable live source, missing check time, over-cap amount, non-allowlisted recipient, superseded decision, open blocker: no permit, executor 0 | `npm test` (`test/bypass.test.js`) | Every bypass attempt blocked, executor calls 0 |
+| 2 | **Single-use permit** — an ALLOW permit executes exactly once; reuse (including after a refused attempt, which burns it) is refused `permit_already_used`; 100 concurrent attempts on one permit yield exactly 1 executor, 99 refused | `npm run demo:agent` step 1 prints `duplicate=false (permit_already_used)`, ledger 1; `npm test` (`test/permit-concurrency.test.js`) | Ledger stays 1; exactly 1 of 100 executes |
+| 3 | **TOCTOU protection** — permit minted under approved SOP v1, SOP edited to v2 inside the permit TTL: execution re-check refuses `toctou_recheck_hold`, executor 0, permit burned | `npm run demo` steps 4 and 6; `npm run demo:agent` step 3 prints `reason=toctou_recheck_hold executorCalls=0` | Executed false, executor 0, ledger unchanged |
+| 4 | **Audit receipt** — every verdict (including refusals) is a hash-chained receipt; two independent verifiers with zero app imports recompute hashes/links and re-derive verdicts from rules + drift | `npm run verify:receipts` and `npm run verify:receipts:py` | Both `ok: true`, `status: verified`, 5 receipts, head `f811f8b3…`; tamper/verdict-lie/broken-link cases fail in `npm test` |
+
 **Problem.** AI agents act on approvals given earlier — but by execution
 time the SOP may have been edited, the authorizing decision superseded,
 evidence expired, the approver gone, or a blocker reopened. The context
@@ -301,6 +310,7 @@ SOP edit HOLDs on version/hash drift.
 ```bash
 npm test                 # 134/134 unit tests
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
+npm run demo:agent       # agent through the gate: once, duplicate refused, ledger 1
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
 npm run verify:receipts:py  # independent Python receipt verifier
 ```

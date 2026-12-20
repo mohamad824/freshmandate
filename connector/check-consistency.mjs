@@ -100,6 +100,12 @@ export function checkConsistency(root = process.cwd()) {
   }
   try { read('connector/agent-execution-demo.mjs'); read('test/agent-execution-demo.test.js'); }
   catch { problems.push('agent integration demo/test missing'); }
+  // Security checklist (20 Dec 2026) must stay on the README front page:
+  // unauthorized, single-use, TOCTOU, audit receipt, each reproducible.
+  for (const needle of ['Security checklist — reproduce it', 'Unauthorized execution refused',
+    'Single-use permit', 'TOCTOU protection', 'Audit receipt',
+    'duplicate=false (permit_already_used)', 'reason=toctou_recheck_hold executorCalls=0'])
+    if (!readme.includes(needle)) problems.push(`README missing security-checklist wording: ${needle}`);
   if (!evidence.includes('production v3.13.0 (development v3.9.0)')) problems.push('EVIDENCE current version header stale');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));

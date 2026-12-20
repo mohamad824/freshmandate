@@ -145,10 +145,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('FreshMandate agent integration demo');
   console.log(result.integration);
   for (const [index, step] of result.steps.entries()) {
-    console.log(`${index + 1}. ${step.agentProposal}: verdict=${step.verdict} permit=${step.permitIssued} executed=${step.executed} ledger=${step.ledgerEntries}`);
+    const extra = [
+      step.duplicateReason ? `duplicate=${step.duplicateExecuted} (${step.duplicateReason})` : null,
+      step.reason ? `reason=${step.reason}` : null,
+      step.executorCalls !== undefined ? `executorCalls=${step.executorCalls}` : null,
+    ].filter(Boolean).join(' ');
+    console.log(`${index + 1}. ${step.agentProposal}: verdict=${step.verdict} permit=${step.permitIssued} executed=${step.executed} ledger=${step.ledgerEntries}${extra ? ` ${extra}` : ''}`);
   }
   console.log(`Ledger entries: ${result.ledger.length} (exactly one approved instruction)`);
   console.log(`Receipt chain: ${result.receiptChain.ok ? 'OK' : 'BROKEN'} (${result.receiptChain.length} receipts)`);
   console.log('External payment: none; the ledger is the local consequential sink for reproduction.');
-  if (!result.receiptChain.ok || result.ledger.length !== 1) process.exit(1);
+  const [approved, drift, toctou] = result.steps;
+  if (!result.receiptChain.ok || result.ledger.length !== 1
+    || approved.duplicateExecuted !== false
+    || approved.duplicateReason !== 'permit_already_used'
+    || drift.executed !== false || toctou.executed !== false
+    || toctou.executorCalls !== 0) process.exit(1);
 }

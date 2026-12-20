@@ -60,8 +60,10 @@ test('bypass refused: permit reuse, expiry, revocation, TOCTOU, binding swap', a
   // legitimate once, on a fresh permit
   const pFresh = issuePermit(ev(), NOW); await s.set(pFresh.permitId, pFresh);
   assert.equal((await executeWithPermit({ ...base, permitId: pFresh.permitId })).executed, true);
-  // reuse
-  assert.equal((await executeWithPermit(base)).reason, 'permit_already_used');
+  // reuse of that same successfully-consumed permit (single-use)
+  const reuse = await executeWithPermit({ ...base, permitId: pFresh.permitId });
+  assert.equal(reuse.executed, false);
+  assert.equal(reuse.reason, 'permit_already_used');
   assert.equal(calls, 1);
   // expiry + revocation on fresh permits
   const p2 = issuePermit(ev(), NOW); await s.set(p2.permitId, p2);

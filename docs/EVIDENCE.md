@@ -469,3 +469,26 @@ stored by either script.
   valid shape consumes once and deletes state even when the token POST
   fails; no browser, no real code). Tests 134/134. Production v3.13.0
   unchanged (connector/test/docs only, no deploy, no manifest change).
+- 20 Dec 2026 ~15:37 WIB security-checklist verification (no browser):
+  (1) unauthorized execution — bypass suite (forged/missing identity,
+  revoked/expired, unreadable source, missing time, over-cap,
+  non-allowlisted, superseded, open blocker) all refused with no permit
+  and executor 0; (2) single-use permit — `npm run demo:agent` now prints
+  the duplicate attempt (`duplicate=false (permit_already_used)`, ledger
+  1) and exits non-zero if it ever executes, bypass reuse test corrected
+  to reuse the successfully consumed permit itself, 100 concurrent
+  attempts -> exactly 1 executor in tests; (3) TOCTOU — demo steps 4/6
+  and demo:agent step 3 (`reason=toctou_recheck_hold executorCalls=0`);
+  (4) audit receipt — both independent verifiers `ok: true`, verified,
+  5 receipts, head f811f8b3. README front page now carries the four-item
+  security checklist with reproduction commands, guarded by check:docs.
+  Forge/Rovo wiring cross-checked without browser in tests: manifest
+  modules (jira:globalPage, jira:issuePanel, rovo:agent, rovo:skill,
+  rovo:mcp, action, function), same four actions on agent/skill/MCP,
+  five handlers resolve to src/index.js exports, 12 frozen scopes.
+  `forge lint` could not run in this environment (CLI config permission /
+  non-TTY prompt), so no fresh lint claim is made; manifest, scopes,
+  app id, and installation link untouched. Current state unchanged:
+  production v3.13.0 / development v3.9.0, 134/134 tests. Authenticated
+  external MCP `tools/list` remains **not proven**, pending the bb-scopes
+  browser consent; clean-site install remains not proven.
