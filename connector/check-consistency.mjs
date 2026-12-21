@@ -89,12 +89,12 @@ export function checkConsistency(root = process.cwd()) {
   }
   if (evidence && !evidence.includes('VERIFICATION-RUNBOOKS.md'))
     problems.push('EVIDENCE.md must link the verification runbooks');
-  for (const needle of ['docs/JUDGE-REPRODUCTION.md', 'demo:agent', 'development v3.11.0'])
+  for (const needle of ['docs/JUDGE-REPRODUCTION.md', 'demo:agent', 'development v3.12.0'])
     if (!readme.includes(needle)) problems.push(`README missing judge/agent wording: ${needle}`);
   let judge = '';
   try { judge = read('docs/JUDGE-REPRODUCTION.md'); } catch { problems.push('docs/JUDGE-REPRODUCTION.md missing'); }
   if (judge) {
-    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.11.0', `${claims[0]}/${claims[0]}`, 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
+    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.12.0', `${claims[0]}/${claims[0]}`, 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
       if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
     if (!/authenticated external MCP `tools\/list`[^\n]*proven 20 Dec 2026/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP proven 20 Dec 2026');
   }
@@ -123,7 +123,7 @@ export function checkConsistency(root = process.cwd()) {
     'Single-use permit', 'TOCTOU protection', 'Audit receipt',
     'duplicate=false (permit_already_used)', 'reason=toctou_recheck_hold executorCalls=0'])
     if (!readme.includes(needle)) problems.push(`README missing security-checklist wording: ${needle}`);
-  if (!evidence.includes('production v3.15.0 (development v3.11.0)')) problems.push('EVIDENCE current version header stale');
+  if (!evidence.includes('production v3.16.0 (development v3.12.0)')) problems.push('EVIDENCE current version header stale');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

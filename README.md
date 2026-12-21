@@ -10,7 +10,7 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
-**Current state (21 Dec 2026):** production v3.15.0, development v3.11.0,
+**Current state (21 Dec 2026):** production v3.16.0, development v3.12.0,
 150/150 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
@@ -30,17 +30,17 @@ stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled atte
 
 ## Latest evidence (21 Dec 2026)
 
-- **Production v3.15.0 deployed 21 Dec 2026** (development v3.11.0, same
-  source; scope unchanged, minor version). Installations Up-to-date on
-  both production sites (one-atlas-h3p9x.atlassian.net,
-  mzul7734.atlassian.net); `forge install --upgrade` confirms each is
-  already at the latest version. This deploy carries the permit
-  currency/purpose binding security fix found by the 21 Dec security
-  suite (a USD permit could previously execute under an ALLOW-shaped
-  EUR re-check; `src/core/permit.js` now binds both,
-  `test/security-binding.test.js`).
-- **Security-findings fix (21 Dec 2026, repo only — not yet deployed;
-  production v3.15.0 unchanged, next deploy carries it):** the seven-item
+- **Production v3.16.0 deployed 21 Dec 2026** (development v3.12.0, same
+  source at commit `80ec9d5`; scope unchanged, minor version, forge lint
+  0 errors / 1 warning). All 4 installations Up-to-date: production on
+  one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net, development
+  on one-atlas-h3p9x.atlassian.net and freshmandate.atlassian.net
+  (minor upgrade automatic, no admin re-approval). This deploy carries
+  the security-findings fix below (CodeQL clear-text-logging redaction
+  + OSV production finding pinned fixed) on top of the permit
+  currency/purpose binding fix deployed earlier as v3.15.0.
+- **Security-findings fix (21 Dec 2026, deployed in production v3.16.0 /
+  development v3.12.0):** the seven-item
   audit's item-4 findings were fixed, not dismissed. CodeQL alert #1
   (`js/clear-text-logging`, authorize URL with OAuth state + PKCE
   challenge printed by the operator CLI) is fixed by redacting every
@@ -154,7 +154,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 150/150 tests passing; development v3.11.0, production v3.15.0.
+- 150/150 tests passing; development v3.12.0, production v3.16.0.
 - Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -401,8 +401,9 @@ suite found and fixed a permit binding gap (currency/purpose were not
 binding-checked; a USD permit could execute under an ALLOW-shaped EUR
 re-check) in `src/core/permit.js`. That hardening is in this repo and
 covered by `test/security-binding.test.js`; deployed to production
-v3.15.0 (development v3.11.0) on 21 Dec 2026, installations
-Up-to-date on both production sites.
+v3.15.0 on 21 Dec 2026 and carried into production v3.16.0
+(development v3.12.0) the same day, installations Up-to-date on both
+production sites.
 
 ## Status and remaining steps (20 Dec 2026)
 

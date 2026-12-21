@@ -33,8 +33,9 @@ first run (21 Dec 2026): before the fix, a permit minted for 3200 USD
 executed under an ALLOW-shaped re-check for 3200 EUR, because
 `executeWithPermit` binding-checked mandate/agent/action/recipient/
 amount but not currency or purpose. `src/core/permit.js` now binds
-both. Deployed 21 Dec 2026: production v3.15.0 (development v3.11.0)
-carries this hardening; installations Up-to-date.
+both. Deployed 21 Dec 2026: production v3.15.0 first carried this
+  hardening; current production v3.16.0 (development v3.12.0,
+  deployed 21 Dec 2026) carries it too; installations Up-to-date.
 
 `npm run demo:agent` is the readable version: autonomous agents propose
 six actions of two kinds through the real gate; approved payment and
@@ -145,5 +146,6 @@ python3 connector/verify_receipts.py /tmp/tampered.json; echo "exit=$?"
   account is proven live; the test attester is operated by the same
   person.
 - Production carries the repo's permit currency/purpose binding
-  hardening: yes, since production v3.15.0 deployed 21 Dec 2026
-  (development v3.11.0, same source).
+  hardening: yes, since production v3.15.0 deployed 21 Dec 2026;
+  current production v3.16.0 (development v3.12.0, same source)
+  deployed 21 Dec 2026, installations Up-to-date.

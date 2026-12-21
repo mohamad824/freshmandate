@@ -3,9 +3,8 @@
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
-Production v3.15.0 (21 Dec 2026 permit currency/purpose binding deploy, below;
-second-operator identity build was v3.14.0), install
-Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools).
+Production v3.16.0 (21 Dec 2026 security-findings fix deploy, below;
+development v3.12.0, same source), installations Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools).
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
@@ -273,10 +272,9 @@ decision by the owner; they are not fixed by this documentation audit.
 
 ## Security-findings fix — 21 Dec 2026
 
-Owner-approved fix of the item-4 findings above. Repo only: no Forge
-deploy in this change (production v3.15.0 / development v3.11.0 and
-installations unchanged; the next deploy, expected minor v3.16.0,
-carries it), no manifest/scope/installation-link/video change
+Owner-approved fix of the item-4 findings above, deployed 21 Dec 2026
+as production v3.16.0 / development v3.12.0 (deploy record at the end
+of this section). No manifest/scope/installation-link/video change
 (`git diff manifest.yml` empty). Nothing was dismissed or hidden:
 CodeQL was fixed in code, OSV was reduced where a safe version is
 reachable, and the unreachable remainder is itemized below.
@@ -392,3 +390,20 @@ train ignoring it. That trade-off is recorded here, not hidden.
   (Gitleaks, OSV-Scanner, Semgrep, CodeQL steps all ran); CodeQL
   alert #1 fixed, #2-#5 raised on state-path prints and fixed in
   the follow-up commit (above), whose CI run is the closure check.
+
+### Deploy record — 21 Dec 2026
+
+Security-findings fix deployed from commit `80ec9d5` (tree clean,
+HEAD = origin/main, forge lint 0 errors / 1 warning / 0 approvals):
+`forge deploy -e production` v3.15.0 -> **v3.16.0**, then
+`forge deploy -e development` v3.11.0 -> **v3.12.0**, same source,
+minor version, scope unchanged (no admin re-approval).
+`forge install list`: all 4 installations **Up-to-date** (major 3) —
+production on one-atlas-h3p9x.atlassian.net and
+mzul7734.atlassian.net, development on one-atlas-h3p9x.atlassian.net
+and freshmandate.atlassian.net. Manifest, scopes, installation link,
+and video unchanged. Item 4 retest on the post-deploy CI run is
+reported with the deploy; the OSV remainder (17 dev-only findings in
+@forge/cli's shrinkwrap, table above) keeps item 4 **FAIL** until
+Atlassian ships a refreshed CLI shrinkwrap — CodeQL/Gitleaks/Semgrep
+results do not override that.

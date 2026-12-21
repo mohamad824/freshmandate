@@ -4,8 +4,8 @@ Current state, 21 Dec 2026:
 
 | Item | Value |
 |---|---|
-| Package / production | v3.15.0 |
-| Development environment | v3.11.0 (Forge environment counter; same submitted source line) |
+| Package / production | v3.16.0 |
+| Development environment | v3.12.0 (Forge environment counter; same submitted source line) |
 | Tests | 150/150 |
 | Demo video | https://youtu.be/CZ2mOzyg7m4 |
 | Repo | https://github.com/mohamad824/freshmandate |
@@ -14,7 +14,7 @@ Current state, 21 Dec 2026:
 
 Production and development version numbers differ because Forge versions each
 environment independently. The current-state claims in README, EVIDENCE, and
-AUDIT-REPORT all use production v3.15.0 / development v3.11.0; older version
+AUDIT-REPORT all use production v3.16.0 / development v3.12.0; older version
 numbers in those files are dated history, not current state.
 
 ## Reproduce in a fresh clone
@@ -39,7 +39,7 @@ Expected results:
   requests -> 1 executor, mandate changed after approval -> HOLD/REAPPROVE
   executor 0, revoked permit refused, another agent refused, direct bypass
   without authorization refused (executor counts asserted in each test).
-- `npm run check:docs`: `ok: true`, version `3.15.0`, test claim `150`.
+- `npm run check:docs`: `ok: true`, version `3.16.0`, test claim `150`.
 - `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
   mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
   reapproval recovery to ALLOW, bypass/revocation reuse refused, and

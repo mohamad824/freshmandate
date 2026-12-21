@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.15.0 (development v3.11.0), 150/150 tests;
+App: FreshMandate, production v3.16.0 (development v3.12.0), 150/150 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
@@ -614,3 +614,17 @@ stored by either script.
   0. No bug found; no code change, no deploy needed (production
   v3.15.0 unchanged). Executor is a local counting sink, labelled;
   no external payment claimed. Full suite 148/148.
+
+- 21 Dec 2026 security-findings fix deployed: production v3.15.0 ->
+  v3.16.0 and development v3.11.0 -> v3.12.0, both deployed from the
+  same source (commit `80ec9d5`, minor version, scope unchanged, forge
+  lint 0 errors / 1 warning). `forge install list` shows all 4
+  installations Up-to-date (major 3): production on
+  one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net,
+  development on one-atlas-h3p9x.atlassian.net and
+  freshmandate.atlassian.net; minor upgrade was automatic, no admin
+  re-approval. Carries the CodeQL clear-text-logging redaction and the
+  prosemirror-view 1.42.3 override; OSV remainder 17 dev-only findings
+  in @forge/cli's shrinkwrap stays itemized in docs/AUDIT-REPORT.md
+  (not in the deployed bundle). Manifest, scopes, installation link,
+  and video unchanged. Tests 150/150.
