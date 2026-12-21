@@ -94,10 +94,25 @@ export function checkConsistency(root = process.cwd()) {
   let judge = '';
   try { judge = read('docs/JUDGE-REPRODUCTION.md'); } catch { problems.push('docs/JUDGE-REPRODUCTION.md missing'); }
   if (judge) {
-    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.10.0', '138/138', 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
+    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.10.0', `${claims[0]}/${claims[0]}`, 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
       if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
     if (!/authenticated external MCP `tools\/list`[^\n]*proven 20 Dec 2026/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP proven 20 Dec 2026');
   }
+  // Testing hardening (21 Dec 2026): Playwright e2e + security-binding
+  // suite + combined evidence verifier must stay documented and present,
+  // and the harness must keep its honest local-only label.
+  for (const needle of ['docs/TESTING.md', 'test:e2e', 'verify:evidence', 'security-binding'])
+    if (!readme.includes(needle)) problems.push(`README missing testing wording: ${needle}`);
+  for (const f of ['docs/TESTING.md', 'e2e/freshmandate.spec.js', 'e2e/mocks/forge-bridge.js',
+    'e2e/mocks/forge-react.jsx', 'playwright.config.js', 'test/security-binding.test.js']) {
+    try { read(f); } catch { problems.push(`testing file missing: ${f}`); }
+  }
+  let testing = '';
+  try { testing = read('docs/TESTING.md'); } catch { /* reported above */ }
+  if (testing && !testing.includes('not live Atlassian'))
+    problems.push('TESTING.md must label the Playwright harness not live Atlassian evidence');
+  if (!read('.github/workflows/audit.yml').includes('npm run test:e2e'))
+    problems.push('CI workflow must run the Playwright e2e job');
   for (const needle of ['production deploy', 'permit_revoked', "another operator's agent"])
     if (!readme.includes(needle)) problems.push(`README missing multi-action wording: ${needle}`);
   try { read('connector/agent-execution-demo.mjs'); read('test/agent-execution-demo.test.js'); }

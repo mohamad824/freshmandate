@@ -6,7 +6,7 @@ Current state, 21 Dec 2026:
 |---|---|
 | Package / production | v3.14.0 |
 | Development environment | v3.10.0 (Forge environment counter; same submitted source line) |
-| Tests | 138/138 |
+| Tests | 142/142 |
 | Demo video | https://youtu.be/CZ2mOzyg7m4 |
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
@@ -24,16 +24,17 @@ npm test
 npm run check:docs
 npm run demo
 npm run demo:agent
-npm run verify:receipts
-npm run verify:receipts:py
+npm run verify:evidence
+npx playwright install --only-shell chromium   # once
+npm run test:e2e
 ```
 
 Expected results:
 
-- `npm test`: **138/138 pass**, including 100 concurrent permit attempts ->
+- `npm test`: **142/142 pass**, including 100 concurrent permit attempts ->
   exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
   -> HOLD at 14/14 rules, and the agent integration demo below.
-- `npm run check:docs`: `ok: true`, version `3.14.0`, test claim `138`.
+- `npm run check:docs`: `ok: true`, version `3.14.0`, test claim `142`.
 - `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
   mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
   reapproval recovery to ALLOW, bypass/revocation reuse refused, and
@@ -56,7 +57,15 @@ Expected results:
   registry are the local consequential sinks for reproduction; no
   external payment or real production deploy is made or claimed.
 - Both receipt verifiers independently recompute the committed sample chain
-  without importing app code and exit successfully.
+  without importing app code and exit successfully (`npm run
+  verify:evidence` runs both). Tampered copies (amount or verdict
+  flipped) are rejected by both with exit 1 — see `docs/TESTING.md`.
+- `npm run test:e2e`: **2 Playwright tests pass** in Chromium — the real
+  frontend + core engine in a labelled local harness (mock Forge
+  adapters, not live Atlassian): panel check HOLD 13/14
+  (`no_open_blockers`) then receipt chain VERIFIED; Judge Demo Mode
+  HOLD bypass blocked (executor 0) then ALLOW execution authorized.
+  Screenshots in `e2e/artifacts/`.
 
 ## MCP status
 

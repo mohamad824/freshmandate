@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FreshMandate — local Playwright harness (not live Atlassian)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; line-height: 1.45; }
+  .harness-label { border: 2px dashed #b45309; background: #fffbeb; padding: 0.75rem 1rem; margin-bottom: 1.5rem; }
+  button { margin: 0.25rem 0.5rem 0.25rem 0; padding: 0.45rem 0.9rem; cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.6; }
+  section { border: 1px solid #d1d5db; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+  code { word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="harness-label" role="note">
+  <strong>Local Playwright harness — not live Atlassian evidence.</strong>
+  This page bundles the real <code>src/frontend/index.jsx</code> with semantic-DOM
+  stand-ins for <code>@forge/react</code> and a <code>@forge/bridge</code> mock whose
+  invoke handlers run the real core engine, check pipeline, demo scenarios, gate,
+  permit, and receipt verification against mock Forge adapters (blocker KAN-6 open,
+  as on the demo site). Live-site proof lives in <code>docs/EVIDENCE.md</code>.
+</div>
+<div id="root"></div>
+<script src="./.build/bundle.js"></script>
+</body>
+</html>

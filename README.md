@@ -11,7 +11,7 @@ Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
 **Current state (21 Dec 2026):** production v3.14.0, development v3.10.0,
-138/138 tests, installations Up-to-date (major 3; installation link
+142/142 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
@@ -83,12 +83,12 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 138/138 tests passing; development v3.10.0, production v3.14.0.
+- 142/142 tests passing; development v3.10.0, production v3.14.0.
 - Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
-  receipt; execution re-checks live context immediately before the
+  currency/purpose/receipt; execution re-checks live context immediately before the
   outbound call; revoking a mandate kills outstanding permits.
 - **Atomic permit consume (concurrency-safe):** the permit is claimed
   atomically BEFORE the re-check via a Forge KVS create-if-absent claim
@@ -159,7 +159,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 138/138 tests passing, including named proofs
+permit binding swap. 142/142 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -248,7 +248,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-138/138 tests, `check:docs` ok,
+142/142 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -312,12 +312,25 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 138/138 unit tests
+npm test                 # 142/142 unit + security tests
+npm run test:e2e         # Playwright: real frontend + core in Chromium (local harness)
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run demo:agent       # agent through the gate: once, duplicate refused, ledger 1
+npm run verify:evidence  # both independent receipt verifiers (Node + Python)
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
 npm run verify:receipts:py  # independent Python receipt verifier
 ```
+
+Full testing guide: [`docs/TESTING.md`](docs/TESTING.md) — Playwright
+user-side proof (local harness, labelled as such; not live Atlassian
+evidence), the bypass/binding security suite, evidence-verifier
+tamper checks, and the GitHub Actions jobs that run all of it on every
+push. One honest repo-vs-production note: the 21 Dec 2026 security
+suite found and fixed a permit binding gap (currency/purpose were not
+binding-checked; a USD permit could execute under an ALLOW-shaped EUR
+re-check) in `src/core/permit.js`. That hardening is in this repo and
+covered by `test/security-binding.test.js`; production v3.14.0
+predates it and is unchanged until a deploy is approved.
 
 ## Status and remaining steps (20 Dec 2026)
 
@@ -341,7 +354,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 138/138 tests passing;
+receipt-chain verification exercised live; 142/142 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

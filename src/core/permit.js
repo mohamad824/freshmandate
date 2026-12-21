@@ -2,7 +2,7 @@
 // revocation propagation + atomic consume (concurrency-safe).
 //
 // An ALLOW verdict alone never authorizes execution. It mints a permit
-// bound to agent, action, target, amount, currency, and receipt hash,
+// bound to agent, action, target, amount, currency, purpose, and receipt hash,
 // valid for PERMIT_TTL_MS. Execution consumes the permit exactly once,
 // after re-checking the live context (TOCTOU): if the freshest verdict
 // is no longer ALLOW, or the mandate was revoked after issuance, the
@@ -46,6 +46,7 @@ export function issuePermit(result, nowMs) {
     target: r.recipientId,
     amount: r.amount,
     currency: r.currency,
+    purpose: r.purpose ?? null,
     receiptHash: r.hash,
     issuedAt: new Date(nowMs).toISOString(),
     expiresAt: new Date(nowMs + PERMIT_TTL_MS).toISOString(),
@@ -146,14 +147,19 @@ async function consumePermit({ store, permitId, nowMs, recheck, execute }) {
   } catch {
     return { executed: false, reason: 'toctou_recheck_failed', permit: current, permitBurned: true };
   }
-  // Binding first: a swapped amount/recipient/agent is the most specific
-  // refusal (it is also material mandate drift, so the fresh verdict will
-  // be HOLD — but the permit was minted for different execution values).
+  // Binding first: a swapped amount/recipient/agent/currency/purpose is
+  // the most specific refusal. Currency and purpose matter even when
+  // the re-check is ALLOW-shaped (mandate terms and the approved
+  // snapshot both moved): the permit was minted for the original
+  // execution values, so a same-amount payment in another currency or
+  // for another purpose must never ride it (21 Dec 2026 security test).
   if (fresh.receipt.mandateId !== current.mandateId
       || fresh.receipt.agentId !== current.agentId
       || fresh.receipt.action !== current.action
       || fresh.receipt.recipientId !== current.target
-      || fresh.receipt.amount !== current.amount) {
+      || fresh.receipt.amount !== current.amount
+      || fresh.receipt.currency !== current.currency
+      || (fresh.receipt.purpose ?? null) !== (current.purpose ?? null)) {
     return { executed: false, reason: 'permit_binding_mismatch', permit: current, fresh, permitBurned: true };
   }
   if (fresh.verdict !== 'ALLOW') {

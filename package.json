@@ -7,7 +7,7 @@
     "@forge/resolver": "^2.0.2",
     "react": "^18.3.1"
   },
-  "description": "FreshMandate \u2014 The Authorization Safety Layer for Autonomous AI. Approved then. Still valid now? (Codegeist 2026)",
+  "description": "FreshMandate — The Authorization Safety Layer for Autonomous AI. Approved then. Still valid now? (Codegeist 2026)",
   "engines": {
     "node": ">=20"
   },
@@ -15,16 +15,21 @@
   "private": true,
   "scripts": {
     "demo": "node src/demo.js",
-    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js test/bypass.test.js test/bypass-attack.test.js test/permit-concurrency.test.js test/receipt-verifier.test.js test/mcp-oauth-variants.test.js test/mandate-drift.test.js test/check-pipeline.test.js test/agent-execution-demo.test.js",
+    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js test/bypass.test.js test/bypass-attack.test.js test/permit-concurrency.test.js test/receipt-verifier.test.js test/mcp-oauth-variants.test.js test/mandate-drift.test.js test/check-pipeline.test.js test/agent-execution-demo.test.js test/security-binding.test.js test/e2e-sha256-shim.test.js",
     "check:docs": "node connector/check-consistency.mjs",
+    "test:e2e": "playwright test",
     "verify:receipts": "node connector/verify-receipts.mjs",
     "verify:receipts:py": "python3 connector/verify_receipts.py",
+    "verify:evidence": "npm run verify:receipts && npm run verify:receipts:py",
     "export:receipt-sample": "node connector/export-receipt-sample.mjs",
     "demo:agent": "node connector/agent-execution-demo.mjs"
   },
   "type": "module",
   "version": "3.14.0",
   "devDependencies": {
-    "@forge/cli": "^16.2.0"
+    "@forge/cli": "^16.2.0",
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "react-dom": "18.3.1"
   }
 }

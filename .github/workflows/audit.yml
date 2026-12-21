@@ -33,3 +33,27 @@ jobs:
         uses: github/codeql-action/init@v4
         with: { languages: javascript-typescript }
       - uses: github/codeql-action/analyze@v4
+  # User-side proof on every change: Playwright drives the real
+  # frontend (src/frontend/index.jsx) in Chromium against the local
+  # harness (mock Forge adapters, real core engine). Labelled local
+  # harness in the page itself; not live Atlassian evidence.
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+      - name: Upload e2e artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: e2e/artifacts/
+          if-no-files-found: ignore
+          retention-days: 14

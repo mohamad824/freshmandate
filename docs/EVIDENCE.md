@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.14.0 (development v3.10.0), 138/138 tests;
+App: FreshMandate, production v3.14.0 (development v3.10.0), 142/142 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
