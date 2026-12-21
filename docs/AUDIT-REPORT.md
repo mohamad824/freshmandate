@@ -3,7 +3,8 @@
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
-Production v3.14.0 (21 Dec 2026 second-operator identity build, below), install
+Production v3.15.0 (21 Dec 2026 permit currency/purpose binding deploy, below;
+second-operator identity build was v3.14.0), install
 Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools),
 not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
@@ -231,3 +232,5 @@ Production v3.14.0 / development v3.10.0 second-operator identity build 21 Dec 2
 Second-operator live check 21 Dec 2026: labelled attester account (distinct authenticated account, same operator) ran KAN-4 freshness check, HOLD 12/14 failing agent_scope_binding + no_open_blockers, check only, no execution/approval. Distinct account proven live; distinct human not claimed.
 
 Testing hardening 21 Dec 2026 (repo only, no deploy; production v3.14.0 / development v3.10.0 and installations unchanged): Playwright e2e harness (`npm run test:e2e`, 2 tests) bundles the real frontend + core engine in Chromium behind labelled mock Forge adapters — panel HOLD 13/14 then receipt chain VERIFIED, Judge Demo Mode bypass blocked then ALLOW authorized; local harness, not live Atlassian evidence. New security suite found and fixed a permit binding gap: currency/purpose were not binding-checked, so a USD permit executed under an ALLOW-shaped EUR re-check; `src/core/permit.js` now binds both, with ALLOW-shaped swap, re-issue replay, and forged-permit tests (`test/security-binding.test.js`). Evidence tamper copies (amount flip, verdict flip) rejected by both independent verifiers, exit 1; `npm run verify:evidence` runs both. GitHub Actions gained an e2e job beside the existing audit job. Tests 142/142, check:docs ok. `npm audit` locally blocked by registry policy (403 policy_denied) — no local audit verdict claimed; OSV-Scanner runs in CI.
+
+Permit currency/purpose binding deploy 21 Dec 2026: production v3.15.0 / development v3.11.0 deployed from the same source (minor, scope unchanged), installations Up-to-date on both production sites, forge lint 0 errors / 1 frozen-permissions warning. The testing-hardening fix above is now in production; tests 142/142, Playwright 2/2 local harness, CI green.

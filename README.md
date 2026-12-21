@@ -10,7 +10,7 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
-**Current state (21 Dec 2026):** production v3.14.0, development v3.10.0,
+**Current state (21 Dec 2026):** production v3.15.0, development v3.11.0,
 142/142 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
@@ -27,6 +27,42 @@ production deploy each execute once; another operator's agent reusing
 the approval is HOLD; after the deploy mandate is revoked the automatic
 deploy is rejected `permit_revoked`, executor 0; ledger and deployments
 stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled attester account, a different authenticated Atlassian user account printed as `Authenticated operator: other-user`, ran the KAN-4 freshness check and received HOLD 12/14, failing `agent_scope_binding` and `no_open_blockers` (KAN-6 still open) — it cannot reuse the approver-bound approval. Distinct authenticated account only; the test attester is operated by the same person, and no distinct-human claim is made.
+
+## Latest evidence (21 Dec 2026)
+
+- **Production v3.15.0 deployed 21 Dec 2026** (development v3.11.0, same
+  source; scope unchanged, minor version). Installations Up-to-date on
+  both production sites (one-atlas-h3p9x.atlassian.net,
+  mzul7734.atlassian.net); `forge install --upgrade` confirms each is
+  already at the latest version. This deploy carries the permit
+  currency/purpose binding security fix found by the 21 Dec security
+  suite (a USD permit could previously execute under an ALLOW-shaped
+  EUR re-check; `src/core/permit.js` now binds both,
+  `test/security-binding.test.js`).
+- **Revocation kills outstanding permits:** after the deploy mandate is
+  revoked, the automatic deploy is rejected `permit_revoked`, executor
+  0 (`npm run demo:agent` step 6).
+- **Second-operator attester HOLD live:** the labelled attester account
+  (a different authenticated Atlassian account, operated by the same
+  person — distinct account proven, distinct human not claimed) ran
+  the KAN-4 check and received HOLD 12/14, failing
+  `agent_scope_binding` and `no_open_blockers`.
+- **Single-use permit:** duplicate execution refused
+  `permit_already_used` (ledger stays 1); 100 concurrent attempts on
+  one permit yield exactly 1 executor, 99 refused
+  (`test/permit-concurrency.test.js`).
+- **Multi-action gate:** approved supplier payment and approved
+  production deploy each execute once through the same gate; another
+  operator's agent reusing the approval is HOLD, executor 0.
+- **Reproduce:** `npm run verify:evidence` (two independent receipt
+  verifiers), `npm run demo:agent`, `npm run test:e2e` (Playwright
+  2/2, local harness with labelled mock Forge adapters — not live
+  Atlassian evidence), `npm test` (142/142). GitHub Actions audit +
+  e2e pipeline green on main.
+- **Honest limits:** the ledger and deployment registry are local,
+  labelled consequential sinks for reproduction — no external payment
+  or real production deploy is made or claimed; the second operator
+  is a distinct test account, not another human.
 
 ## Security checklist — reproduce it
 
@@ -83,7 +119,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 142/142 tests passing; development v3.10.0, production v3.14.0.
+- 142/142 tests passing; development v3.11.0, production v3.15.0.
 - Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -329,8 +365,9 @@ push. One honest repo-vs-production note: the 21 Dec 2026 security
 suite found and fixed a permit binding gap (currency/purpose were not
 binding-checked; a USD permit could execute under an ALLOW-shaped EUR
 re-check) in `src/core/permit.js`. That hardening is in this repo and
-covered by `test/security-binding.test.js`; production v3.14.0
-predates it and is unchanged until a deploy is approved.
+covered by `test/security-binding.test.js`; deployed to production
+v3.15.0 (development v3.11.0) on 21 Dec 2026, installations
+Up-to-date on both production sites.
 
 ## Status and remaining steps (20 Dec 2026)
 

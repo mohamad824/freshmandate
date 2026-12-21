@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.14.0 (development v3.10.0), 142/142 tests;
+App: FreshMandate, production v3.15.0 (development v3.11.0), 142/142 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
@@ -578,3 +578,22 @@ stored by either script.
   distinct authenticated account, not a distinct human — the labelled
   test attester account is operated by the same person, and a real
   other-human scenario remains unproven until another person runs it.
+
+- 21 Dec 2026 permit currency/purpose binding fix deployed:
+  production v3.15.0 and development v3.11.0 deployed from the same
+  source (minor version, scope unchanged, forge lint 0 errors / 1
+  frozen-permissions warning). `forge install list` shows all
+  installations Up-to-date (major 3): production on
+  one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net,
+  development on one-atlas-h3p9x.atlassian.net and
+  freshmandate.atlassian.net; `forge install --upgrade` on both
+  production sites reports already at the latest version. The deploy
+  carries the security-suite fix: permit currency and purpose are now
+  binding-checked at execution (`src/core/permit.js`,
+  `test/security-binding.test.js`), closing the ALLOW-shaped
+  currency-swap path. Tests 142/142, Playwright e2e 2/2 (local
+  harness, labelled mock Forge adapters, not live Atlassian
+  evidence), `npm run verify:evidence` ok, GitHub Actions green.
+  Honest scope unchanged: ledger/deployment sinks are local and
+  labelled; the second operator is a distinct test account operated
+  by the same person, not another human.
