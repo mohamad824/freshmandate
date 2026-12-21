@@ -192,7 +192,7 @@ async function prepare(forceNew, variant = 'bb-scopes') {
     console.log('PENDING_FLOW=yes (refusing a second DCR; this is the one clean flow)');
     console.log(`CREATED_AT=${existing.createdAt}`);
     console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(existing.authorizeUrl)}`);
-    console.log(`AUTHORIZE_URL_FULL=in 0600 state file ${STATE_PATH} (authorizeUrl field; never logged)`);
+    console.log('AUTHORIZE_URL_FULL=in the 0600 state file (authorizeUrl field; path and URL never logged)');
     console.log('Use exchange with the callback URL from THIS authorize URL, or prepare --force-new to abandon it.');
     return;
   }
@@ -244,9 +244,9 @@ async function prepare(forceNew, variant = 'bb-scopes') {
   console.log(`RESOURCE=${RESOURCE}`);
   console.log(`REDIRECT_URI=${REDIRECT_URI}`);
   console.log(`SCOPE=${SCOPES.join(' ')}`);
-  console.log(`STATE_FILE=${STATE_PATH}`);
+  console.log('STATE_FILE=0600 state file outside repo (path never logged)');
   console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(authorize.toString())}`);
-  console.log(`AUTHORIZE_URL_FULL=in 0600 state file ${STATE_PATH} (authorizeUrl field; never logged)`);
+  console.log('AUTHORIZE_URL_FULL=in the 0600 state file (authorizeUrl field; path and URL never logged)');
 }
 
 async function mcpCall(token, sessionId, payload) {
@@ -395,7 +395,7 @@ try {
     else {
       console.log(`PENDING_FLOW=${flow.consumed ? 'consumed' : 'yes'} CREATED_AT=${flow.createdAt} VARIANT=${flow.variant ?? 'bb-scopes'}`);
       console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(flow.authorizeUrl)}`);
-      console.log(`AUTHORIZE_URL_FULL=in 0600 state file ${STATE_PATH} (authorizeUrl field; never logged)`);
+      console.log('AUTHORIZE_URL_FULL=in the 0600 state file (authorizeUrl field; path and URL never logged)');
     }
   } else if (mode === 'exchange') {
     const url = rest.find((a) => !a.startsWith('--'));

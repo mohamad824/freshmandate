@@ -299,9 +299,14 @@ exists (operator reads `authorizeUrl` from there to open the consent
 browser; it is never logged). Two regression tests in
 `test/mcp-oauth-variants.test.js`: the redactor withholds
 state/challenge/code/token/fragment values, and the `status` CLI
-prints only the redacted form. Suite 148/148 -> 150/150. Alert
-closure is verified on the CI run for this commit (CodeQL re-analysis
-on push), not assumed.
+prints only the redacted form. Suite 148/148 -> 150/150. CI run
+50767457093 (commit 510b283) re-analyzed and marked alert #1
+**fixed** — and raised alerts #2-#5 on the new pointer lines, which
+printed the state-file path (`FM_OAUTH_STATE` env access taints as
+sensitive data for `js/clear-text-logging`; one was the pre-existing
+`STATE_FILE=` print). Follow-up commit removes every state-path
+print (static pointer text only); closure of #2-#5 is verified on
+that commit's CI run, not assumed.
 
 ### OSV 19 -> 17: production finding fixed, dev shrinkwrap remainder
 
@@ -383,5 +388,7 @@ train ignoring it. That trade-off is recorded here, not hidden.
 - `npm run check:docs`: ok, test claim 150 (README/EVIDENCE/
   JUDGE-REPRODUCTION/TESTING synced; dated historical entries keep
   their original counts).
-- Gitleaks/Semgrep/CodeQL/OSV-Scanner re-run in CI on this commit;
-  results recorded in the commit/CI check after push.
+- CI run 50767457093 (commit 510b283): audit + e2e jobs success
+  (Gitleaks, OSV-Scanner, Semgrep, CodeQL steps all ran); CodeQL
+  alert #1 fixed, #2-#5 raised on state-path prints and fixed in
+  the follow-up commit (above), whose CI run is the closure check.
