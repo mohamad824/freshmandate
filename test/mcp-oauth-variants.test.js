@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   VARIANTS, variantConfig, buildAuthorizeParams, buildTokenParams,
+  redactUrlForLog,
 } from '../connector/mcp-oauth-flow.mjs';
 
 const RESOURCE = 'https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77';
@@ -165,4 +166,43 @@ test('exchange with drifted scope label refuses before consuming; valid shape co
   assert.notEqual(r2.code, 0); // loopback token endpoint refuses: no token, no claim
   assert.match(r2.out, /FLOW_STATE=deleted/);
   assert.equal(existsSync(valid), false);
+});
+
+// Clear-text-logging regression (21 Dec 2026, CodeQL alert #1): the
+// operator log must never carry OAuth state, PKCE challenge/verifier,
+// authorization code, client secret, or tokens from an authorize URL.
+test('redactUrlForLog withholds every query value and the fragment', () => {
+  const url = 'https://auth.example.invalid/authorize?response_type=code'
+    + '&client_id=client-x&state=state-secret-value'
+    + '&code_challenge=challenge-secret-value&code_challenge_method=S256'
+    + '&code=code-secret-value&access_token=token-secret-value'
+    + '#fragment-secret-value';
+  const redacted = redactUrlForLog(url);
+  for (const secret of ['state-secret-value', 'challenge-secret-value',
+    'code-secret-value', 'token-secret-value', 'fragment-secret-value',
+    'client-x']) {
+    assert.equal(redacted.includes(secret), false, `leaked ${secret}`);
+  }
+  assert.match(redacted,
+    /^https:\/\/auth\.example\.invalid\/authorize\?response_type=REDACTED&/);
+  assert.match(redacted, /state=REDACTED/);
+  assert.match(redacted, /code_challenge=REDACTED/);
+  assert.equal(redactUrlForLog('not a url'), '<unparseable URL withheld>');
+  assert.equal(redactUrlForLog('https://example.invalid/plain'),
+    'https://example.invalid/plain');
+});
+
+test('status CLI prints only the redacted authorize URL', () => {
+  const path = syntheticState({
+    authorizeUrl: 'https://auth.example.invalid/authorize'
+      + '?state=state-secret-value&code_challenge=challenge-secret-value',
+  });
+  const out = execFileSync(process.execPath,
+    ['connector/mcp-oauth-flow.mjs', 'status'],
+    { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8',
+      env: { ...process.env, FM_OAUTH_STATE: path } });
+  assert.match(out, /AUTHORIZE_URL_REDACTED=https:\/\/auth\.example\.invalid/);
+  assert.match(out, /state=REDACTED/);
+  assert.equal(out.includes('state-secret-value'), false);
+  assert.equal(out.includes('challenge-secret-value'), false);
 });

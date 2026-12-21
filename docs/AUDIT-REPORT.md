@@ -11,12 +11,17 @@ Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
 
-- Static (21 Dec 2026 seven-item audit, below): Gitleaks no leaks and
-  Semgrep 0 findings in CI run 50758119527; OSV reports 19 known
-  vulnerabilities in 10 transitive packages (mostly dev-only via
-  @forge/cli; `prosemirror-view` also arrives via @forge/bridge and
-  @forge/react) and CodeQL has 1 open alert — item 4 is therefore
-  recorded as FAIL, not hidden behind the green CI job.
+- Static (21 Dec 2026 seven-item audit below, then the same-day
+  security-findings fix at the end of this report): Gitleaks no leaks
+  and Semgrep 0 findings in CI run 50758119527. OSV went 19 known
+  vulnerabilities in 10 package instances -> 17 in 8, all remaining
+  dev-only inside @forge/cli's shrinkwrap (the one production-reachable
+  finding, `prosemirror-view` via @forge/bridge/@forge/react, is fixed
+  by override to 1.42.3); CodeQL alert #1 (`js/clear-text-logging`)
+  is fixed by redacting authorize-URL query values in operator logs,
+  with regression tests (150/150). Item 4 of the seven-item audit
+  stays recorded as FAIL for that audit's base commit; the fix section
+  below is the before -> after record, not a rewrite of it.
 - Authorization/crypto/adversarial: test/bypass.test.js (forged/missing agent
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,
@@ -265,3 +270,118 @@ through the signed link end to end; Playwright is a labelled local
 harness; ledger/deployment sinks are local; not production-ready
 claimed. The item-4 findings need a dependency-update + redeploy
 decision by the owner; they are not fixed by this documentation audit.
+
+## Security-findings fix — 21 Dec 2026
+
+Owner-approved fix of the item-4 findings above. Repo only: no Forge
+deploy in this change (production v3.15.0 / development v3.11.0 and
+installations unchanged; the next deploy, expected minor v3.16.0,
+carries it), no manifest/scope/installation-link/video change
+(`git diff manifest.yml` empty). Nothing was dismissed or hidden:
+CodeQL was fixed in code, OSV was reduced where a safe version is
+reachable, and the unreachable remainder is itemized below.
+
+### CodeQL #1 `js/clear-text-logging` (high) — fixed in code
+
+Before: `connector/mcp-oauth-flow.mjs` printed the full authorize URL
+(`AUTHORIZE_URL=...`) in `prepare` (new + pending flow) and `status`;
+the URL carries OAuth `state` and the PKCE `code_challenge` (the
+verifier, client secret, authorization code, and tokens were never
+printed). The legacy `connector/mcp-external-check.mjs` had the same
+print in its refused full-flow path.
+
+After: new exported `redactUrlForLog()` renders endpoint + query
+parameter names with every value withheld (`state=REDACTED`,
+`code_challenge=REDACTED`, ...) and drops the fragment; all four
+print sites log `AUTHORIZE_URL_REDACTED=...` plus a pointer to the
+0600 state file, which is now the only place the full authorize URL
+exists (operator reads `authorizeUrl` from there to open the consent
+browser; it is never logged). Two regression tests in
+`test/mcp-oauth-variants.test.js`: the redactor withholds
+state/challenge/code/token/fragment values, and the `status` CLI
+prints only the redacted form. Suite 148/148 -> 150/150. Alert
+closure is verified on the CI run for this commit (CodeQL re-analysis
+on push), not assumed.
+
+### OSV 19 -> 17: production finding fixed, dev shrinkwrap remainder
+
+Measured locally against the OSV API (`api.osv.dev` querybatch over
+every unique name@version in `package-lock.json`; `npm audit` is
+blocked by registry policy, 403 `policy_denied`, so no npm-audit
+verdict is claimed). Before: 19 vulnerability instances in 10
+package instances (1 Critical, 9 High, 8 Medium, 1 Low), matching
+the CI OSV-Scanner step. After: 17 instances in 8 package instances,
+every one `dev: true` in the lockfile.
+
+Fixed:
+- `prosemirror-view` 1.41.5 + 1.41.9 -> **1.42.3** (GHSA-c8x8-7fp4-3x9w,
+  High, paste-handling XSS; the only production-reachable finding,
+  via @forge/bridge/@forge/react -> @atlaskit/editor-prosemirror,
+  which pins it exactly). `package.json` override
+  `"prosemirror-view": "1.42.3"` (the advisory's fixed version,
+  minimal change); the two copies dedupe to one, with nested
+  `prosemirror-model` 1.25.13. `npm ci` 1113 -> 1111 packages.
+- `npm update` (no `--force`) refreshed in-range transitive patches:
+  @atlaskit adf-schema 57.8.1 -> 57.9.1, editor-prosemirror
+  9.1.0 -> 9.1.1, adf-utils, select, navigation-system, avatar,
+  analytics-next, @babel generator/parser 7.29.20 -> 7.29.21,
+  glob/minimatch 11.0.18 -> 11.0.20, and similar; lockfile root
+  version synced 3.14.0 -> 3.15.0. No direct dependency major moved
+  (react stays 18.3.1; @forge/* unchanged).
+
+Not reachable — all inside @forge/cli 16.2.0 (the latest CLI) and
+its bundled `npm-shrinkwrap.json`: npm overrides do not rewrite a
+shrinkwrapped subtree. Proven three ways on 21 Dec 2026: overrides
+for each package below were added and `npm ls` marked them
+"overridden" while keeping the shrinkwrapped versions; deleting the
+lock entries + `node_modules` and reinstalling restored the same
+versions; a fresh scratch install of only @forge/cli with the same
+overrides (also with `--no-package-lock`) resolved identically. The
+ineffective overrides were removed again rather than left as dead
+config. These are devDependencies only — @forge/cli is the
+operator's lint/deploy tool (`node_modules/.bin/forge`), is not
+imported by `src/`, `connector/`, or `e2e/`, and is not in the
+deployed Forge bundle. Removing it from the repo would only move the
+same CLI outside the lockfile (hiding, not fixing) and would break
+the documented lint/deploy workflow, so it stays, itemized:
+
+| Package | Locked | Findings | Fixed in | Exposure here |
+|---|---|---|---|---|
+| cross-spawn | 7.0.6 | GHSA-ghv9-86vm-4v8m (Critical), GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (High) | 7.1.1 | Windows batch-file command/argument injection; operator + CI are Linux |
+| websocket-driver | 0.8.0 | 5x High (GHSA-7487-9gcw-9w8w, GHSA-j7r2-xppq-m353, GHSA-mxfr-rg9v-vp3c, GHSA-pgmr-8h6h-x8vv, GHSA-v674-7268-hvqh) | 0.8.3 | sockjs under @forge/tunnel's webpack-dev-server; local tunnel only, not run against production |
+| css-what | 6.2.2 | 3x Medium (GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff) | 8.1.0 | pretty-error/renderkid error rendering inside the bundler |
+| semver | 6.3.1 + 7.8.5 | GHSA-rfgr-cjwv-66j6 (Medium) x2 | 6.3.2 / 7.8.6 | ReDoS in range parsing, CLI-internal inputs |
+| minimatch | 10.2.6 | GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (Medium) | 11.0.8 | readdir-glob under archiver (CLI packaging) |
+| terser | 5.51.2 | GHSA-6jpm-p5cq-9q44 (Medium) | 5.51.3 | input sourcemap `sourcesContent` leak while minifying own code |
+| diff | 7.0.0 | GHSA-73rr-hh4g-fpgx (Low) | 8.0.3 | DoS in parsePatch/applyPatch, CLI-internal |
+
+Residual risk: an attacker who can already run code or feed crafted
+inputs to the operator's local Forge CLI (or a Windows operator
+spawning batch files through it) could reach these; the deployed
+app, its users, and CI (Linux, no tunnel) do not execute them with
+attacker input. They clear when Atlassian publishes a @forge/cli
+with a refreshed shrinkwrap; re-check on each CLI release. The CI
+OSV step stays `continue-on-error` while this remainder exists —
+the step still runs and reports; making it blocking now would fail
+every push on an upstream shrinkwrap we cannot change, which would
+train ignoring it. That trade-off is recorded here, not hidden.
+
+### Verification (21 Dec 2026, this change)
+
+- `npm ci --no-audit --no-fund`: exit 0, 1111 packages from the new
+  lockfile (one earlier test run failed with `ENOSPC` from a full
+  `/tmp` tmpfs — scratch cleaned, rerun clean; not a code failure).
+- `npm test`: **150/150 pass** (148 + 2 redaction regression tests).
+- `npm run test:security`: 6/6. `npm run verify:evidence`: both
+  independent verifiers `ok: true`.
+- `forge lint` (Forge HOME as in item 3): 0 errors, 1 warning (the
+  same frozen-permissions egress warning), 0 approvals.
+- `npm run test:e2e`: 2/2 passed (local harness, labelled; bundles
+  the real frontend with the updated Atlaskit/prosemirror tree).
+- OSV API re-query after `npm ci`: 17 instances / 8 packages, all
+  dev-only, exactly the table above; `prosemirror-view` clean.
+- `npm run check:docs`: ok, test claim 150 (README/EVIDENCE/
+  JUDGE-REPRODUCTION/TESTING synced; dated historical entries keep
+  their original counts).
+- Gitleaks/Semgrep/CodeQL/OSV-Scanner re-run in CI on this commit;
+  results recorded in the commit/CI check after push.

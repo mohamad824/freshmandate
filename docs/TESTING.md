@@ -11,7 +11,7 @@ core engine behind mock Forge adapters. Live-site proof (Jira panel,
 Rovo, MCP, Teamwork Graph, installations) is the dated record in
 [`docs/EVIDENCE.md`](EVIDENCE.md); the harness never substitutes for it.
 
-## 1. Unit + security suite — `npm test` (148/148)
+## 1. Unit + security suite — `npm test` (150/150)
 
 Node's built-in test runner, zero test-framework dependencies. The
 security-relevant files:

@@ -11,7 +11,7 @@ Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
 **Current state (21 Dec 2026):** production v3.15.0, development v3.11.0,
-148/148 tests, installations Up-to-date (major 3; installation link
+150/150 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
@@ -39,6 +39,29 @@ stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled atte
   suite (a USD permit could previously execute under an ALLOW-shaped
   EUR re-check; `src/core/permit.js` now binds both,
   `test/security-binding.test.js`).
+- **Security-findings fix (21 Dec 2026, repo only — not yet deployed;
+  production v3.15.0 unchanged, next deploy carries it):** the seven-item
+  audit's item-4 findings were fixed, not dismissed. CodeQL alert #1
+  (`js/clear-text-logging`, authorize URL with OAuth state + PKCE
+  challenge printed by the operator CLI) is fixed by redacting every
+  query value in operator logs (`redactUrlForLog` in
+  `connector/mcp-oauth-flow.mjs`, also used by the legacy
+  `connector/mcp-external-check.mjs`); the full authorize URL now lives
+  only in the 0600 state file, with two regression tests (150/150).
+  OSV went 19 known vulnerabilities / 10 package instances
+  (1 Critical, 9 High, 8 Medium, 1 Low) -> 17 / 8, all remaining
+  dev-only: `prosemirror-view` (the only production-reachable finding,
+  via @forge/bridge/@forge/react) is pinned by npm override to the
+  fixed 1.42.3 (GHSA-c8x8-7fp4-3x9w), and `npm update` refreshed
+  Atlaskit/Babel transitive patches. The remaining 17 are inside
+  @forge/cli 16.2.0's own `npm-shrinkwrap.json` (latest CLI; npm
+  overrides cannot rewrite a shrinkwrapped subtree — proven by a fresh
+  scratch install), are devDependencies only, and are not in the
+  deployed Forge bundle; they clear only when Atlassian ships a CLI
+  with a refreshed shrinkwrap. Detail: `docs/AUDIT-REPORT.md`
+  (Security-findings fix — 21 Dec 2026). Gitleaks no leaks, Semgrep 0
+  findings (CI). Manifest, scopes, installation link, and video
+  unchanged.
 - **Revocation kills outstanding permits:** after the deploy mandate is
   revoked, the automatic deploy is rejected `permit_revoked`, executor
   0 (`npm run demo:agent` step 6).
@@ -69,7 +92,7 @@ stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled atte
 - **Reproduce:** `npm run verify:evidence` (two independent receipt
   verifiers), `npm run demo:agent`, `npm run test:security`, `npm run test:e2e` (Playwright
   2/2, local harness with labelled mock Forge adapters — not live
-  Atlassian evidence), `npm test` (148/148). GitHub Actions audit +
+  Atlassian evidence), `npm test` (150/150). GitHub Actions audit +
   e2e pipeline green on main.
 - **Honest limits:** the ledger and deployment registry are local,
   labelled consequential sinks for reproduction — no external payment
@@ -131,7 +154,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 148/148 tests passing; development v3.11.0, production v3.15.0.
+- 150/150 tests passing; development v3.11.0, production v3.15.0.
 - Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -207,7 +230,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 148/148 tests passing, including named proofs
+permit binding swap. 150/150 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -296,7 +319,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-148/148 tests, `check:docs` ok,
+150/150 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -360,7 +383,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 148/148 unit + security tests
+npm test                 # 150/150 unit + security tests
 npm run test:e2e         # Playwright: real frontend + core in Chromium (local harness)
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run demo:agent       # agent through the gate: once, duplicate refused, ledger 1
@@ -403,7 +426,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 148/148 tests passing;
+receipt-chain verification exercised live; 150/150 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

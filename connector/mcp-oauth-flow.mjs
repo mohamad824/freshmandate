@@ -18,11 +18,16 @@
 // Usage:
 //   node connector/mcp-oauth-flow.mjs prepare
 //     -> discovers AS metadata, registers ONE DCR client, prints
-//        AUTHORIZE_URL=... Open it in a browser signed in to Atlassian,
+//        AUTHORIZE_URL_REDACTED=... (query values withheld: the URL
+//        carries OAuth state + PKCE challenge, so it is never logged
+//        in clear text — CodeQL js/clear-text-logging). The full URL
+//        lives only in the 0600 state file (authorizeUrl field); the
+//        operator reads it from there and opens it in a browser
+//        signed in to Atlassian,
 //        pick the FreshMandate site, approve consent. The browser lands
 //        on the Pages callback showing the full callback URL.
 //   node connector/mcp-oauth-flow.mjs status
-//     -> re-prints the SAME pending AUTHORIZE_URL (never a new flow).
+//     -> re-prints the SAME pending flow, redacted (never a new flow).
 //   node connector/mcp-oauth-flow.mjs exchange '<callback_url>'
 //     -> verifies state, exchanges the code once, then MCP initialize,
 //        tools/list, and tools/call for all four FreshMandate tools.
@@ -34,8 +39,9 @@
 //   node connector/mcp-oauth-flow.mjs prepare --force-new
 //     -> abandon a pending/expired flow and register a fresh one.
 //
-// Never prints the authorization code, PKCE verifier, client secret, or
-// any token. Tokens live in process memory only and are not persisted.
+// Never prints the authorization code, PKCE verifier, client secret, any
+// token, or the authorize URL's query values (state + PKCE challenge).
+// Tokens live in process memory only and are not persisted.
 import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -140,6 +146,20 @@ export function buildDcrBody(cfg, redirectUri) {
     scope: cfg.scopes.join(' '),
   };
 }
+// Log-safe URL rendering (21 Dec 2026, CodeQL js/clear-text-logging
+// alert #1): the operator log must never carry OAuth state, PKCE
+// challenge/verifier, authorization code, client secret, or tokens.
+// Every query value is withheld (param names + endpoint stay, so the
+// log still shows the request shape) and the fragment is dropped.
+// The full authorize URL is available only from the 0600 state file.
+export function redactUrlForLog(rawUrl) {
+  let url;
+  try { url = new URL(rawUrl); } catch { return '<unparseable URL withheld>'; }
+  const names = [...url.searchParams.keys()];
+  const query = names.length ? `?${names.map((n) => `${n}=REDACTED`).join('&')}` : '';
+  return `${url.origin}${url.pathname}${query}`;
+}
+
 const STATE_PATH = process.env.FM_OAUTH_STATE
   ?? join(homedir(), '.cache', 'freshmandate-mcp-oauth', 'state.json');
 const TOOLS = [
@@ -171,7 +191,8 @@ async function prepare(forceNew, variant = 'bb-scopes') {
   if (existing && !existing.consumed && !forceNew) {
     console.log('PENDING_FLOW=yes (refusing a second DCR; this is the one clean flow)');
     console.log(`CREATED_AT=${existing.createdAt}`);
-    console.log(`AUTHORIZE_URL=${existing.authorizeUrl}`);
+    console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(existing.authorizeUrl)}`);
+    console.log(`AUTHORIZE_URL_FULL=in 0600 state file ${STATE_PATH} (authorizeUrl field; never logged)`);
     console.log('Use exchange with the callback URL from THIS authorize URL, or prepare --force-new to abandon it.');
     return;
   }
@@ -224,7 +245,8 @@ async function prepare(forceNew, variant = 'bb-scopes') {
   console.log(`REDIRECT_URI=${REDIRECT_URI}`);
   console.log(`SCOPE=${SCOPES.join(' ')}`);
   console.log(`STATE_FILE=${STATE_PATH}`);
-  console.log(`AUTHORIZE_URL=${authorize.toString()}`);
+  console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(authorize.toString())}`);
+  console.log(`AUTHORIZE_URL_FULL=in 0600 state file ${STATE_PATH} (authorizeUrl field; never logged)`);
 }
 
 async function mcpCall(token, sessionId, payload) {
@@ -372,7 +394,8 @@ try {
     if (!flow) console.log('PENDING_FLOW=no');
     else {
       console.log(`PENDING_FLOW=${flow.consumed ? 'consumed' : 'yes'} CREATED_AT=${flow.createdAt} VARIANT=${flow.variant ?? 'bb-scopes'}`);
-      console.log(`AUTHORIZE_URL=${flow.authorizeUrl}`);
+      console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(flow.authorizeUrl)}`);
+      console.log(`AUTHORIZE_URL_FULL=in 0600 state file ${STATE_PATH} (authorizeUrl field; never logged)`);
     }
   } else if (mode === 'exchange') {
     const url = rest.find((a) => !a.startsWith('--'));

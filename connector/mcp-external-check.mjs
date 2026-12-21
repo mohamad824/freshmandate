@@ -12,7 +12,8 @@
 // an installation where the toggle is Enabled; the consent site picker
 // only lists such installations. This script holds the PKCE verifier and
 // any client secret in process memory only and never prints a token,
-// code, or secret — only the authorize URL and the returned tool names.
+// code, or secret — only a redacted authorize URL (query values
+// withheld, state + PKCE challenge never logged) and tool names.
 //
 // SUPERSEDED for the consent flow by connector/mcp-oauth-flow.mjs
 // (prepare/exchange split, bb-scopes variant, Pages callback). This
@@ -28,6 +29,7 @@
 //   node connector/mcp-oauth-flow.mjs prepare|status|exchange ...  # consent flow
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import { redactUrlForLog } from './mcp-oauth-flow.mjs';
 
 const APP_ID = '3c3eabf3-c02b-4164-aeaa-667050679f77';
 const RESOURCE = `https://mcp.atlassian.com/forge/${APP_ID}`;
@@ -174,8 +176,8 @@ async function main() {
     // authorize and token exchange. For the split prepare/exchange flow
     // with the GitHub Pages callback, use connector/mcp-oauth-flow.mjs.
   }).toString();
-  console.log(`AUTHORIZE_URL=${authorize.toString()}`);
-  console.log('Open AUTHORIZE_URL in a browser signed in to Atlassian, pick a site where FreshMandate is installed AND "Expose tools to MCP-compatible apps" is Enabled, and approve consent.');
+  console.log(`AUTHORIZE_URL_REDACTED=${redactUrlForLog(authorize.toString())}`);
+  console.log('Open the full authorize URL (held in memory by this legacy flow; use mcp-oauth-flow.mjs prepare, whose 0600 state file carries it) in a browser signed in to Atlassian, pick a site where FreshMandate is installed AND "Expose tools to MCP-compatible apps" is Enabled, and approve consent.');
 
   const code = await waitForCode(state);
   const token = await exchangeCode(as, client, code, verifier);
