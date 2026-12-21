@@ -94,10 +94,12 @@ export function checkConsistency(root = process.cwd()) {
   let judge = '';
   try { judge = read('docs/JUDGE-REPRODUCTION.md'); } catch { problems.push('docs/JUDGE-REPRODUCTION.md missing'); }
   if (judge) {
-    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.9.0', '134/134', 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
+    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.9.0', '137/137', 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
       if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
     if (!/authenticated external MCP `tools\/list`[^\n]*proven 20 Dec 2026/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP proven 20 Dec 2026');
   }
+  for (const needle of ['production deploy', 'permit_revoked', "another operator's agent"])
+    if (!readme.includes(needle)) problems.push(`README missing multi-action wording: ${needle}`);
   try { read('connector/agent-execution-demo.mjs'); read('test/agent-execution-demo.test.js'); }
   catch { problems.push('agent integration demo/test missing'); }
   // Security checklist (20 Dec 2026) must stay on the README front page:

@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.13.0 (development v3.9.0), 134/134 tests;
+App: FreshMandate, production v3.13.0 (development v3.9.0), 137/137 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
@@ -517,3 +517,21 @@ stored by either script.
   brand-new but not empty; no UI click on that site is claimed.
   Earlier entries recording clean-site install as not proven are
   dated history superseded for the CLI path only.
+
+- 21 Dec 2026 multi-action agent demo (no browser, no deploy): `npm run
+  demo:agent` now runs six steps across two consequential action kinds.
+  Approved supplier payment executes once (duplicate
+  `permit_already_used`, ledger 1); drift and SOP-drift TOCTOU attempts
+  HOLD with executor 0; approved production deploy by the bound
+  `agent:deploy-bot` under its own mandate executes once (deployments 1);
+  another operator's agent reusing that approval is HOLD
+  (`agent_scope_binding`, no permit, executor 0); after the deploy
+  mandate is revoked, the outstanding permit dies and the automatic
+  deploy is rejected `permit_revoked` with fresh verdict REAPPROVE and
+  executor 0. Receipt chain OK (10 receipts). Honest scope: ledger and
+  deployment registry are local consequential sinks for reproduction —
+  no external payment, no real production deploy, and no other human
+  user is claimed; the "other operator" step is a second agent identity
+  in the demo. Connector/test/docs only: production v3.13.0 and
+  development v3.9.0 app code unchanged, so prod/dev consistency is
+  preserved without a redeploy. Tests 137/137, `check:docs` ok.

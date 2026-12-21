@@ -1,12 +1,12 @@
 # FreshMandate — Judge reproduction summary
 
-Current state, 20 Dec 2026:
+Current state, 21 Dec 2026:
 
 | Item | Value |
 |---|---|
 | Package / production | v3.13.0 |
 | Development environment | v3.9.0 (Forge environment counter; same submitted source line) |
-| Tests | 134/134 |
+| Tests | 137/137 |
 | Demo video | https://youtu.be/CZ2mOzyg7m4 |
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
@@ -30,23 +30,31 @@ npm run verify:receipts:py
 
 Expected results:
 
-- `npm test`: **134/134 pass**, including 100 concurrent permit attempts ->
+- `npm test`: **137/137 pass**, including 100 concurrent permit attempts ->
   exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
   -> HOLD at 14/14 rules, and the agent integration demo below.
-- `npm run check:docs`: `ok: true`, version `3.13.0`, test claim `134`.
+- `npm run check:docs`: `ok: true`, version `3.13.0`, test claim `137`.
 - `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
   mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
   reapproval recovery to ALLOW, bypass/revocation reuse refused, and
   execution-time drift HOLD.
-- `npm run demo:agent`: an autonomous payables agent proposes three actions
-  through the real execution gate:
+- `npm run demo:agent`: autonomous agents propose six actions of two
+  kinds through the real execution gate:
   1. approved payment -> ALLOW, permit issued, executed once, printed
      `duplicate=false (permit_already_used)`, ledger = 1;
   2. drifted amount/recipient -> HOLD, no permit, ledger stays 1;
   3. approved payment after SOP drift -> HOLD at TOCTOU recheck, printed
-     `reason=toctou_recheck_hold executorCalls=0`, ledger stays 1.
-  Receipt chain verifies OK. The ledger is the local consequential sink for
-  reproduction; no external payment is made or claimed.
+     `reason=toctou_recheck_hold executorCalls=0`, ledger stays 1;
+  4. approved production deploy (second action kind, second bound agent)
+     -> ALLOW, executed once, deployments = 1;
+  5. another operator's agent reusing the deploy approval -> HOLD
+     (`agent_scope_binding`), no permit, executor 0, deployments stay 1;
+  6. mandate revoked after permit minted -> automatic deploy rejected
+     `permit_revoked`, fresh verdict REAPPROVE, executor 0,
+     deployments stay 1.
+  Receipt chain verifies OK (10 receipts). The ledger and deployment
+  registry are the local consequential sinks for reproduction; no
+  external payment or real production deploy is made or claimed.
 - Both receipt verifiers independently recompute the committed sample chain
   without importing app code and exit successfully.
 

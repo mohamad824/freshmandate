@@ -10,8 +10,8 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
-**Current state (20 Dec 2026):** production v3.13.0, development v3.9.0,
-134/134 tests, installations Up-to-date (major 3; installation link
+**Current state (21 Dec 2026):** production v3.13.0, development v3.9.0,
+137/137 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
@@ -21,8 +21,12 @@ with executor 0, and two independent receipt verifiers anyone can run
 external MCP `tools/list` was **proven 20 Dec 2026** (exactly the four
 tools); the full dated MCP record is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 Judge reproduction summary: [`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTION.md)
-(`npm run demo:agent` runs an autonomous payables agent through the
-execution gate: approved action executes once, drift/TOCTOU ledger stays 1).
+(`npm run demo:agent` runs autonomous agents through the execution
+gate on two action kinds: approved supplier payment and approved
+production deploy each execute once; another operator's agent reusing
+the approval is HOLD; after the deploy mandate is revoked the automatic
+deploy is rejected `permit_revoked`, executor 0; ledger and deployments
+stay 1 each).
 
 ## Security checklist — reproduce it
 
@@ -79,7 +83,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 134/134 tests passing; development v3.9.0, production v3.13.0.
+- 137/137 tests passing; development v3.9.0, production v3.13.0.
 - Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -155,7 +159,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 134/134 tests passing, including named proofs
+permit binding swap. 137/137 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -244,7 +248,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-134/134 tests, `check:docs` ok,
+137/137 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -308,7 +312,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 134/134 unit tests
+npm test                 # 137/137 unit tests
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run demo:agent       # agent through the gate: once, duplicate refused, ledger 1
 npm run verify:receipts  # independent Node receipt verifier (sample chain)
@@ -337,7 +341,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 134/134 tests passing;
+receipt-chain verification exercised live; 137/137 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

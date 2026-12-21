@@ -214,3 +214,14 @@ agent/skill/MCP, five handlers, 12 scopes) cross-checked in tests.
 forge lint not re-run (CLI config/non-TTY blocker in this environment);
 no fresh lint claim. Production v3.13.0 / development v3.9.0 unchanged,
 134/134 tests. Authenticated external MCP tools/list remains not proven.
+
+Multi-action agent demo 21 Dec 2026 (no browser): demo:agent extended
+from payment-only to two consequential action kinds — approved
+production deploy executes once through the same gate/permit, another
+operator's agent reusing the approval HOLDs (agent_scope_binding,
+executor 0), and after mandate revocation the automatic deploy is
+rejected permit_revoked / REAPPROVE with executor 0; ledger and
+deployments stay 1 each, receipt chain OK (10 receipts). Local sinks
+only; no external payment/deploy or other human user claimed.
+Connector/test/docs only, production v3.13.0 / development v3.9.0
+unchanged. Tests 137/137.
