@@ -565,3 +565,16 @@ stored by either script.
   scope: second-operator code/demo is deployed and tested; live
   distinct-account evidence remains pending attester activation, and
   a distinct human remains unclaimed.
+
+- 21 Dec 2026 second-operator live check proven: after activation,
+  the labelled attester account ran the KAN-4 mandate freshness check
+  as a distinct authenticated Atlassian account
+  (`Authenticated operator: other-user`) and received **HOLD 12/14**,
+  failing `agent_scope_binding` (the attester account cannot reuse
+  the approver-bound approval) and `no_open_blockers` (KAN-6 still
+  open) — one rule more than the admin/approver check above, exactly
+  the second-operator binding doing its job. Check only; no payment
+  execution or approver acceptance. Honest scope: this proves a
+  distinct authenticated account, not a distinct human — the labelled
+  test attester account is operated by the same person, and a real
+  other-human scenario remains unproven until another person runs it.

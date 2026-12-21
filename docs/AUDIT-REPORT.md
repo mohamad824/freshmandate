@@ -227,3 +227,5 @@ Connector/test/docs only, production v3.13.0 / development v3.9.0
 unchanged. Tests 137/137.
 
 Production v3.14.0 / development v3.10.0 second-operator identity build 21 Dec 2026: operatorIdentity from authenticated principal only, other-user HOLD agent_scope_binding, panel prints authenticated operator role/agent, tests 138/138, installations Up-to-date. Distinct account only; other human not claimed.
+
+Second-operator live check 21 Dec 2026: labelled attester account (distinct authenticated account, same operator) ran KAN-4 freshness check, HOLD 12/14 failing agent_scope_binding + no_open_blockers, check only, no execution/approval. Distinct account proven live; distinct human not claimed.

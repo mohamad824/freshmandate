@@ -26,7 +26,7 @@ gate on two action kinds: approved supplier payment and approved
 production deploy each execute once; another operator's agent reusing
 the approval is HOLD; after the deploy mandate is revoked the automatic
 deploy is rejected `permit_revoked`, executor 0; ledger and deployments
-stay 1 each). Second-operator surface: a different authenticated Atlassian user account is printed as `Authenticated operator: other-user`, maps to its own agent id, and HOLDs on `agent_scope_binding`. The code and pipeline case are deployed and tested; the live distinct-account check remains pending attester activation, and no distinct-human claim is made.
+stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled attester account, a different authenticated Atlassian user account printed as `Authenticated operator: other-user`, ran the KAN-4 freshness check and received HOLD 12/14, failing `agent_scope_binding` and `no_open_blockers` (KAN-6 still open) — it cannot reuse the approver-bound approval. Distinct authenticated account only; the test attester is operated by the same person, and no distinct-human claim is made.
 
 ## Security checklist — reproduce it
 
