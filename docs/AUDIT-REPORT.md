@@ -5,16 +5,18 @@ Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0)
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
 Production v3.15.0 (21 Dec 2026 permit currency/purpose binding deploy, below;
 second-operator identity build was v3.14.0), install
-Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools),
-not claimed.
+Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools).
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
 
-- Static: Gitleaks full history no leaks; Semgrep 0 findings (prior run);
-  OSV transitive dev-only vulns via @forge/cli, none imported directly;
-  CodeQL local query-pack download blocked, results not claimed; CI runs it.
+- Static (21 Dec 2026 seven-item audit, below): Gitleaks no leaks and
+  Semgrep 0 findings in CI run 50758119527; OSV reports 19 known
+  vulnerabilities in 10 transitive packages (mostly dev-only via
+  @forge/cli; `prosemirror-view` also arrives via @forge/bridge and
+  @forge/react) and CodeQL has 1 open alert — item 4 is therefore
+  recorded as FAIL, not hidden behind the green CI job.
 - Authorization/crypto/adversarial: test/bypass.test.js (forged/missing agent
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,
@@ -32,9 +34,10 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   mandate-expired scenario button deployed (production v3.6.0,
   development v3.5.0, 19 Dec 2026, installations Up-to-date).
 - Honest limits: MCP authenticated tools/list proven 20 Dec 2026 (toggle Enabled,
-  discovery + DCR `ai.dcr3p` verified, token exchange rejected); fresh
-  install on a clean site via installation link unproven; evidence status
-  is a seed snapshot; not production-ready claimed.
+  discovery + DCR `ai.dcr3p` verified, token exchange ok, exactly 4 tools);
+  clean-site production install proven via Forge CLI 21 Dec 2026, while a
+  fresh install through the signed installation link end to end remains
+  unproven; evidence status is a seed snapshot; not production-ready claimed.
 - External-surface defect found 19 Dec 2026 (not fixed here; Devpost is
   edited separately): the public Devpost page still carries a stale test-count claim and
   does not yet mention the expired-mandate / SOP-drift TOCTOU executor-0
@@ -236,3 +239,29 @@ Testing hardening 21 Dec 2026 (repo only, no deploy; production v3.14.0 / develo
 Permit currency/purpose binding deploy 21 Dec 2026: production v3.15.0 / development v3.11.0 deployed from the same source (minor, scope unchanged), installations Up-to-date on both production sites, forge lint 0 errors / 1 frozen-permissions warning. The testing-hardening fix above is now in production; tests 142/142, Playwright 2/2 local harness, CI green.
 
 Permit security suite 21 Dec 2026: six named scenarios in `test/permit-security-suite.test.js` (`npm run test:security`, 6/6) — single-use permit executor stays 1; 100 concurrent requests exactly 1 executor / 99 refused; mandate changed after approval HOLD/REAPPROVE executor 0; revoked permit `permit_revoked` executor 0; another agent `agent_scope_binding` + stolen permit refused executor 0; direct bypass without authorization (missing/forged/expired permit, non-ALLOW gate) refused executor 0. No bug found, no application code change, no deploy (Production v3.15.0 unchanged). Tests 148/148.
+
+## Seven-item audit checklist — 21 Dec 2026
+
+Base: commit `10571ad`, Production v3.15.0 / development v3.11.0,
+148/148 tests. Audit only: no deploy, no installation-link or video
+change, no application code change. Each item is PASS, FAIL, or
+BLOCKED with the exact evidence observed; a green CI job is not
+treated as proof of zero scanner findings (see item 4).
+
+| # | Item | Result | Evidence (21 Dec 2026) |
+|---|---|---|---|
+| 1 | Unit / regression | **PASS** | `npm ci --no-audit --no-fund` exit 0, "added 1113 packages"; `package-lock.json` sha256 `d74eb1adbf63208257aeee345f708565d6928473a52b45beb991667f07a9d296` unchanged and git tree clean afterwards (peer-dependency warnings for react 16 vs 18 in Atlaskit transitive deps only). `npm test`: 148 tests, 148 pass, 0 fail. |
+| 2 | Documentation / consistency | **PASS** | `npm run check:docs` exit 0: `ok: true`, `problems: []`, version `3.15.0`, test claim `148`, screenshots `3`. README / EVIDENCE / JUDGE-REPRODUCTION agree on production v3.15.0, development v3.11.0, 148/148. Fixed in this audit: this report's header still said MCP tools/list "not claimed", called all OSV findings dev-only, and said token exchange was rejected and clean-site install unproven without the CLI/link distinction — all superseded by the dated 20–21 Dec evidence and corrected above. Dated historical entries below the header are left as history. |
+| 3 | Forge lint | **PASS** | `HOME=~/workspace/codegeist-2026/.forge-home forge lint` exit 0: **0 errors, 1 warning, 0 approvals** — `manifest.yml:272` deprecated egress permission entries for `fetch.backend` (`valid-permissions-required`). `--fix` not run: manifest scopes/permissions are frozen for the submitted build, so the warning is recorded, not silently "fixed" into a scope change. |
+| 4 | Security scan (CodeQL + Semgrep + Gitleaks) | **FAIL** | Scanners ran in GitHub Actions run `50758119527` (head `10571ad`), audit job `156630561863`, conclusion success — but findings are open. Gitleaks step success: "no leaks found" (push scan, 1 commit / ~15.68 KB scanned, not a full-history scan). Semgrep step success: 0 findings from 292 rules over 68 tracked files. CodeQL init + analyze steps success, yet 1 open code-scanning alert: #1 `js/clear-text-logging` (high) at `connector/mcp-oauth-flow.mjs:226`, the operator-facing authorize-URL print (the URL carries OAuth `state` + PKCE challenge; the verifier, client secret, authorization code, and tokens are never printed — intentional handoff, still an open alert). OSV-Scanner step exit 1, masked by `continue-on-error: true` (Semgrep has the same setting): **19 known vulnerabilities in 10 packages (1 Critical, 9 High, 8 Medium, 1 Low)**, mostly dev-only transitive deps via @forge/cli (cross-spawn, css-what, diff, minimatch, semver, terser, websocket-driver); `prosemirror-view` 1.41.5/1.41.9 (GHSA-c8x8-7fp4-3x9w, fixed 1.42.3) also arrives via @forge/bridge and @forge/react, so not all findings are dev-only. Local `gitleaks` / `semgrep` / `osv-scanner` / `trivy` / `codeql` are not installed and were not installed globally for this audit; CI is the scanner evidence. No dependency bump was made here: changing the lockfile without a deploy would diverge the repo from the submitted production v3.15.0 build. |
+| 5 | Live integration | **PASS** | `forge install list` (same Forge HOME) exit 0, 4 installations, all major version 3 **Up-to-date**: production on one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net, development on one-atlas-h3p9x.atlassian.net and freshmandate.atlassian.net (Jira required + Confluence each). Dated live evidence stands: attester distinct-account check HOLD 12/14 (`agent_scope_binding` + `no_open_blockers`, check only, distinct human not claimed), authenticated external MCP `tools/list` exactly 4 tools (20 Dec 2026), clean-site production install via Forge CLI to mzul7734.atlassian.net (21 Dec 2026, CLI not signed link). `forge tunnel` was **not** run: it would reroute the development environment on the shared demo site to a local process and can only validate local development code, while this audit changed no code and the submitted build is production — substitute evidence is the install list above plus the dated live record. No new tunnel or UI click is claimed. |
+| 6 | Playwright e2e | **PASS** | `npm run test:e2e` exit 0: **2 passed** — issue panel HOLD banner + receipt chain VERIFIED, and global Judge Demo Mode bypass blocked then ALLOW authorized. Local harness only (real frontend + core engine in Chromium behind labelled mock Forge adapters), not live Atlassian evidence. First attempt hit `EADDRINUSE 127.0.0.1:4173` from a parallel project's harness on the shared machine; rerun after the port freed passed 2/2. |
+| 7 | Evidence tampering | **PASS** | `npm run verify:evidence` exit 0: both independent verifiers (Node + Python, zero app imports) `ok: true`, `status: verified`, 5 receipts, head `f811f8b3…`. Tamper copies in `/tmp` (sample untouched): flipping the first receipt amount 3200 → 999999 and, separately, flipping the final REAPPROVE verdict to ALLOW were both rejected by both verifiers with exit 1 (`hash mismatch (tampered or corrupted)`; the verdict flip also `verdict ALLOW contradicts rule outcomes (derived REAPPROVE)`). |
+
+Summary: 6 PASS, 1 FAIL (item 4, open scanner findings recorded
+above), 0 BLOCKED. Honest limits unchanged: distinct authenticated
+account, not a distinct human; clean-site install proven via CLI, not
+through the signed link end to end; Playwright is a labelled local
+harness; ledger/deployment sinks are local; not production-ready
+claimed. The item-4 findings need a dependency-update + redeploy
+decision by the owner; they are not fixed by this documentation audit.
