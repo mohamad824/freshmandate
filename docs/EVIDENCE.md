@@ -550,3 +550,18 @@ stored by either script.
   human. A labelled test operator account operated by the same person
   must be reported exactly that way; a real other-human scenario
   remains unproven until another person runs it.
+
+- 21 Dec 2026 second-operator live attempt status: the labelled
+  attester account was invited to the freshmandate organisation with
+  standard Jira/Confluence user access and no admin rights, and the
+  invitation was resent. Directory status remained **Invited**, not
+  Active, so a live `Authenticated operator: other-user` check has
+  not yet been proven. The KAN-4 freshness check run in that session
+  was still the admin/approver account: HOLD 13/14, failing only
+  `no_open_blockers` because KAN-6 remained open, receipt
+  `fe40aa3744135b7613223d1d6c66b336aa74d56a4ba6ae737166f06a1f1b0072`
+  at `2026-12-21T06:15:10.403Z`, receipt chain verified (9 receipts).
+  No payment execution or approver acceptance was attempted. Honest
+  scope: second-operator code/demo is deployed and tested; live
+  distinct-account evidence remains pending attester activation, and
+  a distinct human remains unclaimed.
