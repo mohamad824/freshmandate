@@ -4,9 +4,9 @@ Current state, 21 Dec 2026:
 
 | Item | Value |
 |---|---|
-| Package / production | v3.13.0 |
-| Development environment | v3.9.0 (Forge environment counter; same submitted source line) |
-| Tests | 137/137 |
+| Package / production | v3.14.0 |
+| Development environment | v3.10.0 (Forge environment counter; same submitted source line) |
+| Tests | 138/138 |
 | Demo video | https://youtu.be/CZ2mOzyg7m4 |
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
@@ -14,7 +14,7 @@ Current state, 21 Dec 2026:
 
 Production and development version numbers differ because Forge versions each
 environment independently. The current-state claims in README, EVIDENCE, and
-AUDIT-REPORT all use production v3.13.0 / development v3.9.0; older version
+AUDIT-REPORT all use production v3.14.0 / development v3.10.0; older version
 numbers in those files are dated history, not current state.
 
 ## Reproduce in a fresh clone
@@ -30,10 +30,10 @@ npm run verify:receipts:py
 
 Expected results:
 
-- `npm test`: **137/137 pass**, including 100 concurrent permit attempts ->
+- `npm test`: **138/138 pass**, including 100 concurrent permit attempts ->
   exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
   -> HOLD at 14/14 rules, and the agent integration demo below.
-- `npm run check:docs`: `ok: true`, version `3.13.0`, test claim `137`.
+- `npm run check:docs`: `ok: true`, version `3.14.0`, test claim `138`.
 - `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
   mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
   reapproval recovery to ALLOW, bypass/revocation reuse refused, and

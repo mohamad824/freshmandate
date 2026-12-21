@@ -23,7 +23,7 @@
     "demo:agent": "node connector/agent-execution-demo.mjs"
   },
   "type": "module",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "devDependencies": {
     "@forge/cli": "^16.2.0"
   }

@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.13.0 (development v3.9.0), 137/137 tests;
+App: FreshMandate, production v3.14.0 (development v3.10.0), 138/138 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
@@ -535,3 +535,18 @@ stored by either script.
   in the demo. Connector/test/docs only: production v3.13.0 and
   development v3.9.0 app code unchanged, so prod/dev consistency is
   preserved without a redeploy. Tests 137/137, `check:docs` ok.
+
+- 21 Dec 2026 second-operator account surface deployed: production
+  v3.14.0 and development v3.10.0 (same source, installations
+  Up-to-date major 3, forge lint 0 errors / 1 frozen-permissions
+  warning). Every check result now carries `operatorIdentity` derived
+  only from the authenticated Forge principal, and the panel prints
+  `Authenticated operator: other-user (agent:user:<accountId>)` when a
+  different Atlassian user account runs the check. That account maps to
+  its own agent id, fails `agent_scope_binding`, and cannot reuse the
+  approver-bound approval; the receipt records that distinct agent id.
+  Tests 138/138 including the second-operator pipeline case. Honest
+  scope: this proves a distinct authenticated account, not a distinct
+  human. A labelled test operator account operated by the same person
+  must be reported exactly that way; a real other-human scenario
+  remains unproven until another person runs it.

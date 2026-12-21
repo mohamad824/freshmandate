@@ -29,6 +29,33 @@ export function trustedAgentId(context, mandate) {
     : `agent:user:${accountId}`;
 }
 
+// Operator identity evidence for the panel: who actually ran this check,
+// derived only from the authenticated Forge principal. A second Atlassian
+// user account is reported as `other-user` and maps to its own agent id,
+// so it can never reuse the approver-bound agent approval. This proves a
+// distinct authenticated account, not a distinct human: a labelled test
+// operator account operated by the same person stays labelled as such.
+export function operatorIdentity(context, mandate) {
+  const accountId = context?.accountId ?? context?.principal?.accountId ?? null;
+  if (!accountId) {
+    return {
+      role: 'no-principal',
+      agentId: null,
+      approverAccount: false,
+      explanation: 'No authenticated user principal on this surface (Rovo/MCP); identity falls back to the seeded bound agent.',
+    };
+  }
+  const approverAccount = accountId === mandate.approver?.accountId;
+  return {
+    role: approverAccount ? 'approver-account' : 'other-user',
+    agentId: trustedAgentId(context, mandate),
+    approverAccount,
+    explanation: approverAccount
+      ? 'Authenticated operator is the mandate approver account, mapped to the bound agent.'
+      : 'Authenticated operator is a different Atlassian user account from the mandate approver; it maps to its own agent id and cannot reuse the bound approval.',
+  };
+}
+
 // Seed backfills for a stored copy of the seeded mandate. A stored
 // snapshot written by an older build must not lock in stale terms:
 // - approvedExecution (pre-drift builds): backfilled from seed terms,
@@ -185,6 +212,7 @@ export async function runCheckPipeline(deps, payload = {}, context = null) {
   result.receiptSelfCheck = verifyReceipt(result.receipt);
   // Teamwork Graph approver context: evidence beside the verdict, never
   // an input to it.
+  result.operatorIdentity = operatorIdentity(context, mandate);
   result.graphContext = deps.fetchGraphContext
     ? await deps.fetchGraphContext(mandate)
     : null;

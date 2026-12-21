@@ -567,6 +567,13 @@ const App = () => {
                 </Text>
               </Inline>
               <Text>{verdictMeaning[result.verdict] ?? ''}</Text>
+              {result.operatorIdentity && (
+                <Text weight="bold">
+                  Authenticated operator: {result.operatorIdentity.role}
+                  {result.operatorIdentity.agentId ? ` (${result.operatorIdentity.agentId})` : ''}
+                  {' — '}{result.operatorIdentity.explanation}
+                </Text>
+              )}
             </Stack>
           </SectionMessage>
 

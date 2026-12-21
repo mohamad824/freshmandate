@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  acceptSopReapproval, loadMandate, runCheckPipeline, trustedAgentId,
+  acceptSopReapproval, loadMandate, operatorIdentity, runCheckPipeline, trustedAgentId,
 } from '../src/core/check-pipeline.js';
 import { parseEvidenceLive, syncEvidence } from '../src/core/evidence-sync.js';
 import { sha256, verifyChain } from '../src/core/engine.js';
@@ -227,4 +227,21 @@ test('evidence live payload validation: malformed, wrong object, trashed page ne
   const mandate = seedMandate();
   const synced = await syncEvidence(async () => ({}), mandate);
   assert.deepEqual(synced.unavailable.sort(), ['evidence:EV-BANK-ACME', 'evidence:EV-KYC-ACME']);
+});
+
+test('pipeline (mock): second operator account is other-user, HOLD, never bound agent', async () => {
+  const mandate = seedMandate();
+  assert.equal(operatorIdentity(approverContext, mandate).role, 'approver-account');
+  assert.equal(operatorIdentity(null, mandate).role, 'no-principal');
+  const other = operatorIdentity({ accountId: '712020:second-operator' }, mandate);
+  assert.equal(other.role, 'other-user');
+  assert.equal(other.approverAccount, false);
+  assert.equal(other.agentId, 'agent:user:712020:second-operator');
+  const { deps, site } = mockForge();
+  site.issues['KAN-6'] = { name: 'Done', category: 'done' };
+  const r = await runCheckPipeline(deps, {}, { accountId: '712020:second-operator' });
+  assert.equal(r.verdict, 'HOLD');
+  assert.ok(r.failedRules.includes('agent_scope_binding'));
+  assert.equal(r.operatorIdentity.role, 'other-user');
+  assert.equal(r.receipt.agentId, 'agent:user:712020:second-operator');
 });

@@ -3,7 +3,7 @@
 Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
-Production v3.13.0 (20 Dec 2026 weakness-closing build, below), install
+Production v3.14.0 (21 Dec 2026 second-operator identity build, below), install
 Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools),
 not claimed.
 Repo is public: https://github.com/mohamad824/freshmandate ·
@@ -225,3 +225,5 @@ deployments stay 1 each, receipt chain OK (10 receipts). Local sinks
 only; no external payment/deploy or other human user claimed.
 Connector/test/docs only, production v3.13.0 / development v3.9.0
 unchanged. Tests 137/137.
+
+Production v3.14.0 / development v3.10.0 second-operator identity build 21 Dec 2026: operatorIdentity from authenticated principal only, other-user HOLD agent_scope_binding, panel prints authenticated operator role/agent, tests 138/138, installations Up-to-date. Distinct account only; other human not claimed.
