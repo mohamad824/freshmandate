@@ -11,7 +11,7 @@ core engine behind mock Forge adapters. Live-site proof (Jira panel,
 Rovo, MCP, Teamwork Graph, installations) is the dated record in
 [`docs/EVIDENCE.md`](EVIDENCE.md); the harness never substitutes for it.
 
-## 1. Unit + security suite — `npm test` (142/142)
+## 1. Unit + security suite — `npm test` (148/148)
 
 Node's built-in test runner, zero test-framework dependencies. The
 security-relevant files:
@@ -21,6 +21,7 @@ security-relevant files:
 | `test/bypass.test.js` | Forged/missing agent, revoked/expired mandate, unreadable live source, missing check time, over-cap, non-allowlisted recipient, superseded decision, open blocker: no permit, executor 0. Permit reuse/expiry/revocation/TOCTOU/binding swap refused. Same gate guards delete/send/modify actions. |
 | `test/bypass-attack.test.js` | ALLOW permit, then SOP drift or mandate revocation before execution: refused, executor 0, reuse refused, refusal receipt chained. |
 | `test/permit-concurrency.test.js` | 100 concurrent attempts on one permit → exactly 1 executor; TOCTOU-refused race → 0 executors, permit burned for all; claim backend error fails closed. |
+| `test/permit-security-suite.test.js` | The six named permit scenarios (`npm run test:security`, 6/6): single-use permit (executor stays 1); 100 concurrent requests -> exactly 1 executor, 99 `permit_already_used`; mandate changed after approval (amount/recipient/purpose/currency/SOP/blocker HOLD, expiry REAPPROVE, executor 0, burned permit stays dead); revoked permit `permit_revoked` executor 0; another agent HOLD `agent_scope_binding` + stolen permit refused executor 0; direct bypass without authorization (missing/forged/expired permit, non-ALLOW gate) refused executor 0. |
 | `test/security-binding.test.js` | ALLOW-shaped binding swaps refused (currency USD→EUR at the same amount, purpose, another agent, recipient, action, mandate): `permit_binding_mismatch`, executor 0. Re-issuing the identical deterministic permit cannot resurrect a consumed one. Forged permit id refused before any re-check. |
 | `test/mandate-drift.test.js` | Execution-time drift: amount/recipient/purpose/currency/scope/SOP drift HOLDs or REAPPROVEs at 14/14 rules, no permit, executor 0; drift receipt tamper breaks hash, chain, and the independent verifier. |
 | `test/check-pipeline.test.js` | Resolver pipeline end to end against a faithful mock Forge API: bound evidence live-read, blocker close/reopen flips verdict, deleted evidence fails closed UNVERIFIED, approver-only SOP re-approval, stranger/second-operator fails `agent_scope_binding`. |

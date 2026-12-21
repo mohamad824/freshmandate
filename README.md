@@ -11,7 +11,7 @@ Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 
 **Current state (21 Dec 2026):** production v3.15.0, development v3.11.0,
-142/142 tests, installations Up-to-date (major 3; installation link
+148/148 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
@@ -54,10 +54,22 @@ stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled atte
 - **Multi-action gate:** approved supplier payment and approved
   production deploy each execute once through the same gate; another
   operator's agent reusing the approval is HOLD, executor 0.
+- **Six-scenario permit security suite (21 Dec 2026):**
+  `npm run test:security` (`test/permit-security-suite.test.js`, 6/6)
+  proves with executor counts: permit single-use (second use
+  `permit_already_used`, executor stays 1); 100 concurrent requests
+  -> exactly 1 executor, 99 refused; mandate changed after approval
+  (amount/recipient/purpose/currency/SOP/blocker -> HOLD, expiry ->
+  REAPPROVE, executor 0, burned permit stays dead); revoked permit
+  refused `permit_revoked`, executor 0; another agent HOLD
+  `agent_scope_binding` and stolen permit refused, executor 0;
+  direct bypass without authorization (missing/forged/expired permit,
+  non-ALLOW gate) refused, executor 0. Local counting sink, labelled;
+  no external payment claimed.
 - **Reproduce:** `npm run verify:evidence` (two independent receipt
-  verifiers), `npm run demo:agent`, `npm run test:e2e` (Playwright
+  verifiers), `npm run demo:agent`, `npm run test:security`, `npm run test:e2e` (Playwright
   2/2, local harness with labelled mock Forge adapters — not live
-  Atlassian evidence), `npm test` (142/142). GitHub Actions audit +
+  Atlassian evidence), `npm test` (148/148). GitHub Actions audit +
   e2e pipeline green on main.
 - **Honest limits:** the ledger and deployment registry are local,
   labelled consequential sinks for reproduction — no external payment
@@ -119,7 +131,7 @@ verification), `request_reapproval`.
 - **Continuous monitoring + Change Impact Graph:** live-context
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
-- 142/142 tests passing; development v3.11.0, production v3.15.0.
+- 148/148 tests passing; development v3.11.0, production v3.15.0.
 - Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
@@ -195,7 +207,7 @@ forged agent identity, missing identity, revoked mandate, expired
 mandate, unreadable live source, missing check time, amount above cap,
 non-allowlisted recipient, superseded decision, open blocker, permit
 reuse, permit expiry, permit revocation, TOCTOU context change, and
-permit binding swap. 142/142 tests passing, including named proofs
+permit binding swap. 148/148 tests passing, including named proofs
 added 19 Dec 2026: the `mandate-expired` demo scenario (REAPPROVE,
 `mandate_not_expired` only, no permit issued, executor runs 0 times)
 and the SOP-drift TOCTOU case (permit minted under approved SOP v1,
@@ -284,7 +296,7 @@ live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
 receipts, MCP (proven parts and the honest gap) — is in
 [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
 including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-142/142 tests, `check:docs` ok,
+148/148 tests, `check:docs` ok,
 `forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
 endpoint answering HTTP 401 without a token).
 
@@ -348,7 +360,7 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 142/142 unit + security tests
+npm test                 # 148/148 unit + security tests
 npm run test:e2e         # Playwright: real frontend + core in Chromium (local harness)
 npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
 npm run demo:agent       # agent through the gate: once, duplicate refused, ledger 1
@@ -391,7 +403,7 @@ context live on both sites — enterprise demo site
 freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
-receipt-chain verification exercised live; 142/142 tests passing;
+receipt-chain verification exercised live; 148/148 tests passing;
 `npm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.

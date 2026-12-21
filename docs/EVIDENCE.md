@@ -7,7 +7,7 @@ unauthenticated re-checks run on 19 Dec 2026 listed at the end.
 Anything not proven is labelled **not proven** and is not claimed in
 the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.15.0 (development v3.11.0), 142/142 tests;
+App: FreshMandate, production v3.15.0 (development v3.11.0), 148/148 tests;
 judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
 production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
 Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
@@ -597,3 +597,20 @@ stored by either script.
   Honest scope unchanged: ledger/deployment sinks are local and
   labelled; the second operator is a distinct test account operated
   by the same person, not another human.
+
+- 21 Dec 2026 six-scenario permit security suite: `npm run
+  test:security` (`test/permit-security-suite.test.js`) 6/6 pass —
+  (1) permit single-use, second use `permit_already_used`, executor
+  stays 1; (2) 100 concurrent requests, exactly 1 executor, 99
+  refused `permit_already_used`, 1 atomic claim; (3) mandate changed
+  after approval (amount/recipient/purpose/currency/SOP/blocker ->
+  HOLD, expiry -> REAPPROVE), executor 0, burned permit stays dead;
+  (4) revoked permit refused `permit_revoked`, executor 0, no new
+  permit from revoked mandate; (5) another agent HOLD
+  `agent_scope_binding`, stolen permit refused
+  `permit_binding_mismatch`, executor 0; (6) direct bypass without
+  authorization (missing/forged permit `permit_not_found`, expired
+  `permit_expired`, non-ALLOW/missing gate result blocked), executor
+  0. No bug found; no code change, no deploy needed (production
+  v3.15.0 unchanged). Executor is a local counting sink, labelled;
+  no external payment claimed. Full suite 148/148.

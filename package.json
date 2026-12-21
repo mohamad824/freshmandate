@@ -15,7 +15,8 @@
   "private": true,
   "scripts": {
     "demo": "node src/demo.js",
-    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js test/bypass.test.js test/bypass-attack.test.js test/permit-concurrency.test.js test/receipt-verifier.test.js test/mcp-oauth-variants.test.js test/mandate-drift.test.js test/check-pipeline.test.js test/agent-execution-demo.test.js test/security-binding.test.js test/e2e-sha256-shim.test.js",
+    "test": "node --test test/engine.test.js test/teamwork-graph.test.js test/trust.test.js test/index-import.test.js test/jira-sync.test.js test/demo-scenario.test.js test/execution-gate.test.js test/permit.test.js test/bypass.test.js test/bypass-attack.test.js test/permit-concurrency.test.js test/receipt-verifier.test.js test/mcp-oauth-variants.test.js test/mandate-drift.test.js test/check-pipeline.test.js test/agent-execution-demo.test.js test/security-binding.test.js test/e2e-sha256-shim.test.js test/permit-security-suite.test.js",
+    "test:security": "node --test test/permit-security-suite.test.js",
     "check:docs": "node connector/check-consistency.mjs",
     "test:e2e": "playwright test",
     "verify:receipts": "node connector/verify-receipts.mjs",
