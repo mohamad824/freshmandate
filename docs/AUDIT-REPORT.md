@@ -10,17 +10,21 @@ Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public): https://youtu.be/CZ2mOzyg7m4
 Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
 
-- Static (21 Dec 2026 seven-item audit below, then the same-day
-  security-findings fix at the end of this report): Gitleaks no leaks
-  and Semgrep 0 findings in CI run 50758119527. OSV went 19 known
-  vulnerabilities in 10 package instances -> 17 in 8, all remaining
-  dev-only inside @forge/cli's shrinkwrap (the one production-reachable
-  finding, `prosemirror-view` via @forge/bridge/@forge/react, is fixed
-  by override to 1.42.3); CodeQL alert #1 (`js/clear-text-logging`)
-  is fixed by redacting authorize-URL query values in operator logs,
-  with regression tests (150/150). Item 4 of the seven-item audit
-  stays recorded as FAIL for that audit's base commit; the fix section
-  below is the before -> after record, not a rewrite of it.
+- **Security verdict — formal FAIL, stated openly.** CodeQL **0
+  open**, Semgrep **0 findings**, Gitleaks **no leaks** (CI). OSV:
+  **17 findings in 8 packages**, all dev-only inside the
+  `npm-shrinkwrap.json` of @forge/cli 16.2.0 (Atlassian's latest
+  CLI), **not in the deployed Forge bundle**. npm overrides cannot
+  rewrite a shrinkwrapped subtree (proven three ways below);
+  deleting @forge/cli would only hide the same CLI outside the
+  lockfile and break the documented lint/deploy reproduction path.
+  The only production-reachable OSV finding, `prosemirror-view`, is
+  fixed by override to **1.42.3**; CodeQL alert #1 was fixed by
+  redacting authorize-URL query values in operator logs (150/150).
+  Item 4 therefore stays **FAIL** — not clean — until Atlassian
+  ships a CLI with a refreshed shrinkwrap. The fix section at the
+  end of this report is the before -> after record, not a rewrite
+  of the audit.
 - Authorization/crypto/adversarial: test/bypass.test.js (forged/missing agent
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,

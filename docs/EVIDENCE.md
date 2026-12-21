@@ -623,8 +623,12 @@ stored by either script.
   one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net,
   development on one-atlas-h3p9x.atlassian.net and
   freshmandate.atlassian.net; minor upgrade was automatic, no admin
-  re-approval. Carries the CodeQL clear-text-logging redaction and the
-  prosemirror-view 1.42.3 override; OSV remainder 17 dev-only findings
-  in @forge/cli's shrinkwrap stays itemized in docs/AUDIT-REPORT.md
-  (not in the deployed bundle). Manifest, scopes, installation link,
-  and video unchanged. Tests 150/150.
+  re-approval. Security verdict stays **formal FAIL, stated openly**:
+  CodeQL 0 open, Semgrep 0 findings, Gitleaks no leaks, but OSV
+  **17 findings in 8 packages**, all dev-only inside @forge/cli
+  16.2.0's `npm-shrinkwrap.json` (latest CLI) and not in the
+  deployed bundle. Overrides cannot rewrite a shrinkwrapped subtree
+  (proven); deleting the CLI would only hide it and weaken
+  reproduction. The production-reachable `prosemirror-view` finding
+  is fixed at 1.42.3. Itemized in docs/AUDIT-REPORT.md. Manifest,
+  scopes, installation link, and video unchanged. Tests 150/150.

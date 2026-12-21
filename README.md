@@ -39,29 +39,28 @@ stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled atte
   the security-findings fix below (CodeQL clear-text-logging redaction
   + OSV production finding pinned fixed) on top of the permit
   currency/purpose binding fix deployed earlier as v3.15.0.
-- **Security-findings fix (21 Dec 2026, deployed in production v3.16.0 /
-  development v3.12.0):** the seven-item
-  audit's item-4 findings were fixed, not dismissed. CodeQL alert #1
-  (`js/clear-text-logging`, authorize URL with OAuth state + PKCE
-  challenge printed by the operator CLI) is fixed by redacting every
-  query value in operator logs (`redactUrlForLog` in
-  `connector/mcp-oauth-flow.mjs`, also used by the legacy
-  `connector/mcp-external-check.mjs`); the full authorize URL now lives
-  only in the 0600 state file, with two regression tests (150/150).
-  OSV went 19 known vulnerabilities / 10 package instances
-  (1 Critical, 9 High, 8 Medium, 1 Low) -> 17 / 8, all remaining
-  dev-only: `prosemirror-view` (the only production-reachable finding,
-  via @forge/bridge/@forge/react) is pinned by npm override to the
-  fixed 1.42.3 (GHSA-c8x8-7fp4-3x9w), and `npm update` refreshed
-  Atlaskit/Babel transitive patches. The remaining 17 are inside
-  @forge/cli 16.2.0's own `npm-shrinkwrap.json` (latest CLI; npm
-  overrides cannot rewrite a shrinkwrapped subtree — proven by a fresh
-  scratch install), are devDependencies only, and are not in the
-  deployed Forge bundle; they clear only when Atlassian ships a CLI
-  with a refreshed shrinkwrap. Detail: `docs/AUDIT-REPORT.md`
-  (Security-findings fix — 21 Dec 2026). Gitleaks no leaks, Semgrep 0
-  findings (CI). Manifest, scopes, installation link, and video
-  unchanged.
+- **Security verdict — formal FAIL, stated openly (21 Dec 2026,
+  production v3.16.0 / development v3.12.0).** CodeQL **0 open**,
+  Semgrep **0 findings**, Gitleaks **no leaks** (CI). OSV is the one
+  failing scanner: **17 findings in 8 packages**, all dev-only inside
+  the `npm-shrinkwrap.json` of @forge/cli 16.2.0 (Atlassian's latest
+  CLI). They are **not in the deployed Forge bundle** — @forge/cli is
+  the operator's lint/deploy tool, never imported by the app — but
+  they are real findings in this repo's dev tree, so the security
+  item is recorded **FAIL**, not clean, until Atlassian ships a CLI
+  with a refreshed shrinkwrap. Why not just fix them here: npm
+  overrides cannot rewrite a shrinkwrapped subtree (proven three
+  ways, including a fresh scratch install — see
+  `docs/AUDIT-REPORT.md`), and deleting @forge/cli would only hide
+  the same CLI outside the lockfile while breaking the documented
+  lint/deploy reproduction path. What was fixable was fixed: OSV
+  went 19 findings / 10 packages -> 17 / 8, including the only
+  production-reachable finding, `prosemirror-view` (via
+  @forge/bridge/@forge/react), pinned by npm override to the fixed
+  **1.42.3** (GHSA-c8x8-7fp4-3x9w); CodeQL alert #1
+  (`js/clear-text-logging`) was fixed by redacting every query value
+  in operator logs, with regression tests (150/150). Manifest,
+  scopes, installation link, and video unchanged.
 - **Revocation kills outstanding permits:** after the deploy mandate is
   revoked, the automatic deploy is rejected `permit_revoked`, executor
   0 (`npm run demo:agent` step 6).

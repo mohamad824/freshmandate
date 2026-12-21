@@ -131,7 +131,14 @@ python3 connector/verify_receipts.py /tmp/tampered.json; echo "exit=$?"
 - **audit** job: `npm ci`, `npm test`, `npm run check:docs`
   (stale-claim guard: README/AUDIT/EVIDENCE/JUDGE version + test-count
   claims must agree), both receipt verifiers, Gitleaks, OSV-Scanner,
-  Semgrep, CodeQL.
+  Semgrep, CodeQL. Current scanner state, stated openly: CodeQL
+  0 open, Semgrep 0 findings, Gitleaks no leaks; OSV **17 findings
+  in 8 packages**, all dev-only in @forge/cli 16.2.0's shrinkwrap
+  (latest CLI, not in the deployed bundle, overrides proven unable
+  to rewrite it) — so the security verdict is **formal FAIL**, not
+  clean, until Atlassian refreshes that shrinkwrap. The
+  production-reachable `prosemirror-view` finding is fixed at
+  1.42.3. Detail: `docs/AUDIT-REPORT.md`.
 - **e2e** job: `npm ci`, Playwright Chromium install
   (`--with-deps --only-shell`), `npm run test:e2e`, screenshots/traces
   uploaded as the `playwright-e2e-artifacts` artifact (14-day
