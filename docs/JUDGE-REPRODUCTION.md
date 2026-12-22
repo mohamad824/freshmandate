@@ -75,7 +75,7 @@ Expected results:
   registry are the local consequential sinks for reproduction; no
   external payment or real production deploy is made or claimed.
 - Both receipt verifiers independently recompute the committed sample chain
-  without importing app code and exit successfully (`npm run
+  without importing app code and exit successfully (`pnpm run
   verify:evidence` runs both). Tampered copies (amount or verdict
   flipped) are rejected by both with exit 1 — see `docs/TESTING.md`.
 - `pnpm run test:e2e`: **2 Playwright tests pass** in Chromium — the real

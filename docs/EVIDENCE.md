@@ -2,7 +2,7 @@
 
 Originally consolidated 19 Dec 2026 from evidence verified live on
 18–19 Dec 2026, then appended as a dated chronology through
-21 Dec 2026. Read it as history: version, test-count, and status
+22 Dec 2026. Read it as history: version, test-count, and status
 statements inside a dated entry describe that date and are superseded
 where a later entry says so (notably authenticated MCP `tools/list`,
 not proven in the 19 Dec 2026 snapshot below, proven 20 Dec 2026; and
@@ -11,13 +11,16 @@ still open). Current state is this header and the final chronology
 entry. Anything not proven is labelled **not proven** and is not
 claimed in the README, the submission draft, or Devpost.
 
-App (current, 21 Dec 2026): FreshMandate, production v3.16.0 (development v3.12.0), 150/150 tests,
+App (current, 22 Dec 2026): FreshMandate, production v3.16.0 (development v3.12.0), 150/150 tests,
 all 4 installations Up-to-date (production on
 one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net, development
 on one-atlas-h3p9x.atlassian.net and freshmandate.atlassian.net);
-security verdict formal FAIL (OSV 17 dev-only findings in @forge/cli's
-shrinkwrap; CodeQL 0, Semgrep 0, Gitleaks no leaks — final entry
-below). Judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`.
+security verdict PASS since the 22 Dec 2026 pnpm migration (OSV
+0 findings; formerly formal FAIL on 17 dev-only findings in
+@forge/cli's shrinkwrap; CodeQL 0, Semgrep 0, Gitleaks no leaks —
+final entry below). Judge reproduction starts with `corepack enable`
+then `pnpm install --frozen-lockfile` (dev-tree/tooling change only;
+production v3.16.0 unchanged, no redeploy). Judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`.
 Historical snapshot for scale: production v3.8.0 was deployed
 19 Dec 2026 21:51 WIB with production Up-to-date on
 one-atlas-h3p9x.atlassian.net.
@@ -27,7 +30,7 @@ Demo video (public, 4:30 measured on the local v3 file — 270.0 s by
 ffprobe 22 Dec 2026, not YouTube metadata): https://youtu.be/CZ2mOzyg7m4
 The public video predates the 21 Dec 2026 evidence: it does not show
 the second-operator attester live check, the multi-action agent demo,
-the OSV formal-FAIL verdict, or production v3.16.0, and is not
+the then OSV formal-FAIL verdict (since closed, OSV 0), or production v3.16.0, and is not
 evidence for them.
 
 ## Surfaces in the manifest
@@ -167,7 +170,7 @@ consent + exchange succeeded 20 Dec 2026 after the exposure-toggle
 workaround (chronology below). No token, code, or secret is printed or
 stored by either script.
 
-## Other honest limits (current as of 21 Dec 2026)
+## Other honest limits (current as of 22 Dec 2026)
 
 - Fresh install on a clean site via the signed installation link:
   **not proven** end to end. A production install to the brand-new
@@ -680,3 +683,23 @@ stored by either script.
   reproduction. The production-reachable `prosemirror-view` finding
   is fixed at 1.42.3. Itemized in docs/AUDIT-REPORT.md. Manifest,
   scopes, installation link, and video unchanged. Tests 150/150.
+
+- 22 Dec 2026 pnpm migration landed — OSV 17 -> 0, security verdict
+  PASS (repo only, no deploy; production v3.16.0 / development
+  v3.12.0 and all installations unchanged — dev-tree/tooling change
+  only). Supersedes the 21 Dec 2026 formal-FAIL entry above and the
+  earlier same-day deferral decision: the migration landed ahead of
+  that deferral only after full verification in a separate copy.
+  Lockfile imported from the npm lock (versions preserved,
+  typescript 5.9.2); `pnpm.overrides` pin every vulnerable package
+  to its fixed version; @forge/cli 16.2.0 stays declared in
+  `pnpm-lock.yaml` (deleting it / `npx` hiding stays rejected);
+  `packageManager: pnpm@10.34.10` pinned for Corepack. OSV re-scan:
+  **0 findings** over 889 unique packages (OSV API querybatch, same
+  method as the 19 -> 17 count); CI OSV-Scanner step blocking again.
+  Judge reproduction: `corepack enable` then
+  `pnpm install --frozen-lockfile`, `pnpm test` 150/150,
+  `pnpm run test:security` 6/6, Playwright 2/2, both receipt
+  verifiers. Manifest, scopes, installation link, and video
+  unchanged. Detail: `docs/AUDIT-REPORT.md` (pnpm migration landed
+  section).

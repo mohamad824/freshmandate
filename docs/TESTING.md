@@ -54,7 +54,7 @@ Gitleaks, Semgrep, and CodeQL.
 corepack enable
 pnpm install --frozen-lockfile
 pnpm exec playwright install --only-shell chromium   # once; CI uses --with-deps
-npm run test:e2e
+pnpm run test:e2e
 ```
 
 What runs: `e2e/build.mjs` bundles the **real**
@@ -100,8 +100,8 @@ Pinned devDependencies: `@playwright/test` 1.66.1, `esbuild` 0.28.2,
 
 ```bash
 pnpm run verify:evidence     # both verifiers, sample chain
-npm run verify:receipts      # independent Node verifier
-npm run verify:receipts:py   # independent Python verifier
+pnpm run verify:receipts      # independent Node verifier
+pnpm run verify:receipts:py   # independent Python verifier
 ```
 
 Both verifiers (`connector/verify-receipts.mjs`,

@@ -2,8 +2,9 @@
 
 Written 20 Dec 2026; status updated 22 Dec 2026 against evidence
 through 21 Dec 2026 (production v3.16.0 / development v3.12.0,
-150/150 tests, security formal FAIL on OSV 17 dev-only shrinkwrap
-findings). Runbook 1 is **closed** (proven 20 Dec 2026) and kept as
+150/150 tests, security PASS since the 22 Dec 2026 pnpm migration —
+OSV 0 findings; formerly formal FAIL on 17 dev-only shrinkwrap
+findings, production v3.16.0 unchanged, no redeploy). Runbook 1 is **closed** (proven 20 Dec 2026) and kept as
 the historical procedure — do not re-run it as an open proof.
 Runbooks 2–4 remain open: until one is executed and its observed
 result recorded in `docs/EVIDENCE.md` with a date, that item stays

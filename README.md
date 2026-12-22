@@ -36,18 +36,19 @@ pnpm run verify:evidence                          # two independent receipt veri
 Full expected output for each command:
 [`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTION.md).
 
-**Current state (21 Dec 2026):** production v3.16.0, development v3.12.0,
-150/150 tests, installations Up-to-date (major 3; installation link
+**Current state (22 Dec 2026):** production v3.16.0, development v3.12.0,
+150/150 tests, security PASS (OSV 0 since the 22 Dec 2026 pnpm
+migration, dev-tree only, no redeploy), installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
 Detection (approved 3200 -> acme, execution 4500 -> northwind HOLDs at
 14/14 rules, executor 0), atomic single-use permit
 (100 concurrent attempts -> exactly 1 executor), TOCTOU/bypass refusal
 with executor 0, and two independent receipt verifiers anyone can run
-(`npm run verify:receipts`, `npm run verify:receipts:py`). Authenticated
+(`pnpm run verify:receipts`, `pnpm run verify:receipts:py`). Authenticated
 external MCP `tools/list` was **proven 20 Dec 2026** (exactly the four
 tools); the full dated MCP record is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 Judge reproduction summary: [`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTION.md)
-(`npm run demo:agent` runs autonomous agents through the execution
+(`pnpm run demo:agent` runs autonomous agents through the execution
 gate on two action kinds: approved supplier payment and approved
 production deploy each execute once; another operator's agent reusing
 the approval is HOLD; after the deploy mandate is revoked the automatic
@@ -65,7 +66,7 @@ built 19 Dec 2026, measured 270.0 s with ffprobe on 22 Dec 2026), not
 from YouTube metadata; the earlier 4:35 figure belonged to the previous
 video link and was carried over when the link changed on 20 Dec 2026.
 
-## Latest evidence (21 Dec 2026)
+## Latest evidence (21–22 Dec 2026)
 
 - **Production v3.16.0 deployed 21 Dec 2026** (development v3.12.0, same
   source at commit `80ec9d5`; scope unchanged, minor version, forge lint
@@ -111,7 +112,7 @@ video link and was carried over when the link changed on 20 Dec 2026.
   this is a dev-tree/tooling change only.
 - **Revocation kills outstanding permits:** after the deploy mandate is
   revoked, the automatic deploy is rejected `permit_revoked`, executor
-  0 (`npm run demo:agent` step 6).
+  0 (`pnpm run demo:agent` step 6).
 - **Second-operator attester HOLD live:** the labelled attester account
   (a different authenticated Atlassian account, operated by the same
   person — distinct account proven, distinct human not claimed) ran
@@ -125,7 +126,7 @@ video link and was carried over when the link changed on 20 Dec 2026.
   production deploy each execute once through the same gate; another
   operator's agent reusing the approval is HOLD, executor 0.
 - **Six-scenario permit security suite (21 Dec 2026):**
-  `npm run test:security` (`test/permit-security-suite.test.js`, 6/6)
+  `pnpm run test:security` (`test/permit-security-suite.test.js`, 6/6)
   proves with executor counts: permit single-use (second use
   `permit_already_used`, executor stays 1); 100 concurrent requests
   -> exactly 1 executor, 99 refused; mandate changed after approval
@@ -136,10 +137,10 @@ video link and was carried over when the link changed on 20 Dec 2026.
   direct bypass without authorization (missing/forged/expired permit,
   non-ALLOW gate) refused, executor 0. Local counting sink, labelled;
   no external payment claimed.
-- **Reproduce:** `npm run verify:evidence` (two independent receipt
-  verifiers), `npm run demo:agent`, `npm run test:security`, `npm run test:e2e` (Playwright
+- **Reproduce:** `pnpm run verify:evidence` (two independent receipt
+  verifiers), `pnpm run demo:agent`, `pnpm run test:security`, `pnpm run test:e2e` (Playwright
   2/2, local harness with labelled mock Forge adapters — not live
-  Atlassian evidence), `npm test` (150/150). GitHub Actions audit +
+  Atlassian evidence), `pnpm test` (150/150). GitHub Actions audit +
   e2e pipeline green on main.
 - **Honest limits:** the ledger and deployment registry are local,
   labelled consequential sinks for reproduction — no external payment
@@ -150,10 +151,10 @@ video link and was carried over when the link changed on 20 Dec 2026.
 
 | # | Proof | Reproduce | Expected |
 |---|---|---|---|
-| 1 | **Unauthorized execution refused** — forged/missing agent identity, revoked/expired mandate, unreadable live source, missing check time, over-cap amount, non-allowlisted recipient, superseded decision, open blocker: no permit, executor 0 | `npm test` (`test/bypass.test.js`) | Every bypass attempt blocked, executor calls 0 |
-| 2 | **Single-use permit** — an ALLOW permit executes exactly once; reuse (including after a refused attempt, which burns it) is refused `permit_already_used`; 100 concurrent attempts on one permit yield exactly 1 executor, 99 refused | `npm run demo:agent` step 1 prints `duplicate=false (permit_already_used)`, ledger 1; `npm test` (`test/permit-concurrency.test.js`) | Ledger stays 1; exactly 1 of 100 executes |
-| 3 | **TOCTOU protection** — permit minted under approved SOP v1, SOP edited to v2 inside the permit TTL: execution re-check refuses `toctou_recheck_hold`, executor 0, permit burned | `npm run demo` steps 4 and 6; `npm run demo:agent` step 3 prints `reason=toctou_recheck_hold executorCalls=0` | Executed false, executor 0, ledger unchanged |
-| 4 | **Audit receipt** — every verdict (including refusals) is a hash-chained receipt; two independent verifiers with zero app imports recompute hashes/links and re-derive verdicts from rules + drift | `npm run verify:receipts` and `npm run verify:receipts:py` | Both `ok: true`, `status: verified`, 5 receipts, head `f811f8b3…`; tamper/verdict-lie/broken-link cases fail in `npm test` |
+| 1 | **Unauthorized execution refused** — forged/missing agent identity, revoked/expired mandate, unreadable live source, missing check time, over-cap amount, non-allowlisted recipient, superseded decision, open blocker: no permit, executor 0 | `pnpm test` (`test/bypass.test.js`) | Every bypass attempt blocked, executor calls 0 |
+| 2 | **Single-use permit** — an ALLOW permit executes exactly once; reuse (including after a refused attempt, which burns it) is refused `permit_already_used`; 100 concurrent attempts on one permit yield exactly 1 executor, 99 refused | `pnpm run demo:agent` step 1 prints `duplicate=false (permit_already_used)`, ledger 1; `pnpm test` (`test/permit-concurrency.test.js`) | Ledger stays 1; exactly 1 of 100 executes |
+| 3 | **TOCTOU protection** — permit minted under approved SOP v1, SOP edited to v2 inside the permit TTL: execution re-check refuses `toctou_recheck_hold`, executor 0, permit burned | `pnpm run demo` steps 4 and 6; `pnpm run demo:agent` step 3 prints `reason=toctou_recheck_hold executorCalls=0` | Executed false, executor 0, ledger unchanged |
+| 4 | **Audit receipt** — every verdict (including refusals) is a hash-chained receipt; two independent verifiers with zero app imports recompute hashes/links and re-derive verdicts from rules + drift | `pnpm run verify:receipts` and `pnpm run verify:receipts:py` | Both `ok: true`, `status: verified`, 5 receipts, head `f811f8b3…`; tamper/verdict-lie/broken-link cases fail in `pnpm test` |
 
 **Problem.** AI agents act on approvals given earlier — but by execution
 time the SOP may have been edited, the authorizing decision superseded,
@@ -302,11 +303,11 @@ executor runs 0 times, refusal recorded in a hash-chained receipt;
 permit reuse afterwards (even with the SOP restored) is
 refused again, executor still 0. Single-use means single-attempt: a
 refused execution attempt burns the permit, so it can never be reused.
-This hardening is proven in the repo test suite and `npm run demo`.
+This hardening is proven in the repo test suite and `pnpm run demo`.
 Historical deploy record: first deployed in production v3.8.0
 (19 Dec 2026 evening); current production v3.16.0 (21 Dec 2026) carries
 it plus the later hardening in "Latest evidence" above.
-`npm run demo` prints both execution-0 results
+`pnpm run demo` prints both execution-0 results
 and the recovery loop (step 5). Judge Demo Mode is a labelled two-step
 proof — Step 1 pick a scenario (expected verdict on each button,
 including “Mandate expired (no permit) → REAPPROVE”), Step 2 “Try
@@ -387,16 +388,16 @@ development v3.12.0, 150/150 tests, `check:docs` ok).
 
 | Claim | Verification |
 |---|---|
-| Verdict is deterministic | `npm test` — same input, same verdict and receipt hash |
-| SOP drift flips ALLOW → HOLD | `npm run demo`, or edit the SOP page on the demo site and re-check |
-| Execution-time mandate drift (amount/recipient/purpose) | Judge Demo `execution-drift` scenario (HOLD at 14/14 rules, executor 0), `npm run demo` step 8, `test/mandate-drift.test.js` |
+| Verdict is deterministic | `pnpm test` — same input, same verdict and receipt hash |
+| SOP drift flips ALLOW → HOLD | `pnpm run demo`, or edit the SOP page on the demo site and re-check |
+| Execution-time mandate drift (amount/recipient/purpose) | Judge Demo `execution-drift` scenario (HOLD at 14/14 rules, executor 0), `pnpm run demo` step 8, `test/mandate-drift.test.js` |
 | Superseded decision / reopened blocker also hold | Covered by named unit tests |
-| Receipts verify without trusting the app | `npm run verify:receipts` and `npm run verify:receipts:py` — two independent implementations (Node + Python, zero app imports) recompute every hash/link, re-derive each verdict from rule outcomes, and recompute contextHash from replay bundles in `docs/receipt-chain-sample.json` (labelled local-proof sample: ALLOW -> HOLD -> ALLOW -> execution-drift HOLD -> REAPPROVE); tamper, verdict-lie, broken-link, and empty-chain cases fail in `test/receipt-verifier.test.js` |
+| Receipts verify without trusting the app | `pnpm run verify:receipts` and `pnpm run verify:receipts:py` — two independent implementations (Node + Python, zero app imports) recompute every hash/link, re-derive each verdict from rule outcomes, and recompute contextHash from replay bundles in `docs/receipt-chain-sample.json` (labelled local-proof sample: ALLOW -> HOLD -> ALLOW -> execution-drift HOLD -> REAPPROVE); tamper, verdict-lie, broken-link, and empty-chain cases fail in `test/receipt-verifier.test.js` |
 | Bound evidence is live-checked | Evidence bound to a Confluence page / Jira issue is re-read at check time (`src/core/evidence-sync.js`); unreadable required bound evidence fails closed to UNVERIFIED. Seeded demo evidence (EV-KYC-ACME, EV-BANK-ACME) is bound to request issue KAN-4 and re-read live at check time (label `jira-live`); proven at resolver level with a mock Forge API (`test/check-pipeline.test.js`, labelled mock) — the live panel observation is runbook 2 in `docs/VERIFICATION-RUNBOOKS.md` and is not yet claimed live |
 | Receipts are tamper-evident | UI "Verify receipt chain" / `get_mandate_lineage`; tamper + chain tests in `test/engine.test.js`, `test/trust.test.js` |
 | Rovo agent is live | Verified 18 Dec 2026 on the enterprise demo site `one-atlas-h3p9x.atlassian.net`: the FreshMandate agent was found via **Browse agents**, `check_mandate_freshness` was invoked from chat, and the agent answered **ALLOW via snapshot fallback** (labelled as such — not a `jira-live` read; see the HOLD note under "Demo site data") with the receipt hash self-check OK |
 | Teamwork Graph returns real approver context | Live on both sites: enterprise demo site `one-atlas-h3p9x.atlassian.net` returned 20 teams and 25 goals/projects for the approver (curated queries `atlassianUserInTeams` / `atlassianUserGoalsAndProjects`, `first: 25`); Free site freshmandate.atlassian.net returned 1 team (Finance Operations) and 1 goal (Safe autonomous payments Q1). Context is evidence beside the receipt, never a verdict input (`src/teamwork-graph.js`) |
-| SOP change recovery loop | `npm run demo` step 5 + named test: SOP v1→v2 HOLD (`sop_unchanged_since_approval` only) → reapproval guard allows request on HOLD → re-approved against SOP v2 → ALLOW 14/14 chained to the HOLD receipt |
+| SOP change recovery loop | `pnpm run demo` step 5 + named test: SOP v1→v2 HOLD (`sop_unchanged_since_approval` only) → reapproval guard allows request on HOLD → re-approved against SOP v2 → ALLOW 14/14 chained to the HOLD receipt |
 | MCP tools are real (Rovo Studio) | Verified 18 Dec 2026: the four tools appear under **Connected apps** in Rovo Studio on the demo site — that is where Atlassian's own tutorial says `rovo:mcp` tools surface for custom agents |
 | MCP tools via external MCP client | **Proven 20 Dec 2026.** Authenticated `tools/list` at `https://mcp.atlassian.com/forge/3c3eabf3-c02b-4164-aeaa-667050679f77` returned exactly the four tools (`check_mandate_freshness`, `explain_mandate_hold`, `get_mandate_lineage`, `request_reapproval`) after the exposure-toggle workaround on one-atlas-h3p9x (see "MCP status" below) |
 | Production deploy | App deployed to the production environment 18 Dec 2026 (in addition to development) |
@@ -422,7 +423,7 @@ this Free site (see "Rovo visibility" below).
 KAN-6 is open on the site, the real mandate is **HOLD** until that
 blocker is closed. The local seed deliberately models the
 blocker-closed baseline (`blockers[0].status: 'Done'`, with
-`siteStatus: 'open'` recording the site truth) so `npm run demo`
+`siteStatus: 'open'` recording the site truth) so `pnpm run demo`
 isolates the SOP-drift story: ALLOW at approved SOP v1, HOLD after the
 SOP moves to v2. The local ALLOW is not the current site verdict.
 At check time the app now re-reads blocker KAN-6 and decision KAN-5
@@ -497,7 +498,7 @@ freshmandate.atlassian.net: 1 team (Finance Operations) and 1 goal
 (Safe autonomous payments Q1). The graph context is evidence beside
 the receipt, never an input to the deterministic verdict;
 receipt-chain verification exercised live; 150/150 tests passing;
-`npm run check:docs` guard blocking in CI. The 12 manifest scopes are
+`pnpm run check:docs` guard blocking in CI. The 12 manifest scopes are
 frozen (including `read:page:confluence`); changing them after first
 deploy would force a major-version upgrade judges may not see.
 
@@ -597,4 +598,4 @@ in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 Three distinct DEMO-SCENARIO state cards: `docs/screenshots/screenshot-1.png` (HOLD), `docs/screenshots/screenshot-2.png` (ALLOW), `docs/screenshots/screenshot-3.png` (REAPPROVE). Distinctness and
 README/audit version + test-claim consistency are enforced in CI by
-`npm run check:docs` (blocking).
+`pnpm run check:docs` (blocking).

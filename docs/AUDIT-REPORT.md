@@ -520,9 +520,10 @@ production on one-atlas-h3p9x.atlassian.net and
 mzul7734.atlassian.net, development on one-atlas-h3p9x.atlassian.net
 and freshmandate.atlassian.net. Manifest, scopes, installation link,
 and video unchanged (the public video therefore predates this deploy
-and the attester / multi-action / OSV evidence). Current item-4
-verdict is the header of this report: CodeQL 0 open, Semgrep 0,
-Gitleaks no leaks, OSV remainder (17 dev-only findings in @forge/cli's
-shrinkwrap, table above) keeps item 4 **FAIL** until Atlassian ships a
-refreshed CLI shrinkwrap — CodeQL/Gitleaks/Semgrep results do not
-override that.
+and the attester / multi-action / OSV evidence). Item-4 verdict at
+this 21 Dec 2026 deploy (historical, superseded 22 Dec 2026 — see
+header and the pnpm-migration-landed section above): CodeQL 0 open,
+Semgrep 0, Gitleaks no leaks, OSV remainder (17 dev-only findings in
+@forge/cli's shrinkwrap, table above) kept item 4 **FAIL** while it
+stood. The 22 Dec 2026 pnpm migration closed it to OSV 0, security
+PASS, with production v3.16.0 unchanged and no redeploy.

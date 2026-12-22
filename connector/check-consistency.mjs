@@ -143,6 +143,30 @@ export function checkConsistency(root = process.cwd()) {
     problems.push('package.json must pin packageManager pnpm');
   if (!pkg.pnpm || !pkg.pnpm.overrides || pkg.pnpm.overrides['cross-spawn@7.0.6'] !== '7.1.1')
     problems.push('package.json must carry pnpm.overrides pinning the fixed versions');
+  // OSV-0 sync (22 Dec 2026): current-facing docs must not present the
+  // pre-migration state as current. Dated chronology in AUDIT/EVIDENCE
+  // may keep npm ci / OSV 17 / formal FAIL / deferral as labelled
+  // history; README/JUDGE/TESTING/RUNBOOKS are current instructions.
+  for (const [name, doc] of [['README', readme], ['JUDGE-REPRODUCTION', judge],
+      ['TESTING', testing], ['VERIFICATION-RUNBOOKS', runbooks]]) {
+    if (!doc) continue;
+    if (/(^|[^p])npm (ci|test|run)\b/.test(doc))
+      problems.push(`${name} must use pnpm commands, not npm ci/test/run (pnpm migration 22 Dec 2026)`);
+    if (doc.includes('deferred until after Codegeist judging') && !doc.includes('superseded'))
+      problems.push(`${name} presents the pnpm deferral as current (landed 22 Dec 2026)`);
+    if (doc.includes('security formal FAIL on OSV 17'))
+      problems.push(`${name} presents OSV 17 formal FAIL as current (OSV 0, PASS since 22 Dec 2026)`);
+  }
+  if (runbooks && !runbooks.includes('security PASS since the 22 Dec 2026 pnpm migration'))
+    problems.push('VERIFICATION-RUNBOOKS.md header must record security PASS / OSV 0');
+  if (evidence && !evidence.includes('App (current, 22 Dec 2026)'))
+    problems.push('EVIDENCE.md current header must be dated 22 Dec 2026');
+  if (evidence && evidence.includes('security verdict formal FAIL (OSV 17'))
+    problems.push('EVIDENCE.md header presents OSV 17 formal FAIL as current');
+  if (evidence && !evidence.includes('22 Dec 2026 pnpm migration landed — OSV 17 -> 0'))
+    problems.push('EVIDENCE.md final chronology entry must record the pnpm migration');
+  if (audit.includes('keeps item 4 **FAIL** until Atlassian ships'))
+    problems.push('AUDIT-REPORT presents item-4 FAIL as current (closed 22 Dec 2026)');
   if (/distinct human (is )?(proven|verified)/i.test(readme))
     problems.push('README must not claim a distinct human second operator');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
