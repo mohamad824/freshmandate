@@ -10,9 +10,10 @@ Runbooks 2–4 remain open: until one is executed and its observed
 result recorded in `docs/EVIDENCE.md` with a date, that item stays
 **not
 proven** and is not claimed anywhere. No secret, code, token, or
-installation link is recorded in this file. The public demo video
-predates the 21 Dec 2026 attester / multi-action / OSV / v3.16.0
-evidence and closes none of these runbooks.
+installation link is recorded in this file. The final public demo
+video (https://youtu.be/JYGIeihDSj4, 3:11, published 22 Dec 2026) shows the
+21 Dec 2026 attester / multi-action evidence, was recorded before
+the OSV-0 pnpm migration, and closes none of these runbooks.
 
 Demo objects (verified identifiers, `docs/EVIDENCE.md`): request
 KAN-4 (REQ-9001), decision KAN-5 (DEC-118), blocker KAN-6 (BLK-77,

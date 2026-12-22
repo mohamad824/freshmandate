@@ -26,12 +26,13 @@ Historical snapshot for scale: production v3.8.0 was deployed
 one-atlas-h3p9x.atlassian.net.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
-Demo video (public, 4:30 measured on the local v3 file — 270.0 s by
-ffprobe 22 Dec 2026, not YouTube metadata): https://youtu.be/CZ2mOzyg7m4
-The public video predates the 21 Dec 2026 evidence: it does not show
-the second-operator attester live check, the multi-action agent demo,
-the then OSV formal-FAIL verdict (since closed, OSV 0), or production v3.16.0, and is not
-evidence for them.
+Demo video (public, 3:11, final, published 22 Dec 2026): https://youtu.be/JYGIeihDSj4
+The final video shows the 21 Dec 2026 evidence (second-operator
+attester HOLD 12/14, multi-action agent demo); it was recorded
+before the 22 Dec 2026 pnpm migration, so its OSV-17 / formal-FAIL
+statement is historical — current verdict PASS, OSV 0 (above). The
+superseded v3 video predates the 21 Dec 2026 evidence (dated entries
+below).
 
 ## Surfaces in the manifest
 
@@ -703,3 +704,13 @@ stored by either script.
   verifiers. Manifest, scopes, installation link, and video
   unchanged. Detail: `docs/AUDIT-REPORT.md` (pnpm migration landed
   section).
+
+- 22 Dec 2026 final demo video published (public, 3:11):
+  https://youtu.be/JYGIeihDSj4 — supersedes the v3 video link in the dated
+  entries above (kept as labelled history) and the "video unchanged"
+  wording in the pnpm-migration entry above, which described that
+  earlier same-day change. The final video shows the 21 Dec 2026
+  attester / multi-action evidence and was recorded before the
+  pnpm migration, so its OSV-17 / formal-FAIL statement is
+  historical; current verdict PASS, OSV 0. No deploy, manifest,
+  scope, or installation-link change; production v3.16.0 unchanged.

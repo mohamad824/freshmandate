@@ -7,7 +7,7 @@ Current state, 22 Dec 2026 (pnpm migration; production unchanged):
 | Package / production | v3.16.0 |
 | Development environment | v3.12.0 (Forge environment counter; same submitted source line) |
 | Tests | 150/150 |
-| Demo video | https://youtu.be/CZ2mOzyg7m4 |
+| Demo video | https://youtu.be/JYGIeihDSj4 (public, 3:11, final, published 22 Dec 2026; recorded before the OSV-0 pnpm migration, so its OSV-17 statement is historical) |
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
 | Authenticated external MCP `tools/list` | **proven 20 Dec 2026 (exactly 4 tools)** |

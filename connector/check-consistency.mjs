@@ -19,7 +19,7 @@ export function checkConsistency(root = process.cwd()) {
   for (const stale of ['82/82', '84/84', 'No project created', 'No project submission', '11 deterministic rules', '12/13', '13/13', 'not yet in the deployed', 'minor deploy pending'])
     if (readme.includes(stale) || audit.includes(stale)) problems.push(`stale claim present: ${stale}`);
   if (claims.length && !audit.includes(`${claims[0]}/${claims[0]}`)) problems.push(`AUDIT-REPORT test claim != README ${claims[0]}`);
-  for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/CZ2mOzyg7m4'])
+  for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/JYGIeihDSj4'])
     if (!readme.includes(link) || !audit.includes(link)) problems.push(`README/AUDIT missing link: ${link}`);
   if (!/authenticated[^.]*tools\/list[^.]*proven 20 Dec 2026/i.test(readme)) problems.push('README must state authenticated MCP tools/list proven 20 Dec 2026');
   if (!readme.includes('executor 0') && !readme.includes('executor runs 0')) problems.push('README missing executor-0 proof wording');
@@ -47,7 +47,7 @@ export function checkConsistency(root = process.cwd()) {
     if (!/authenticated external MCP `tools\/list`\s+\*\*PROVEN\*\*/i.test(evidence)) problems.push('EVIDENCE.md must state authenticated MCP tools/list PROVEN');
     for (const stale of ['82/82', '84/84'])
       if (evidence.includes(stale)) problems.push(`EVIDENCE.md stale claim present: ${stale}`);
-    for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/CZ2mOzyg7m4'])
+    for (const link of ['https://github.com/mohamad824/freshmandate', 'https://devpost.com/software/freshmandate', 'https://youtu.be/JYGIeihDSj4'])
       if (!evidence.includes(link)) problems.push(`EVIDENCE.md missing link: ${link}`);
   }
   // 20 Dec 2026 strengthening must stay documented and present:
@@ -94,7 +94,7 @@ export function checkConsistency(root = process.cwd()) {
   let judge = '';
   try { judge = read('docs/JUDGE-REPRODUCTION.md'); } catch { problems.push('docs/JUDGE-REPRODUCTION.md missing'); }
   if (judge) {
-    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.12.0', `${claims[0]}/${claims[0]}`, 'pnpm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
+    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.12.0', `${claims[0]}/${claims[0]}`, 'pnpm run demo:agent', 'https://youtu.be/JYGIeihDSj4'])
       if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
     if (!/authenticated external MCP `tools\/list`[^\n]*proven 20 Dec 2026/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP proven 20 Dec 2026');
   }
@@ -127,7 +127,7 @@ export function checkConsistency(root = process.cwd()) {
   // Final-state facts (22 Dec 2026 audit) must stay stated consistently:
   // counts, attester label, concurrency, video scope, OSV/pnpm decision.
   for (const needle of ['150/150', '6/6', 'Playwright 2/2', 'HOLD 12/14',
-    '100 concurrent', 'exactly 1 executor', 'predates the 21 Dec 2026',
+    '100 concurrent', 'exactly 1 executor', 'recorded before the 22 Dec 2026 pnpm',
     '17 findings', 'formal FAIL', 'OSV now **0 findings**',
     'pnpm install --frozen-lockfile', 'distinct authenticated account'])
     if (!readme.includes(needle)) problems.push(`README missing final-state wording: ${needle}`);

@@ -8,7 +8,7 @@ entry (Apps for Specialized Industries; bonus: Atlassian MCP, Rovo
 Agent, Teamwork Graph). Deadline: 23 Dec 2026, 03:00 WIB.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
-Demo video (public, 4:30 local file): https://youtu.be/CZ2mOzyg7m4
+Demo video (public, 3:11): https://youtu.be/JYGIeihDSj4
 
 ## Reproduce in 5 minutes (fresh clone)
 
@@ -55,16 +55,16 @@ the approval is HOLD; after the deploy mandate is revoked the automatic
 deploy is rejected `permit_revoked`, executor 0; ledger and deployments
 stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled attester account, a different authenticated Atlassian user account printed as `Authenticated operator: other-user`, ran the KAN-4 freshness check and received HOLD 12/14, failing `agent_scope_binding` and `no_open_blockers` (KAN-6 still open) — it cannot reuse the approver-bound approval. Distinct authenticated account only; the test attester is operated by the same person, and no distinct-human claim is made.
 
-**Video scope note:** the public demo video predates the 21 Dec 2026
-evidence — it does not show the second-operator attester live check,
-the multi-action agent demo, the then OSV formal-FAIL verdict, or production
-v3.16.0. Those are proven in the dated 21 Dec 2026 entries in
-`docs/EVIDENCE.md` / `docs/AUDIT-REPORT.md` and reproducible with the
-commands below; the video is not evidence for them. Its duration is
-stated as 4:30 from the local video file (`freshmandate-demo-v3.mp4`,
-built 19 Dec 2026, measured 270.0 s with ffprobe on 22 Dec 2026), not
-from YouTube metadata; the earlier 4:35 figure belonged to the previous
-video link and was carried over when the link changed on 20 Dec 2026.
+**Video scope note:** the final public demo video (3:11, published
+22 Dec 2026) shows the 21 Dec 2026 evidence — the second-operator
+attester HOLD 12/14 (distinct authenticated account, same person),
+the multi-action agent demo, drift HOLD with executor 0, and the
+single-use permit. It was recorded before the 22 Dec 2026 pnpm
+migration closed OSV to 0, so the OSV-17 / formal-FAIL statement in
+the video is historical: the current verdict is security PASS, OSV
+0 findings (above). The earlier v3 video (4:30, superseded) predates
+the 21 Dec 2026 evidence; that scope note is kept in the dated
+entries in `docs/EVIDENCE.md` / `docs/AUDIT-REPORT.md`.
 
 ## Latest evidence (21–22 Dec 2026)
 
@@ -208,10 +208,10 @@ kept current, and the current state is the header above.
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
 - 150/150 tests passing; development v3.12.0, production v3.16.0.
-- Demo video (public, 4:30 measured on the local v3 file, not YouTube
-  metadata; predates the 21 Dec 2026 attester / multi-action / OSV /
-  v3.16.0 evidence — see the video scope note above):
-  https://youtu.be/CZ2mOzyg7m4
+- Demo video (public, 3:11, final, published 22 Dec 2026; shows the
+  21 Dec 2026 attester / multi-action evidence, recorded before the
+  OSV-0 pnpm migration — see the video scope note above):
+  https://youtu.be/JYGIeihDSj4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
@@ -472,8 +472,8 @@ production sites.
 
 Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
-https://youtu.be/CZ2mOzyg7m4 (4:30 local file; predates the 21 Dec 2026
-evidence — see the video scope note above); public repo
+https://youtu.be/JYGIeihDSj4 (3:11 final video, published 22 Dec 2026 —
+see the video scope note above); public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
 and production — current production v3.16.0 / development v3.12.0
 deployed 21 Dec 2026 (security-findings fix on top of the permit

@@ -11,12 +11,12 @@ Production v3.16.0 (21 Dec 2026 security-findings fix deploy, below;
 development v3.12.0, same source), installations Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools).
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
-Demo video (public, 4:30 measured on the local v3 file by ffprobe
-22 Dec 2026, not YouTube metadata): https://youtu.be/CZ2mOzyg7m4
-The public video predates the 21 Dec 2026 evidence — second-operator
-attester live check, multi-action agent demo, then OSV formal-FAIL verdict,
-production v3.16.0 — and is not evidence for any of them; the earlier
-4:35 figure belonged to the previous video link.
+Demo video (public, 3:11, final, published 22 Dec 2026): https://youtu.be/JYGIeihDSj4
+The final video shows the 21 Dec 2026 evidence (second-operator
+attester live check, multi-action agent demo); recorded before the
+22 Dec 2026 pnpm migration, its OSV-17 / formal-FAIL statement is
+historical — current verdict PASS, OSV 0. The superseded v3 video
+predates the 21 Dec 2026 evidence (dated sections below).
 Pipeline: .github/workflows/audit.yml (pnpm install --frozen-lockfile/test,
 Gitleaks, OSV blocking, Semgrep, CodeQL).
 
