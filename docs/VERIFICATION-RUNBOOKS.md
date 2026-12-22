@@ -1,10 +1,17 @@
-# FreshMandate — Verification Runbooks (the four open proofs)
+# FreshMandate — Verification Runbooks (one closed, three open proofs)
 
-Written 20 Dec 2026. Each runbook closes one honestly-unproven item in
-`docs/EVIDENCE.md`. Until a runbook is executed and its observed result
-recorded in `docs/EVIDENCE.md` with a date, the item stays **not
+Written 20 Dec 2026; status updated 22 Dec 2026 against evidence
+through 21 Dec 2026 (production v3.16.0 / development v3.12.0,
+150/150 tests, security formal FAIL on OSV 17 dev-only shrinkwrap
+findings). Runbook 1 is **closed** (proven 20 Dec 2026) and kept as
+the historical procedure — do not re-run it as an open proof.
+Runbooks 2–4 remain open: until one is executed and its observed
+result recorded in `docs/EVIDENCE.md` with a date, that item stays
+**not
 proven** and is not claimed anywhere. No secret, code, token, or
-installation link is recorded in this file.
+installation link is recorded in this file. The public demo video
+predates the 21 Dec 2026 attester / multi-action / OSV / v3.16.0
+evidence and closes none of these runbooks.
 
 Demo objects (verified identifiers, `docs/EVIDENCE.md`): request
 KAN-4 (REQ-9001), decision KAN-5 (DEC-118), blocker KAN-6 (BLK-77,
@@ -12,27 +19,29 @@ open, blocks KAN-4), SOP page 131084 "SOP-PAY-114 Supplier Payment
 Procedure" (space FIN, version 1) on freshmandate.atlassian.net;
 enterprise demo site one-atlas-h3p9x.atlassian.net.
 
-## 1. Authenticated external MCP `tools/list` (browser consent)
+## 1. Authenticated external MCP `tools/list` — CLOSED, proven 20 Dec 2026
 
-State: endpoint live, unauthenticated `tools/list` HTTP 401, discovery
-+ DCR verified, exposure toggle Enabled on one-atlas-h3p9x; every
-consent so far succeeded and every token exchange was rejected by
-Atlassian. The script (`connector/mcp-oauth-flow.mjs`) is audited
-against the BackupBlindspot-proven pattern (DCR profile `ai.dcr3p`,
-public client, PKCE S256, RFC 8707 `resource=` on authorize and token,
-no `audience`, scopes including `read:confluence-user` +
-`read:space:confluence`); authorize/token/DCR shapes are locked by
-`test/mcp-oauth-variants.test.js`. Next variant in order: `bb-scopes`
-against the current `freshmandate-mcp-v2` module, then `minimal`,
-`no-offline`, `secret-basic`, `audience` (last resort).
+State (current): **proven** 20 Dec 2026 ~23:23 WIB after the
+documented exposure-toggle workaround on one-atlas-h3p9x (disconnect
+Confluence, disable/enable "Expose tools to MCP-compatible apps",
+reconnect), browser consent selecting only that site, and immediate
+read-only exchange: authenticated `tools/list` returned exactly the
+four tools. Recorded in `docs/EVIDENCE.md` (dated chronology). The
+procedure below is the historical runbook that closed it, kept for
+reproduction only; the pre-20-Dec state it was written against
+(every token exchange rejected, next variant `bb-scopes`) is
+superseded. One step has also changed since: operator logs no longer
+print the full authorize URL (CodeQL clear-text-logging fix,
+21 Dec 2026) — logs show `AUTHORIZE_URL_REDACTED=...` and the full
+URL exists only in the 0600 state file.
 
-Steps (parent agent, live browser):
+Historical steps (parent agent, live browser):
 
 1. `node connector/mcp-oauth-flow.mjs status` — if no pending flow,
    `node connector/mcp-oauth-flow.mjs prepare --variant=bb-scopes`
-   (one DCR client; state file mode 0600 outside the repo). Use the
-   printed `AUTHORIZE_URL` exactly; never prepare a second flow while
-   one is pending.
+   (one DCR client; state file mode 0600 outside the repo). Read
+   `authorizeUrl` from that state file and open it exactly; never
+   prepare a second flow while one is pending, and never log the URL.
 2. Open the authorize URL in a browser signed in to Atlassian.
    Consent: select **only** one-atlas-h3p9x.atlassian.net (the site
    where the exposure toggle is Enabled), approve.
@@ -62,7 +71,8 @@ resolver level with a mock Forge API (`test/check-pipeline.test.js`,
 labelled mock); the live observation is what remains.
 
 Steps (parent agent, live browser; freshmandate.atlassian.net runs
-the development installation, same code as production v3.13.0):
+the development installation v3.12.0, same source as production
+v3.16.0):
 
 1. Open https://freshmandate.atlassian.net/browse/KAN-4, open the
    FreshMandate issue panel, click **Check mandate freshness**.
@@ -113,12 +123,16 @@ SOP unless prepared to finish step 5.
    baseline is now v2 (approver-accepted, lineage-recorded); the
    original v1 approval is superseded, not restored.
 
-## 4. Clean-site installation end to end (account owner)
+## 4. Clean-site installation via the signed link end to end (account owner)
 
-State: not proven. The installation link was click-tested 18 Dec 2026
-(site picker works, "App already installed on this site" on existing
-sites); Judge Demo Mode was clicked through live on the enterprise
-demo site. First-run behaviour is fail-closed by construction and by
+State: signed-link install **not proven** end to end. What is proven
+(21 Dec 2026) is a production install via Forge CLI to the brand-new
+mzul7734.atlassian.net site (Jira + Confluence, Up-to-date, since
+upgraded to production v3.16.0) — that was `forge install`, not the
+signed link, and no UI click there is claimed. The installation link
+was click-tested 18 Dec 2026 (site picker works, "App already
+installed on this site" on existing sites); Judge Demo Mode was
+clicked through live on the enterprise demo site. First-run behaviour is fail-closed by construction and by
 test: empty tenant -> seed fallback labelled, every live read fails,
 verdict UNVERIFIED (never ALLOW), unknown mandate ids refused, Judge
 Demo Mode reproducible without any demo objects. Manifest scopes are
@@ -135,7 +149,8 @@ the app has never been installed on):
 2. Open the submitted installation link (from the Devpost submission;
    never recorded in this repo), choose the new site, approve the
    listed scopes, install for Jira (+ Confluence if present).
-3. Expected: install completes on the current major version (3);
+3. Expected: install completes on the current major version (3,
+   production v3.16.0 at time of writing);
    FreshMandate appears in the Jira Apps menu / global page and as an
    issue panel on any issue.
 4. On the global page: Judge Demo Mode Step 1 "Blocker open" ->

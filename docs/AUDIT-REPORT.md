@@ -1,13 +1,22 @@
-# Independent Audit Report — FreshMandate (19 Dec 2026)
+# Independent Audit Report — FreshMandate (begun 19 Dec 2026; current header 21 Dec 2026)
 
-Audited through the 19 Dec 2026 atomic-permit-consume deploy (Production v3.8.0).
+Original audit ran through the 19 Dec 2026 atomic-permit-consume
+deploy (Production v3.8.0). This report is then a dated chronology:
+version, test-count, and status statements in dated entries describe
+that date and are superseded where a later entry says so. Current
+state is this header plus the final security-findings-fix section.
 20 Dec 2026: MCP module replaced (`freshmandate-mcp` deleted,
 `freshmandate-mcp-v2` created, same app/scopes/endpoint);
 Production v3.16.0 (21 Dec 2026 security-findings fix deploy, below;
 development v3.12.0, same source), installations Up-to-date major 3. Authenticated external MCP tools/list proven 20 Dec 2026 (exactly 4 tools).
 Repo is public: https://github.com/mohamad824/freshmandate ·
 Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
-Demo video (public): https://youtu.be/CZ2mOzyg7m4
+Demo video (public, 4:30 measured on the local v3 file by ffprobe
+22 Dec 2026, not YouTube metadata): https://youtu.be/CZ2mOzyg7m4
+The public video predates the 21 Dec 2026 evidence — second-operator
+attester live check, multi-action agent demo, OSV formal-FAIL verdict,
+production v3.16.0 — and is not evidence for any of them; the earlier
+4:35 figure belonged to the previous video link.
 Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
 
 - **Security verdict — formal FAIL, stated openly.** CodeQL **0
@@ -29,8 +38,10 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,
   binding swap — all execute zero times), trust.test.js (receipt tamper,
-  swapped predecessor), permit.test.js, execution-gate.test.js. 87/87 pass (incl. SOP-change
-  HOLD → reapproval → ALLOW recovery-loop test).
+  swapped predecessor), permit.test.js, execution-gate.test.js. At the
+  19 Dec 2026 audit point: 87/87 pass (incl. SOP-change HOLD →
+  reapproval → ALLOW recovery-loop test); current suite 150/150
+  (21 Dec 2026, header above).
 - Reproducibility: package-lock.json committed; CI runs npm ci + test on
   push/PR; Forge deploy not in CI (Atlassian credentials).
 - Live-proven: Rovo agent on the enterprise demo site (18 Dec 2026,
@@ -41,18 +52,24 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   1 goal Safe autonomous payments Q1); receipt-chain verification;
   mandate-expired scenario button deployed (production v3.6.0,
   development v3.5.0, 19 Dec 2026, installations Up-to-date).
-- Honest limits: MCP authenticated tools/list proven 20 Dec 2026 (toggle Enabled,
+- Honest limits (current, 21 Dec 2026): MCP authenticated tools/list proven 20 Dec 2026 (toggle Enabled,
   discovery + DCR `ai.dcr3p` verified, token exchange ok, exactly 4 tools);
   clean-site production install proven via Forge CLI 21 Dec 2026, while a
   fresh install through the signed installation link end to end remains
-  unproven; evidence status is a seed snapshot; not production-ready claimed.
-- External-surface defect found 19 Dec 2026 (not fixed here; Devpost is
-  edited separately): the public Devpost page still carries a stale test-count claim and
-  does not yet mention the expired-mandate / SOP-drift TOCTOU executor-0
-  proofs or link the public repo. Its MCP wording is honest
-  (external `tools/list` not yet proven) and its video embed matches.
+  unproven; bound evidence is live-read in code (resolver-mock proven)
+  but the live panel observation is still pending; second operator is
+  a distinct account, not a distinct human; security item formal FAIL
+  on the OSV shrinkwrap remainder (header); not production-ready claimed.
+- External-surface defect observed 19 Dec 2026 (historical observation,
+  not a current Devpost claim; Devpost is edited separately and was not
+  edited or re-checked in this docs pass): at that time the public
+  Devpost page carried a stale test-count claim and did not yet mention
+  the expired-mandate / SOP-drift TOCTOU executor-0 proofs or link the
+  public repo. Its MCP wording was honest then (external `tools/list`
+  not yet proven — superseded 20 Dec 2026, proven) and its video embed
+  matched the public video.
 
-## Sync 19 Dec 2026
+## Sync 19 Dec 2026 (historical chronology begins — dated entries supersede each other)
 
 Production v3.6.0; 87/87 tests. Added 19 Dec 2026: mandate-expired
 demo scenario (REAPPROVE, no permit, executor 0 times) and named
@@ -248,7 +265,13 @@ Permit currency/purpose binding deploy 21 Dec 2026: production v3.15.0 / develop
 
 Permit security suite 21 Dec 2026: six named scenarios in `test/permit-security-suite.test.js` (`npm run test:security`, 6/6) — single-use permit executor stays 1; 100 concurrent requests exactly 1 executor / 99 refused; mandate changed after approval HOLD/REAPPROVE executor 0; revoked permit `permit_revoked` executor 0; another agent `agent_scope_binding` + stolen permit refused executor 0; direct bypass without authorization (missing/forged/expired permit, non-ALLOW gate) refused executor 0. No bug found, no application code change, no deploy (Production v3.15.0 unchanged). Tests 148/148.
 
-## Seven-item audit checklist — 21 Dec 2026
+## Seven-item audit checklist — 21 Dec 2026 (historical pre-fix snapshot)
+
+Superseded in part by the security-findings-fix section below and the
+current header: CodeQL is now 0 open, OSV is 17 findings / 8 packages
+(dev-only shrinkwrap), tests are 150/150, and production is v3.16.0 /
+development v3.12.0. Item 4 remains FAIL, now on the OSV remainder
+alone. The table is kept as the before record.
 
 Base: commit `10571ad`, Production v3.15.0 / development v3.11.0,
 148/148 tests. Audit only: no deploy, no installation-link or video
@@ -271,8 +294,10 @@ above), 0 BLOCKED. Honest limits unchanged: distinct authenticated
 account, not a distinct human; clean-site install proven via CLI, not
 through the signed link end to end; Playwright is a labelled local
 harness; ledger/deployment sinks are local; not production-ready
-claimed. The item-4 findings need a dependency-update + redeploy
-decision by the owner; they are not fixed by this documentation audit.
+claimed. At that point the item-4 findings needed a dependency-update
++ redeploy decision by the owner; that decision was taken the same day
+— see the fix section below (CodeQL fixed, OSV 19 -> 17, deployed
+v3.16.0, item 4 still FAIL on the shrinkwrap remainder).
 
 ## Security-findings fix — 21 Dec 2026
 
@@ -406,8 +431,10 @@ minor version, scope unchanged (no admin re-approval).
 production on one-atlas-h3p9x.atlassian.net and
 mzul7734.atlassian.net, development on one-atlas-h3p9x.atlassian.net
 and freshmandate.atlassian.net. Manifest, scopes, installation link,
-and video unchanged. Item 4 retest on the post-deploy CI run is
-reported with the deploy; the OSV remainder (17 dev-only findings in
-@forge/cli's shrinkwrap, table above) keeps item 4 **FAIL** until
-Atlassian ships a refreshed CLI shrinkwrap — CodeQL/Gitleaks/Semgrep
-results do not override that.
+and video unchanged (the public video therefore predates this deploy
+and the attester / multi-action / OSV evidence). Current item-4
+verdict is the header of this report: CodeQL 0 open, Semgrep 0,
+Gitleaks no leaks, OSV remainder (17 dev-only findings in @forge/cli's
+shrinkwrap, table above) keeps item 4 **FAIL** until Atlassian ships a
+refreshed CLI shrinkwrap — CodeQL/Gitleaks/Semgrep results do not
+override that.

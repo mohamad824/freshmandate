@@ -8,7 +8,7 @@ entry (Apps for Specialized Industries; bonus: Atlassian MCP, Rovo
 Agent, Teamwork Graph). Deadline: 23 Dec 2026, 03:00 WIB.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
-Demo video (public): https://youtu.be/CZ2mOzyg7m4
+Demo video (public, 4:30 local file): https://youtu.be/CZ2mOzyg7m4
 
 **Current state (21 Dec 2026):** production v3.16.0, development v3.12.0,
 150/150 tests, installations Up-to-date (major 3; installation link
@@ -27,6 +27,17 @@ production deploy each execute once; another operator's agent reusing
 the approval is HOLD; after the deploy mandate is revoked the automatic
 deploy is rejected `permit_revoked`, executor 0; ledger and deployments
 stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled attester account, a different authenticated Atlassian user account printed as `Authenticated operator: other-user`, ran the KAN-4 freshness check and received HOLD 12/14, failing `agent_scope_binding` and `no_open_blockers` (KAN-6 still open) — it cannot reuse the approver-bound approval. Distinct authenticated account only; the test attester is operated by the same person, and no distinct-human claim is made.
+
+**Video scope note:** the public demo video predates the 21 Dec 2026
+evidence — it does not show the second-operator attester live check,
+the multi-action agent demo, the OSV formal-FAIL verdict, or production
+v3.16.0. Those are proven in the dated 21 Dec 2026 entries in
+`docs/EVIDENCE.md` / `docs/AUDIT-REPORT.md` and reproducible with the
+commands below; the video is not evidence for them. Its duration is
+stated as 4:30 from the local video file (`freshmandate-demo-v3.mp4`,
+built 19 Dec 2026, measured 270.0 s with ffprobe on 22 Dec 2026), not
+from YouTube metadata; the earlier 4:35 figure belonged to the previous
+video link and was carried over when the link changed on 20 Dec 2026.
 
 ## Latest evidence (21 Dec 2026)
 
@@ -138,7 +149,12 @@ The four actions are identical on every surface: `check_mandate_freshness`,
 `explain_mandate_hold`, `get_mandate_lineage` (includes receipt-chain
 verification), `request_reapproval`.
 
-## Enforcement hardening (18 Dec 2026)
+## Enforcement hardening (begun 18 Dec 2026; current counts updated 21 Dec 2026)
+
+Historical section: the mechanisms below were added in the order shown
+from 18 Dec 2026 onward (dated deploy records in `docs/EVIDENCE.md` and
+`docs/AUDIT-REPORT.md`); only the test-count / version / video bullet is
+kept current, and the current state is the header above.
 
 - **Fail-closed UNVERIFIED:** an unreadable required live source (Jira
   blocker/decision, Confluence SOP) can never produce ALLOW from
@@ -154,7 +170,10 @@ verification), `request_reapproval`.
   fingerprint flags NEEDS_RECHECK; graph edges name the verdict rule
   each dependency puts at risk.
 - 150/150 tests passing; development v3.12.0, production v3.16.0.
-- Demo video (public, 4:35): https://youtu.be/CZ2mOzyg7m4
+- Demo video (public, 4:30 measured on the local v3 file, not YouTube
+  metadata; predates the 21 Dec 2026 attester / multi-action / OSV /
+  v3.16.0 evidence — see the video scope note above):
+  https://youtu.be/CZ2mOzyg7m4
 
 - **Execution Permit + TOCTOU + revocation propagation:** ALLOW mints a
   60-second single-use permit bound to agent/action/target/amount/
@@ -246,17 +265,20 @@ executor runs 0 times, refusal recorded in a hash-chained receipt;
 permit reuse afterwards (even with the SOP restored) is
 refused again, executor still 0. Single-use means single-attempt: a
 refused execution attempt burns the permit, so it can never be reused.
-This hardening is proven in the repo test suite and `npm run demo`,
-and deployed in production v3.8.0 (19 Dec 2026 evening).
+This hardening is proven in the repo test suite and `npm run demo`.
+Historical deploy record: first deployed in production v3.8.0
+(19 Dec 2026 evening); current production v3.16.0 (21 Dec 2026) carries
+it plus the later hardening in "Latest evidence" above.
 `npm run demo` prints both execution-0 results
 and the recovery loop (step 5). Judge Demo Mode is a labelled two-step
 proof — Step 1 pick a scenario (expected verdict on each button,
 including “Mandate expired (no permit) → REAPPROVE”), Step 2 “Try
 bypass: …” execution attempts under the selected scenario, with the
-expected blocked/allowed outcome stated before pressing. Deployed:
-production v3.8.0 (19 Dec 2026 21:51 WIB, `forge deploy -e production`
-success, `forge install list` production Up-to-date) and development
-v3.5.0. Manifest, scopes, and installation link unchanged.
+expected blocked/allowed outcome stated before pressing. Historical
+deploy record for that build: production v3.8.0 (19 Dec 2026 21:51 WIB,
+`forge deploy -e production` success, `forge install list` production
+Up-to-date) and development v3.5.0; manifest, scopes, and installation
+link unchanged then and since. Current versions are in the header.
 Honest limit: multi-instance
 Forge receipt locking is best-effort (the receipt head has no
 compare-and-swap); the head-verify/rebuild loop is the fork defence,
@@ -313,14 +335,16 @@ explicit — reported in the check output and recorded in lineage — and
 can never mask drift: if the page already moved past the approved
 version, nothing is captured and the drift rule HOLDs as designed.
 
-Consolidated, dated evidence for every live claim below — Jira UI and
-live sync, Confluence SOP baseline, Rovo agent, Teamwork Graph,
-receipts, MCP (proven parts and the honest gap) — is in
-[`docs/EVIDENCE.md`](docs/EVIDENCE.md) (consolidated 19 Dec 2026,
-including the 19 Dec 2026 re-checks and the 20 Dec 2026 strengthening:
-150/150 tests, `check:docs` ok,
-`forge lint` 0 errors / 1 frozen-permissions warning, and the MCP
-endpoint answering HTTP 401 without a token).
+Consolidated, dated evidence for every live claim — Jira UI and live
+sync, Confluence SOP baseline, Rovo agent, Teamwork Graph, receipts,
+MCP — is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md): originally
+consolidated 19 Dec 2026, then appended as a dated chronology through
+21 Dec 2026 (authenticated MCP `tools/list` proven 20 Dec 2026;
+attester, multi-action, OSV formal FAIL, and production v3.16.0 on
+21 Dec 2026). Version and test counts inside dated entries are
+historical snapshots of that date, not current state; current state is
+the header of that file and of this README (production v3.16.0,
+development v3.12.0, 150/150 tests, `check:docs` ok).
 
 ## How judges verify each claim
 
@@ -404,18 +428,24 @@ v3.15.0 on 21 Dec 2026 and carried into production v3.16.0
 (development v3.12.0) the same day, installations Up-to-date on both
 production sites.
 
-## Status and remaining steps (20 Dec 2026)
+## Status and remaining steps (current as of 21 Dec 2026)
 
 Done and verified: Devpost project submitted 18 Dec 2026
 (https://devpost.com/software/freshmandate); public demo video
-https://youtu.be/CZ2mOzyg7m4; public repo
+https://youtu.be/CZ2mOzyg7m4 (4:30 local file; predates the 21 Dec 2026
+evidence — see the video scope note above); public repo
 https://github.com/mohamad824/freshmandate; app deployed to development
-and production (production v3.13.0 deployed 20 Dec 2026:
-Execution-Time Mandate Drift Detection on top of v3.11.0's independent
-receipt verifiers, bound-evidence live-sync fail-closed, and
-receipt-chain window verification; development v3.9.0) and installed
-in Jira + Confluence on freshmandate.atlassian.net (development) and
-the enterprise demo site (production + development); Rovo agent verified live 18 Dec 2026 on the
+and production — current production v3.16.0 / development v3.12.0
+deployed 21 Dec 2026 (security-findings fix on top of the permit
+currency/purpose binding fix, the second-operator attester surface,
+the multi-action agent demo, Execution-Time Mandate Drift Detection,
+independent receipt verifiers, bound-evidence live-sync fail-closed,
+and receipt-chain window verification), all 4 installations Up-to-date
+(production on one-atlas-h3p9x.atlassian.net and
+mzul7734.atlassian.net, development on one-atlas-h3p9x.atlassian.net
+and freshmandate.atlassian.net); security verdict formal FAIL stated
+openly (OSV 17 dev-only findings in @forge/cli's shrinkwrap; CodeQL 0,
+Semgrep 0, Gitleaks no leaks); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →
 FreshMandate → `check_mandate_freshness` invoked → ALLOW via labelled
 snapshot fallback, receipt hash self-check OK; four tools visible under
@@ -451,8 +481,18 @@ Still open, honestly unproven:
    fail-closed) is proven at resolver level with a mock Forge API
    (`test/check-pipeline.test.js`); the live panel observation on the
    demo site is still pending (runbook 2) and is not claimed live.
-   Exact browser steps for all four open proofs are in
+   Exact browser steps for the three still-open proofs (runbooks 2–4;
+   runbook 1, authenticated MCP `tools/list`, closed proven
+   20 Dec 2026) are in
    [`docs/VERIFICATION-RUNBOOKS.md`](docs/VERIFICATION-RUNBOOKS.md).
+4. **OSV remainder** — the 17 dev-only findings inside @forge/cli
+   16.2.0's shrinkwrap keep the security item formal FAIL until
+   Atlassian ships a CLI with a refreshed shrinkwrap; they are not in
+   the deployed bundle and overrides cannot rewrite them (proven, see
+   `docs/AUDIT-REPORT.md`).
+5. **Distinct human second operator** — the attester proof is a
+   distinct authenticated account operated by the same person; a real
+   other-human run is not claimed.
 
 ## Rovo visibility — why the agent does not appear on the Free site
 

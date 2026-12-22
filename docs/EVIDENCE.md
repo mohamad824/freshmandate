@@ -1,20 +1,34 @@
 # FreshMandate — Atlassian Integration Evidence
 
-Consolidated 19 Dec 2026. This file collects only evidence already
-verified live on 18–19 Dec 2026 (recorded in `README.md`,
-`docs/AUDIT-REPORT.md`, and the submission draft) plus the local and
-unauthenticated re-checks run on 19 Dec 2026 listed at the end.
-Anything not proven is labelled **not proven** and is not claimed in
-the README, the submission draft, or Devpost.
+Originally consolidated 19 Dec 2026 from evidence verified live on
+18–19 Dec 2026, then appended as a dated chronology through
+21 Dec 2026. Read it as history: version, test-count, and status
+statements inside a dated entry describe that date and are superseded
+where a later entry says so (notably authenticated MCP `tools/list`,
+not proven in the 19 Dec 2026 snapshot below, proven 20 Dec 2026; and
+clean-site install, proven via Forge CLI 21 Dec 2026, signed link
+still open). Current state is this header and the final chronology
+entry. Anything not proven is labelled **not proven** and is not
+claimed in the README, the submission draft, or Devpost.
 
-App: FreshMandate, production v3.16.0 (development v3.12.0), 150/150 tests;
-judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`. Earlier:
-production v3.8.0 deployed 19 Dec 2026 21:41 WIB; forge install list shows production
-Up-to-date on one-atlas-h3p9x.atlassian.net and development Up-to-date
-on both sites.
+App (current, 21 Dec 2026): FreshMandate, production v3.16.0 (development v3.12.0), 150/150 tests,
+all 4 installations Up-to-date (production on
+one-atlas-h3p9x.atlassian.net and mzul7734.atlassian.net, development
+on one-atlas-h3p9x.atlassian.net and freshmandate.atlassian.net);
+security verdict formal FAIL (OSV 17 dev-only findings in @forge/cli's
+shrinkwrap; CodeQL 0, Semgrep 0, Gitleaks no leaks — final entry
+below). Judge reproduction summary in `docs/JUDGE-REPRODUCTION.md`.
+Historical snapshot for scale: production v3.8.0 was deployed
+19 Dec 2026 21:51 WIB with production Up-to-date on
+one-atlas-h3p9x.atlassian.net.
 Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
-Demo video (public): https://youtu.be/CZ2mOzyg7m4
+Demo video (public, 4:30 measured on the local v3 file — 270.0 s by
+ffprobe 22 Dec 2026, not YouTube metadata): https://youtu.be/CZ2mOzyg7m4
+The public video predates the 21 Dec 2026 evidence: it does not show
+the second-operator attester live check, the multi-action agent demo,
+the OSV formal-FAIL verdict, or production v3.16.0, and is not
+evidence for them.
 
 ## Surfaces in the manifest
 
@@ -112,7 +126,12 @@ Site: https://freshmandate.atlassian.net (Jira Free, Confluence Free).
   (KVS has no atomic CAS); the head-verify/rebuild loop is the fork
   defence, documented in `src/core/receipt-store.js`.
 
-## MCP — proven parts and the honest gap
+## MCP — proven parts and the honest gap (historical snapshot, 19 Dec 2026; superseded 20 Dec 2026)
+
+Status update: authenticated external MCP `tools/list` was proven
+20 Dec 2026 ~23:23 WIB (dated chronology entry below, exactly 4
+tools). The "not proven" wording in this section is the 19 Dec 2026
+snapshot, kept as history; it is not the current status.
 
 Proven:
 
@@ -135,32 +154,46 @@ Proven:
   behaviour; it proves the endpoint is live and protected, nothing
   more.
 
-**Not proven:** authenticated external MCP `tools/list` is not proven.
-The OAuth token exchange in the attempted flow was rejected
-(19 Dec 2026), so no authenticated `initialize` / `tools/list` /
-tool call from an external MCP client has been recorded for
-FreshMandate, and none is claimed. `connector/mcp-oauth-flow.mjs`
-scripts the single clean flow (DCR profile `ai.dcr3p`, PKCE S256,
-`resource=` byte-identical on authorize and token exchange, no
-`audience`); it still needs a browser consent on a site where the
-exposure toggle is Enabled. No token, code, or secret is printed or
+**Not proven at that time (19 Dec 2026; superseded 20 Dec 2026):**
+authenticated external MCP `tools/list` was not yet proven. The OAuth
+token exchange in the attempted flow was rejected (19 Dec 2026), so no
+authenticated `initialize` / `tools/list` / tool call from an external
+MCP client had been recorded for FreshMandate, and none was claimed.
+`connector/mcp-oauth-flow.mjs` scripts the single clean flow (DCR
+profile `ai.dcr3p`, PKCE S256, `resource=` byte-identical on authorize
+and token exchange, no `audience`); at that point it still needed a
+browser consent on a site where the exposure toggle is Enabled — that
+consent + exchange succeeded 20 Dec 2026 after the exposure-toggle
+workaround (chronology below). No token, code, or secret is printed or
 stored by either script.
 
-## Other honest limits
+## Other honest limits (current as of 21 Dec 2026)
 
-- Fresh install on a clean site via the installation link: **not
-  proven** end to end (dated entry; see the 21 Dec 2026 CLI-install
-  proof appended below). The regenerated link was click-tested
-  18 Dec 2026 (FreshMandate by M Zul for Jira + Confluence, site
-  picker works, "App already installed on this site").
+- Fresh install on a clean site via the signed installation link:
+  **not proven** end to end. A production install to the brand-new
+  mzul7734.atlassian.net site via Forge CLI is proven 21 Dec 2026
+  (chronology below); the link itself was click-tested 18 Dec 2026
+  (FreshMandate by M Zul for Jira + Confluence, site picker works,
+  "App already installed on this site").
 - Live real-object transitions (close KAN-6 → ALLOW; edit SOP
   131084 → HOLD): proven in local demo/tests and Judge Demo Mode,
   **not proven** on the real demo objects, left untouched by design.
-- Evidence status is a seed snapshot, not live-synced.
+- Bound evidence: seed evidence EV-KYC-ACME / EV-BANK-ACME is bound to
+  KAN-4 and live-read at check time in code, proven at resolver level
+  with a mock Forge API; the live panel observation is still pending
+  (runbook 2) and is not claimed live.
+- Second operator: distinct authenticated attester account proven
+  live 21 Dec 2026 (HOLD 12/14); distinct human **not proven** — the
+  test attester is operated by the same person.
+- Security: formal FAIL on OSV alone (17 dev-only findings in
+  @forge/cli 16.2.0's shrinkwrap, not in the deployed bundle) until
+  Atlassian ships a refreshed CLI shrinkwrap.
+- The public demo video predates all 21 Dec 2026 evidence above
+  (attester, multi-action, OSV verdict, production v3.16.0).
 - No compliance claim (SOX/HIPAA/FDA) is made. Not production-ready
   is claimed.
 
-## Re-checks run 19 Dec 2026 (this consolidation)
+## Re-checks run 19 Dec 2026 (historical — counts/versions of that date)
 
 - `npm test`: 91/91 tests passing (engine, Teamwork Graph, Trust,
   Jira sync, demo scenarios incl. `mandate-expired` REAPPROVE with
@@ -244,10 +277,18 @@ stored by either script.
   - Demo video v3 built locally 19 Dec 2026 (4:30, under 5 minutes;
     animated storyboard with the real DEMO-SCENARIO UI screenshots,
     TOCTOU bypass executor 0, atomic permit 100 -> 1 executor; the
-    unproven MCP/install limits are stated in the video). It is not
-    uploaded and does not replace the public video above until the
-    owner publishes it.
+    unproven MCP/install limits are stated in the video). At that time
+    it was not uploaded and did not replace the public video until the
+    owner published it. Later update: the public link above was
+    aligned to this v3 generation on 20 Dec 2026; the local file
+    `freshmandate-demo-v3.mp4` measures 270.046 s (4:30) by ffprobe
+    (re-measured 22 Dec 2026), which is the duration stated in this
+    repo — not a YouTube-metadata claim. The earlier 4:35 figure
+    belonged to the previous video link. The video predates the
+    21 Dec 2026 attester / multi-action / OSV / v3.16.0 evidence.
   - `npm test` 91/91 and `npm run check:docs` ok re-verified this run.
+
+## Dated chronology — 20–21 Dec 2026 (historical entries; final entry is current)
 
 - 20 Dec 2026 08:00 WIB authenticated MCP variant run (owner-ordered):
   the three remaining legal OAuth variants were tried one at a time,
@@ -564,7 +605,8 @@ stored by either script.
   No payment execution or approver acceptance was attempted. Honest
   scope: second-operator code/demo is deployed and tested; live
   distinct-account evidence remains pending attester activation, and
-  a distinct human remains unclaimed.
+  a distinct human remains unclaimed. (Superseded by the next entry:
+  activation completed and the live check was proven the same day.)
 
 - 21 Dec 2026 second-operator live check proven: after activation,
   the labelled attester account ran the KAN-4 mandate freshness check
