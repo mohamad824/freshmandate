@@ -11,7 +11,7 @@ Current state, 21 Dec 2026:
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
 | Authenticated external MCP `tools/list` | **proven 20 Dec 2026 (exactly 4 tools)** |
-| Security scanners | CodeQL 0 open, Semgrep 0, Gitleaks no leaks; OSV **17 findings / 8 packages**, all dev-only in @forge/cli 16.2.0 shrinkwrap, not in deployed bundle — verdict **formal FAIL** stated openly, not clean (`docs/AUDIT-REPORT.md`) |
+| Security scanners | CodeQL 0 open, Semgrep 0, Gitleaks no leaks; OSV **17 findings / 8 packages**, all dev-only in @forge/cli 16.2.0 shrinkwrap, not in deployed bundle — verdict **formal FAIL** stated openly, not clean; pnpm migration deferred until after Codegeist judging (`docs/AUDIT-REPORT.md`) |
 
 Production and development version numbers differ because Forge versions each
 environment independently. The current-state claims in README, EVIDENCE, and

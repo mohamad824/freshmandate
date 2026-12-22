@@ -124,6 +124,22 @@ export function checkConsistency(root = process.cwd()) {
     'duplicate=false (permit_already_used)', 'reason=toctou_recheck_hold executorCalls=0'])
     if (!readme.includes(needle)) problems.push(`README missing security-checklist wording: ${needle}`);
   if (!evidence.includes('production v3.16.0 (development v3.12.0)')) problems.push('EVIDENCE current version header stale');
+  // Final-state facts (22 Dec 2026 audit) must stay stated consistently:
+  // counts, attester label, concurrency, video scope, OSV/pnpm decision.
+  for (const needle of ['150/150', '6/6', 'Playwright 2/2', 'HOLD 12/14',
+    '100 concurrent', 'exactly 1 executor', 'predates the 21 Dec 2026',
+    '17 findings', 'formal FAIL', 'pnpm', 'after Codegeist judging',
+    'distinct authenticated account'])
+    if (!readme.includes(needle)) problems.push(`README missing final-state wording: ${needle}`);
+  for (const needle of ['pnpm migration — deferred until after Codegeist judging',
+    'partially proven', 'hiding, not fixing', '23 Dec 2026 03:00 WIB'])
+    if (!audit.includes(needle)) problems.push(`AUDIT-REPORT missing pnpm-decision wording: ${needle}`);
+  if (testing && !testing.includes('pnpm migration is deferred'))
+    problems.push('TESTING.md must record the deferred pnpm migration');
+  if (evidence && !evidence.includes('pnpm migration is deferred'))
+    problems.push('EVIDENCE.md must record the deferred pnpm migration');
+  if (/distinct human (is )?(proven|verified)/i.test(readme))
+    problems.push('README must not claim a distinct human second operator');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();
   const hashes = shots.map(f => createHash('sha256').update(readFileSync(join(root, 'docs/screenshots', f))).digest('hex'));
   if (shots.length < 3 || new Set(hashes).size !== shots.length) problems.push('screenshots missing or duplicate');

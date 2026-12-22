@@ -187,7 +187,12 @@ stored by either script.
   test attester is operated by the same person.
 - Security: formal FAIL on OSV alone (17 dev-only findings in
   @forge/cli 16.2.0's shrinkwrap, not in the deployed bundle) until
-  Atlassian ships a refreshed CLI shrinkwrap.
+  Atlassian ships a refreshed CLI shrinkwrap. Decision recorded
+  22 Dec 2026: pnpm overrides are partially proven able to rewrite
+  parts of that subtree, but the pnpm migration is deferred until
+  after Codegeist judging (regression risk before the 23 Dec 2026
+  03:00 WIB deadline); removing the CLI and using `npx` would only
+  hide it and is rejected. Plan: `docs/AUDIT-REPORT.md`.
 - The public demo video predates all 21 Dec 2026 evidence above
   (attester, multi-action, OSV verdict, production v3.16.0).
 - No compliance claim (SOX/HIPAA/FDA) is made. Not production-ready

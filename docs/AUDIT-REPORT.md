@@ -25,8 +25,13 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   `npm-shrinkwrap.json` of @forge/cli 16.2.0 (Atlassian's latest
   CLI), **not in the deployed Forge bundle**. npm overrides cannot
   rewrite a shrinkwrapped subtree (proven three ways below);
-  deleting @forge/cli would only hide the same CLI outside the
-  lockfile and break the documented lint/deploy reproduction path.
+  deleting @forge/cli (including invoking it via `npx` instead)
+  would only hide the same CLI outside the lockfile and break the
+  documented lint/deploy reproduction path — hiding, not fixing,
+  rejected. pnpm overrides are partially proven able to rewrite
+  parts of this subtree, but the pnpm migration is deferred until
+  after Codegeist judging (22 Dec 2026 decision; plan at the end of
+  the OSV section below).
   The only production-reachable OSV finding, `prosemirror-view`, is
   fixed by override to **1.42.3**; CodeQL alert #1 was fixed by
   redacting authorize-URL query values in operator logs (150/150).
@@ -397,6 +402,36 @@ OSV step stays `continue-on-error` while this remainder exists —
 the step still runs and reports; making it blocking now would fail
 every push on an upstream shrinkwrap we cannot change, which would
 train ignoring it. That trade-off is recorded here, not hidden.
+
+### pnpm migration — deferred until after Codegeist judging (22 Dec 2026)
+
+pnpm overrides were partially proven able to rewrite parts of the
+@forge/cli shrinkwrapped subtree that npm overrides cannot reach.
+That is a partial proof, not a completed fix: the 17 findings above
+remain, and the security item remains formal **FAIL**, until a
+migration is actually landed and re-scanned. The migration is
+**deferred until after Codegeist judging** by decision recorded
+22 Dec 2026. Rationale: it changes the package manager, lockfile,
+`node_modules` layout, and CI install path — exactly the
+`npm ci` fresh-clone reproduction judges are instructed to run —
+hours before the 23 Dec 2026 03:00 WIB deadline, for a dev-only
+remainder that is not in the deployed bundle. Regression risk to a
+verified submission outweighs closing a dev-tree finding early.
+Deleting @forge/cli from the repo and invoking it via `npx` was
+considered and rejected: that hides the same CLI outside the
+lockfile instead of fixing anything, and breaks the documented
+lint/deploy reproduction path.
+
+Post-judging plan, in order: (1) branch from the judged commit;
+(2) migrate to pnpm with overrides pinning the eight packages above
+to their fixed versions, keeping @forge/cli declared; (3) prove
+equivalence — fresh-clone install, `npm test` equivalent 150/150,
+`test:security` 6/6, Playwright 2/2, receipt verifiers, forge lint;
+(4) re-run OSV over the new lockfile and record the new count
+honestly, whatever it is; (5) update CI, README reproduction steps,
+and this report together; (6) only then deploy, with the usual
+confirmation. If pnpm overrides cannot clear all 17, the remainder
+stays stated openly exactly as now.
 
 ### Verification (21 Dec 2026, this change)
 

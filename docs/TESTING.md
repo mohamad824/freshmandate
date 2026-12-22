@@ -138,7 +138,13 @@ python3 connector/verify_receipts.py /tmp/tampered.json; echo "exit=$?"
   to rewrite it) — so the security verdict is **formal FAIL**, not
   clean, until Atlassian refreshes that shrinkwrap. The
   production-reachable `prosemirror-view` finding is fixed at
-  1.42.3. Detail: `docs/AUDIT-REPORT.md`.
+  1.42.3. pnpm overrides are partially proven able to rewrite parts
+  of the shrinkwrapped subtree, but the pnpm migration is deferred
+  until after Codegeist judging (22 Dec 2026 decision — regression
+  risk to the `npm ci` reproduction path before the 23 Dec 2026
+  03:00 WIB deadline); deleting the CLI and using `npx` would only
+  hide it and is rejected. Detail and post-judging plan:
+  `docs/AUDIT-REPORT.md`.
 - **e2e** job: `npm ci`, Playwright Chromium install
   (`--with-deps --only-shell`), `npm run test:e2e`, screenshots/traces
   uploaded as the `playwright-e2e-artifacts` artifact (14-day

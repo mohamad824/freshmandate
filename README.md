@@ -85,7 +85,16 @@ video link and was carried over when the link changed on 20 Dec 2026.
   ways, including a fresh scratch install — see
   `docs/AUDIT-REPORT.md`), and deleting @forge/cli would only hide
   the same CLI outside the lockfile while breaking the documented
-  lint/deploy reproduction path. What was fixable was fixed: OSV
+  lint/deploy reproduction path. Removing @forge/cli and invoking it
+  via `npx` instead would be the same hiding, not a fix, and is
+  rejected for the same reason. pnpm overrides were partially proven
+  able to rewrite parts of this subtree, but a pnpm migration is
+  **deferred until after Codegeist judging** (recorded 22 Dec 2026):
+  swapping the package manager, lockfile, and CI install path hours
+  before the 23 Dec 2026 03:00 WIB deadline carries regression risk
+  against the exact `npm ci` reproduction judges are given, for a
+  dev-only remainder that is not in the deployed bundle. The
+  post-judging plan is in `docs/AUDIT-REPORT.md`. What was fixable was fixed: OSV
   went 19 findings / 10 packages -> 17 / 8, including the only
   production-reachable finding, `prosemirror-view` (via
   @forge/bridge/@forge/react), pinned by npm override to the fixed
@@ -509,8 +518,13 @@ Still open, honestly unproven:
 4. **OSV remainder** — the 17 dev-only findings inside @forge/cli
    16.2.0's shrinkwrap keep the security item formal FAIL until
    Atlassian ships a CLI with a refreshed shrinkwrap; they are not in
-   the deployed bundle and overrides cannot rewrite them (proven, see
-   `docs/AUDIT-REPORT.md`).
+   the deployed bundle and npm overrides cannot rewrite them (proven,
+   see `docs/AUDIT-REPORT.md`). pnpm overrides are partially proven
+   able to rewrite parts of the subtree, but the pnpm migration is
+   deferred until after Codegeist judging — regression risk to the
+   `npm ci` judge-reproduction path before the 23 Dec 2026 03:00 WIB
+   deadline outweighs fixing a dev-only remainder now; removing the
+   CLI and using `npx` would only hide it and is rejected.
 5. **Distinct human second operator** — the attester proof is a
    distinct authenticated account operated by the same person; a real
    other-human run is not claimed.
