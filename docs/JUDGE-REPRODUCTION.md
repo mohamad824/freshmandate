@@ -20,7 +20,13 @@ numbers in those files are dated history, not current state.
 
 ## Reproduce in a fresh clone
 
+Requires Node.js >= 20. `npm ci` is the first step: it installs the
+exact locked dependencies from `package-lock.json` (without it,
+`npm test` fails on a fresh clone because `node_modules` does not
+exist yet).
+
 ```bash
+npm ci
 npm test
 npm run test:security
 npm run check:docs
@@ -33,6 +39,10 @@ npm run test:e2e
 
 Expected results:
 
+- `npm ci`: installs the exact locked dependency tree from
+  `package-lock.json` and exits 0 (deprecation/audit notices from the
+  dev tree may print; they do not affect the commands below — the
+  OSV formal-FAIL verdict above is about that dev tree).
 - `npm test`: **150/150 pass**, including 100 concurrent permit attempts ->
   exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
   -> HOLD at 14/14 rules, and the agent integration demo below.

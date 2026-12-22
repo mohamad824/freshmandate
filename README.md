@@ -10,6 +10,27 @@ Repo (public): https://github.com/mohamad824/freshmandate ·
 Devpost (submitted 18 Dec 2026): https://devpost.com/software/freshmandate ·
 Demo video (public, 4:30 local file): https://youtu.be/CZ2mOzyg7m4
 
+## Reproduce in 5 minutes (fresh clone)
+
+Requires Node.js >= 20. No Atlassian account, credentials, or deployed
+app needed — everything below runs locally from a fresh clone.
+`npm ci` is the first step: it installs the exact locked dependencies
+from `package-lock.json` (without it, `npm test` fails on a fresh
+clone because `node_modules` does not exist yet).
+
+```bash
+npm ci                                            # install exact locked dependencies (first step)
+npm test                                          # 150/150
+npm run test:security                             # 6/6 pass
+npm run demo:agent                                # agents through the execution gate; ledger/deployments stay 1 each
+npx playwright install --only-shell chromium      # once, first run only
+npm run test:e2e                                  # Playwright 2/2 pass
+npm run verify:evidence                           # two independent receipt verifiers (Node + Python)
+```
+
+Full expected output for each command:
+[`docs/JUDGE-REPRODUCTION.md`](docs/JUDGE-REPRODUCTION.md).
+
 **Current state (21 Dec 2026):** production v3.16.0, development v3.12.0,
 150/150 tests, installations Up-to-date (major 3; installation link
 unchanged). Strongest proofs first: Execution-Time Mandate Drift
