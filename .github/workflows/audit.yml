@@ -11,20 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm ci --no-audit --no-fund
-      - run: npm test
-      - run: npm run check:docs
-      - run: npm run verify:receipts
-      - run: npm run verify:receipts:py
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm run check:docs
+      - run: pnpm run verify:receipts
+      - run: pnpm run verify:receipts:py
       - name: Gitleaks
         uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      # OSV is blocking since the 22 Dec 2026 pnpm migration cleared
+      # the @forge/cli shrinkwrap remainder (0 findings); a regression
+      # must fail the push, not be masked.
       - name: OSV-Scanner
         uses: google/osv-scanner-action/osv-scanner-action@v2.2.4
         with: { scan-args: "--recursive ./" }
-        continue-on-error: true
       - name: Semgrep
         uses: semgrep/semgrep-action@v1
         with: { config: "p/javascript p/security-audit" }
@@ -43,12 +46,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm ci --no-audit --no-fund
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm run test:e2e
       - name: Upload e2e artifacts
         if: always()
         uses: actions/upload-artifact@v4

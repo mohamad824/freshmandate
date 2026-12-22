@@ -1,4 +1,4 @@
-# Independent Audit Report — FreshMandate (begun 19 Dec 2026; current header 21 Dec 2026)
+# Independent Audit Report — FreshMandate (begun 19 Dec 2026; current header 22 Dec 2026)
 
 Original audit ran through the 19 Dec 2026 atomic-permit-consume
 deploy (Production v3.8.0). This report is then a dated chronology:
@@ -14,31 +14,35 @@ Devpost submitted 18 Dec 2026: https://devpost.com/software/freshmandate ·
 Demo video (public, 4:30 measured on the local v3 file by ffprobe
 22 Dec 2026, not YouTube metadata): https://youtu.be/CZ2mOzyg7m4
 The public video predates the 21 Dec 2026 evidence — second-operator
-attester live check, multi-action agent demo, OSV formal-FAIL verdict,
+attester live check, multi-action agent demo, then OSV formal-FAIL verdict,
 production v3.16.0 — and is not evidence for any of them; the earlier
 4:35 figure belonged to the previous video link.
-Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, CodeQL).
+Pipeline: .github/workflows/audit.yml (pnpm install --frozen-lockfile/test,
+Gitleaks, OSV blocking, Semgrep, CodeQL).
 
-- **Security verdict — formal FAIL, stated openly.** CodeQL **0
-  open**, Semgrep **0 findings**, Gitleaks **no leaks** (CI). OSV:
-  **17 findings in 8 packages**, all dev-only inside the
-  `npm-shrinkwrap.json` of @forge/cli 16.2.0 (Atlassian's latest
-  CLI), **not in the deployed Forge bundle**. npm overrides cannot
-  rewrite a shrinkwrapped subtree (proven three ways below);
-  deleting @forge/cli (including invoking it via `npx` instead)
-  would only hide the same CLI outside the lockfile and break the
-  documented lint/deploy reproduction path — hiding, not fixing,
-  rejected. pnpm overrides are partially proven able to rewrite
-  parts of this subtree, but the pnpm migration is deferred until
-  after Codegeist judging (22 Dec 2026 decision; plan at the end of
-  the OSV section below).
-  The only production-reachable OSV finding, `prosemirror-view`, is
-  fixed by override to **1.42.3**; CodeQL alert #1 was fixed by
-  redacting authorize-URL query values in operator logs (150/150).
-  Item 4 therefore stays **FAIL** — not clean — until Atlassian
-  ships a CLI with a refreshed shrinkwrap. The fix section at the
-  end of this report is the before -> after record, not a rewrite
-  of the audit.
+- **Security verdict — PASS (22 Dec 2026 pnpm migration).** CodeQL
+  **0 open**, Semgrep **0 findings**, Gitleaks **no leaks** (CI),
+  OSV **0 findings** over the whole locked tree (889 unique
+  packages, OSV API querybatch; CI OSV-Scanner step blocking
+  again). History: OSV was **17 findings in 8 packages**, all
+  dev-only inside the `npm-shrinkwrap.json` of @forge/cli 16.2.0,
+  **not in the deployed Forge bundle**, item 4 formal **FAIL**
+  while they stood. npm overrides cannot rewrite a shrinkwrapped
+  subtree (proven three ways below); deleting @forge/cli
+  (including invoking it via `npx` instead) would only hide the
+  same CLI outside the lockfile — hiding, not fixing, rejected.
+  The pnpm migration, earlier deferred until after Codegeist
+  judging, landed 22 Dec 2026 ahead of that deferral only after
+  full verification in a separate copy (section at the end of the
+  OSV record below): lockfile imported from the npm lock
+  (versions preserved, typescript 5.9.2), `pnpm.overrides` pin
+  every vulnerable package to its fixed version, @forge/cli stays
+  declared. The only production-reachable OSV finding,
+  `prosemirror-view`, remains fixed by override to **1.42.3**;
+  CodeQL alert #1 was fixed by redacting authorize-URL query
+  values in operator logs (150/150). Production v3.16.0 /
+  development v3.12.0 unchanged — dev-tree/tooling change only,
+  no deploy.
 - Authorization/crypto/adversarial: test/bypass.test.js (forged/missing agent
   identity, revoked/expired mandate, unreadable source, missing check time,
   cap/allowlist/superseded/blocker, permit reuse/expiry/revocation, TOCTOU,
@@ -47,8 +51,10 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   19 Dec 2026 audit point: 87/87 pass (incl. SOP-change HOLD →
   reapproval → ALLOW recovery-loop test); current suite 150/150
   (21 Dec 2026, header above).
-- Reproducibility: package-lock.json committed; CI runs npm ci + test on
-  push/PR; Forge deploy not in CI (Atlassian credentials).
+- Reproducibility: pnpm-lock.yaml committed (packageManager
+  pnpm@10.34.10 via Corepack); CI runs pnpm install
+  --frozen-lockfile + test on push/PR; Forge deploy not in CI
+  (Atlassian credentials).
 - Live-proven: Rovo agent on the enterprise demo site (18 Dec 2026,
   `check_mandate_freshness` invoked, ALLOW via labelled snapshot
   fallback); Teamwork Graph real approver context on both sites
@@ -63,8 +69,8 @@ Pipeline: .github/workflows/audit.yml (npm ci/test, Gitleaks, OSV, Semgrep, Code
   fresh install through the signed installation link end to end remains
   unproven; bound evidence is live-read in code (resolver-mock proven)
   but the live panel observation is still pending; second operator is
-  a distinct account, not a distinct human; security item formal FAIL
-  on the OSV shrinkwrap remainder (header); not production-ready claimed.
+  a distinct account, not a distinct human; security item PASS since the 22 Dec 2026 pnpm migration
+  (header); not production-ready claimed.
 - External-surface defect observed 19 Dec 2026 (historical observation,
   not a current Devpost claim; Devpost is edited separately and was not
   edited or re-checked in this docs pass): at that time the public
@@ -403,7 +409,7 @@ the step still runs and reports; making it blocking now would fail
 every push on an upstream shrinkwrap we cannot change, which would
 train ignoring it. That trade-off is recorded here, not hidden.
 
-### pnpm migration — deferred until after Codegeist judging (22 Dec 2026)
+### pnpm migration — deferred until after Codegeist judging (22 Dec 2026 decision, superseded same day — landed, see next section)
 
 pnpm overrides were partially proven able to rewrite parts of the
 @forge/cli shrinkwrapped subtree that npm overrides cannot reach.
@@ -432,6 +438,53 @@ honestly, whatever it is; (5) update CI, README reproduction steps,
 and this report together; (6) only then deploy, with the usual
 confirmation. If pnpm overrides cannot clear all 17, the remainder
 stays stated openly exactly as now.
+
+### pnpm migration landed — OSV 17 -> 0 (22 Dec 2026)
+
+Landed ahead of the deferral above, on the operator's instruction,
+only after every check below passed in a separate copy; had any
+failed, the migration would not have been applied. Method:
+`pnpm import` from the committed `package-lock.json` so locked
+versions are preserved (a fresh pnpm resolve was tried first and
+rejected: it raised typescript 5.9.2 -> 7.1.2 and broke
+`forge lint` with `readConfigFile is not a function`), then
+`pnpm.overrides` in `package.json` pinning each vulnerable package
+to its fixed version: cross-spawn 7.0.6->7.1.1,
+websocket-driver 0.8.0/0.7.5->0.8.3, css-what 6.2.2->8.1.0,
+semver 6.3.1->6.3.2 and 7.8.5->7.8.6, minimatch 10.2.6->11.0.20,
+terser 5.51.2->5.51.3, diff 7.0.0->8.0.3, prosemirror-view
+1.42.3 (carried over). The first OSV re-scan of the pnpm tree
+found 11 instances in 4 packages the npm-era count had not
+itemized (websocket-driver 0.7.5 via sockjs, uuid 8.3.2,
+http-cache-semantics 4.2.0, and minimatch 11.0.8 itself); those
+were pinned too (uuid->11.1.1, http-cache-semantics->4.3.0) and
+the re-scan is **0 vulnerability instances over 889 unique
+packages** (OSV API querybatch, same method as the 19->17 count).
+@forge/cli 16.2.0 stays declared in `pnpm-lock.yaml`; nothing was
+moved outside the lockfile.
+
+Verified in the separate copy before landing, and re-verified on
+the landed tree: fresh-clone `pnpm install --frozen-lockfile`
+exit 0; `pnpm test` **150/150**; `pnpm run test:security` **6/6**;
+Playwright **2/2**; both receipt verifiers ok
+(`pnpm run verify:evidence`); `pnpm run demo:agent` ledger and
+deployments stay 1 each, receipt chain OK; `forge --version`
+16.2.0; `forge lint` reaches the same point as under npm — it
+stops only on the revoked operator API token, not on the
+migration (no token was created and no deploy was made).
+`package-lock.json` is removed, `pnpm-lock.yaml` committed,
+`packageManager: pnpm@10.34.10` pinned for Corepack, CI installs
+with pnpm and the OSV-Scanner step is blocking again (no
+`continue-on-error`). Judge reproduction is now
+`corepack enable && pnpm install --frozen-lockfile` first
+(README/JUDGE-REPRODUCTION updated together). Production
+v3.16.0 / development v3.12.0, manifest, scopes, installation
+link, and video unchanged; the deployed bundle does not contain
+the dev tree, so no redeploy is needed for this fix. Residual
+note: pnpm reports ignored build scripts for esbuild and
+iframe-resizer on install; the e2e bundle build still works
+(esbuild platform binary via optional dependency, Playwright 2/2
+above), and no install script is required by the app.
 
 ### Verification (21 Dec 2026, this change)
 

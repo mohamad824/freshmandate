@@ -7,7 +7,7 @@
     "@forge/resolver": "^2.0.2",
     "react": "^18.3.1"
   },
-  "description": "FreshMandate — The Authorization Safety Layer for Autonomous AI. Approved then. Still valid now? (Codegeist 2026)",
+  "description": "FreshMandate \u2014 The Authorization Safety Layer for Autonomous AI. Approved then. Still valid now? (Codegeist 2026)",
   "engines": {
     "node": ">=20"
   },
@@ -21,7 +21,7 @@
     "test:e2e": "playwright test",
     "verify:receipts": "node connector/verify-receipts.mjs",
     "verify:receipts:py": "python3 connector/verify_receipts.py",
-    "verify:evidence": "npm run verify:receipts && npm run verify:receipts:py",
+    "verify:evidence": "node connector/verify-receipts.mjs && python3 connector/verify_receipts.py",
     "export:receipt-sample": "node connector/export-receipt-sample.mjs",
     "demo:agent": "node connector/agent-execution-demo.mjs"
   },
@@ -33,7 +33,21 @@
     "esbuild": "0.28.2",
     "react-dom": "18.3.1"
   },
-  "overrides": {
-    "prosemirror-view": "1.42.3"
+  "packageManager": "pnpm@10.34.10",
+  "pnpm": {
+    "overrides": {
+      "prosemirror-view": "1.42.3",
+      "cross-spawn@7.0.6": "7.1.1",
+      "websocket-driver@0.8.0": "0.8.3",
+      "css-what@6.2.2": "8.1.0",
+      "semver@6.3.1": "6.3.2",
+      "semver@7.8.5": "7.8.6",
+      "minimatch@10.2.6": "11.0.20",
+      "terser@5.51.2": "5.51.3",
+      "diff@7.0.0": "8.0.3",
+      "websocket-driver@0.7.5": "0.8.3",
+      "uuid@8.3.2": "11.1.1",
+      "http-cache-semantics@4.2.0": "4.3.0"
+    }
   }
 }

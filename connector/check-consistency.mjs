@@ -94,7 +94,7 @@ export function checkConsistency(root = process.cwd()) {
   let judge = '';
   try { judge = read('docs/JUDGE-REPRODUCTION.md'); } catch { problems.push('docs/JUDGE-REPRODUCTION.md missing'); }
   if (judge) {
-    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.12.0', `${claims[0]}/${claims[0]}`, 'npm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
+    for (const needle of [`production | v${pkg.version}`, 'development environment | v3.12.0', `${claims[0]}/${claims[0]}`, 'pnpm run demo:agent', 'https://youtu.be/CZ2mOzyg7m4'])
       if (!judge.toLowerCase().includes(needle.toLowerCase())) problems.push(`JUDGE-REPRODUCTION.md missing: ${needle}`);
     if (!/authenticated external MCP `tools\/list`[^\n]*proven 20 Dec 2026/i.test(judge)) problems.push('JUDGE-REPRODUCTION.md must state MCP proven 20 Dec 2026');
   }
@@ -111,7 +111,7 @@ export function checkConsistency(root = process.cwd()) {
   try { testing = read('docs/TESTING.md'); } catch { /* reported above */ }
   if (testing && !testing.includes('not live Atlassian'))
     problems.push('TESTING.md must label the Playwright harness not live Atlassian evidence');
-  if (!read('.github/workflows/audit.yml').includes('npm run test:e2e'))
+  if (!read('.github/workflows/audit.yml').includes('pnpm run test:e2e'))
     problems.push('CI workflow must run the Playwright e2e job');
   for (const needle of ['production deploy', 'permit_revoked', "another operator's agent"])
     if (!readme.includes(needle)) problems.push(`README missing multi-action wording: ${needle}`);
@@ -128,16 +128,21 @@ export function checkConsistency(root = process.cwd()) {
   // counts, attester label, concurrency, video scope, OSV/pnpm decision.
   for (const needle of ['150/150', '6/6', 'Playwright 2/2', 'HOLD 12/14',
     '100 concurrent', 'exactly 1 executor', 'predates the 21 Dec 2026',
-    '17 findings', 'formal FAIL', 'pnpm', 'after Codegeist judging',
-    'distinct authenticated account'])
+    '17 findings', 'formal FAIL', 'OSV now **0 findings**',
+    'pnpm install --frozen-lockfile', 'distinct authenticated account'])
     if (!readme.includes(needle)) problems.push(`README missing final-state wording: ${needle}`);
-  for (const needle of ['pnpm migration — deferred until after Codegeist judging',
-    'partially proven', 'hiding, not fixing', '23 Dec 2026 03:00 WIB'])
-    if (!audit.includes(needle)) problems.push(`AUDIT-REPORT missing pnpm-decision wording: ${needle}`);
-  if (testing && !testing.includes('pnpm migration is deferred'))
-    problems.push('TESTING.md must record the deferred pnpm migration');
-  if (evidence && !evidence.includes('pnpm migration is deferred'))
-    problems.push('EVIDENCE.md must record the deferred pnpm migration');
+  for (const needle of ['pnpm migration landed — OSV 17 -> 0',
+    'hiding, not fixing', '23 Dec 2026 03:00 WIB',
+    '0 vulnerability instances over 889 unique'])
+    if (!audit.includes(needle)) problems.push(`AUDIT-REPORT missing pnpm-migration wording: ${needle}`);
+  if (testing && !testing.includes('OSV **0 findings** since the 22 Dec 2026 pnpm migration'))
+    problems.push('TESTING.md must record OSV 0 after the pnpm migration');
+  if (evidence && !evidence.includes('OSV\n  **0 findings**'))
+    problems.push('EVIDENCE.md must record OSV 0 after the pnpm migration');
+  if (!pkg.packageManager || !pkg.packageManager.startsWith('pnpm@'))
+    problems.push('package.json must pin packageManager pnpm');
+  if (!pkg.pnpm || !pkg.pnpm.overrides || pkg.pnpm.overrides['cross-spawn@7.0.6'] !== '7.1.1')
+    problems.push('package.json must carry pnpm.overrides pinning the fixed versions');
   if (/distinct human (is )?(proven|verified)/i.test(readme))
     problems.push('README must not claim a distinct human second operator');
   const shots = readdirSync(join(root, 'docs/screenshots')).filter(f => f.endsWith('.png')).sort();

@@ -1,6 +1,6 @@
 # FreshMandate — Judge reproduction summary
 
-Current state, 21 Dec 2026:
+Current state, 22 Dec 2026 (pnpm migration; production unchanged):
 
 | Item | Value |
 |---|---|
@@ -11,7 +11,7 @@ Current state, 21 Dec 2026:
 | Repo | https://github.com/mohamad824/freshmandate |
 | Devpost | https://devpost.com/software/freshmandate |
 | Authenticated external MCP `tools/list` | **proven 20 Dec 2026 (exactly 4 tools)** |
-| Security scanners | CodeQL 0 open, Semgrep 0, Gitleaks no leaks; OSV **17 findings / 8 packages**, all dev-only in @forge/cli 16.2.0 shrinkwrap, not in deployed bundle — verdict **formal FAIL** stated openly, not clean; pnpm migration deferred until after Codegeist judging (`docs/AUDIT-REPORT.md`) |
+| Security scanners | CodeQL 0 open, Semgrep 0, Gitleaks no leaks; OSV **0 findings** since the 22 Dec 2026 pnpm migration (formerly 17 dev-only findings in @forge/cli 16.2.0 shrinkwrap, formal FAIL while they stood; `pnpm.overrides` pin fixed versions, @forge/cli stays declared — `docs/AUDIT-REPORT.md`) |
 
 Production and development version numbers differ because Forge versions each
 environment independently. The current-state claims in README, EVIDENCE, and
@@ -20,42 +20,44 @@ numbers in those files are dated history, not current state.
 
 ## Reproduce in a fresh clone
 
-Requires Node.js >= 20. `npm ci` is the first step: it installs the
-exact locked dependencies from `package-lock.json` (without it,
-`npm test` fails on a fresh clone because `node_modules` does not
+Requires Node.js >= 20 with Corepack (bundled with Node).
+`pnpm install --frozen-lockfile` is the first step: it installs the
+exact locked dependencies from `pnpm-lock.yaml` (without it,
+`pnpm test` fails on a fresh clone because `node_modules` does not
 exist yet).
 
 ```bash
-npm ci
-npm test
-npm run test:security
-npm run check:docs
-npm run demo
-npm run demo:agent
-npm run verify:evidence
-npx playwright install --only-shell chromium   # once
-npm run test:e2e
+corepack enable
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run test:security
+pnpm run check:docs
+pnpm run demo
+pnpm run demo:agent
+pnpm run verify:evidence
+pnpm exec playwright install --only-shell chromium   # once
+pnpm run test:e2e
 ```
 
 Expected results:
 
-- `npm ci`: installs the exact locked dependency tree from
-  `package-lock.json` and exits 0 (deprecation/audit notices from the
-  dev tree may print; they do not affect the commands below — the
-  OSV formal-FAIL verdict above is about that dev tree).
-- `npm test`: **150/150 pass**, including 100 concurrent permit attempts ->
+- `pnpm install --frozen-lockfile`: installs the exact locked
+  dependency tree from `pnpm-lock.yaml` and exits 0 (peer-dependency
+  warnings for react 16 vs 18 in Atlaskit transitive deps may print;
+  they do not affect the commands below).
+- `pnpm test`: **150/150 pass**, including 100 concurrent permit attempts ->
   exactly 1 executor, TOCTOU refusal -> 0 executors, material execution drift
   -> HOLD at 14/14 rules, and the agent integration demo below.
-- `npm run test:security`: **6/6 pass** — single-use permit, 100 concurrent
+- `pnpm run test:security`: **6/6 pass** — single-use permit, 100 concurrent
   requests -> 1 executor, mandate changed after approval -> HOLD/REAPPROVE
   executor 0, revoked permit refused, another agent refused, direct bypass
   without authorization refused (executor counts asserted in each test).
-- `npm run check:docs`: `ok: true`, version `3.16.0`, test claim `150`.
-- `npm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
+- `pnpm run check:docs`: `ok: true`, version `3.16.0`, test claim `150`.
+- `pnpm run demo`: ALLOW under approved SOP, HOLD after SOP drift, expired
   mandate blocked with executor 0, TOCTOU permit refusal with executor 0,
   reapproval recovery to ALLOW, bypass/revocation reuse refused, and
   execution-time drift HOLD.
-- `npm run demo:agent`: autonomous agents propose six actions of two
+- `pnpm run demo:agent`: autonomous agents propose six actions of two
   kinds through the real execution gate:
   1. approved payment -> ALLOW, permit issued, executed once, printed
      `duplicate=false (permit_already_used)`, ledger = 1;
@@ -76,7 +78,7 @@ Expected results:
   without importing app code and exit successfully (`npm run
   verify:evidence` runs both). Tampered copies (amount or verdict
   flipped) are rejected by both with exit 1 — see `docs/TESTING.md`.
-- `npm run test:e2e`: **2 Playwright tests pass** in Chromium — the real
+- `pnpm run test:e2e`: **2 Playwright tests pass** in Chromium — the real
   frontend + core engine in a labelled local harness (mock Forge
   adapters, not live Atlassian): panel check HOLD 13/14
   (`no_open_blockers`) then receipt chain VERIFIED; Judge Demo Mode

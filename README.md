@@ -12,20 +12,25 @@ Demo video (public, 4:30 local file): https://youtu.be/CZ2mOzyg7m4
 
 ## Reproduce in 5 minutes (fresh clone)
 
-Requires Node.js >= 20. No Atlassian account, credentials, or deployed
-app needed — everything below runs locally from a fresh clone.
-`npm ci` is the first step: it installs the exact locked dependencies
-from `package-lock.json` (without it, `npm test` fails on a fresh
-clone because `node_modules` does not exist yet).
+Requires Node.js >= 20 with Corepack (bundled with Node). No Atlassian
+account, credentials, or deployed app needed — everything below runs
+locally from a fresh clone. `pnpm install --frozen-lockfile` is the
+first step: it installs the exact locked dependencies from
+`pnpm-lock.yaml` (without it, `pnpm test` fails on a fresh clone
+because `node_modules` does not exist yet). The repo migrated from
+npm to pnpm on 22 Dec 2026 because pnpm overrides can rewrite the
+@forge/cli shrinkwrapped subtree that npm overrides cannot reach —
+that cleared the OSV remainder below to 0 findings.
 
 ```bash
-npm ci                                            # install exact locked dependencies (first step)
-npm test                                          # 150/150
-npm run test:security                             # 6/6 pass
-npm run demo:agent                                # agents through the execution gate; ledger/deployments stay 1 each
-npx playwright install --only-shell chromium      # once, first run only
-npm run test:e2e                                  # Playwright 2/2 pass
-npm run verify:evidence                           # two independent receipt verifiers (Node + Python)
+corepack enable                                   # once: provides the pinned pnpm (packageManager field)
+pnpm install --frozen-lockfile                    # install exact locked dependencies (first step)
+pnpm test                                         # 150/150
+pnpm run test:security                            # 6/6 pass
+pnpm run demo:agent                               # agents through the execution gate; ledger/deployments stay 1 each
+pnpm exec playwright install --only-shell chromium # once, first run only
+pnpm run test:e2e                                 # Playwright 2/2 pass
+pnpm run verify:evidence                          # two independent receipt verifiers (Node + Python)
 ```
 
 Full expected output for each command:
@@ -51,7 +56,7 @@ stay 1 each). Second-operator surface proven live 21 Dec 2026: the labelled atte
 
 **Video scope note:** the public demo video predates the 21 Dec 2026
 evidence — it does not show the second-operator attester live check,
-the multi-action agent demo, the OSV formal-FAIL verdict, or production
+the multi-action agent demo, the then OSV formal-FAIL verdict, or production
 v3.16.0. Those are proven in the dated 21 Dec 2026 entries in
 `docs/EVIDENCE.md` / `docs/AUDIT-REPORT.md` and reproducible with the
 commands below; the video is not evidence for them. Its duration is
@@ -71,37 +76,39 @@ video link and was carried over when the link changed on 20 Dec 2026.
   the security-findings fix below (CodeQL clear-text-logging redaction
   + OSV production finding pinned fixed) on top of the permit
   currency/purpose binding fix deployed earlier as v3.15.0.
-- **Security verdict — formal FAIL, stated openly (21 Dec 2026,
-  production v3.16.0 / development v3.12.0).** CodeQL **0 open**,
-  Semgrep **0 findings**, Gitleaks **no leaks** (CI). OSV is the one
-  failing scanner: **17 findings in 8 packages**, all dev-only inside
+- **Security verdict — PASS (22 Dec 2026 pnpm migration; production
+  v3.16.0 / development v3.12.0 unchanged, no deploy).** CodeQL
+  **0 open**, Semgrep **0 findings**, Gitleaks **no leaks** (CI), and
+  OSV now **0 findings** over the whole locked tree (889 unique
+  packages queried against the OSV API; CI OSV-Scanner step is
+  blocking again). History, stated openly: OSV was 19 findings /
+  10 packages, then **17 findings in 8 packages** after the only
+  production-reachable finding (`prosemirror-view`, via
+  @forge/bridge/@forge/react) was pinned to the fixed **1.42.3**
+  (GHSA-c8x8-7fp4-3x9w) — the remaining 17 were all dev-only inside
   the `npm-shrinkwrap.json` of @forge/cli 16.2.0 (Atlassian's latest
-  CLI). They are **not in the deployed Forge bundle** — @forge/cli is
-  the operator's lint/deploy tool, never imported by the app — but
-  they are real findings in this repo's dev tree, so the security
-  item is recorded **FAIL**, not clean, until Atlassian ships a CLI
-  with a refreshed shrinkwrap. Why not just fix them here: npm
-  overrides cannot rewrite a shrinkwrapped subtree (proven three
-  ways, including a fresh scratch install — see
-  `docs/AUDIT-REPORT.md`), and deleting @forge/cli would only hide
-  the same CLI outside the lockfile while breaking the documented
-  lint/deploy reproduction path. Removing @forge/cli and invoking it
-  via `npx` instead would be the same hiding, not a fix, and is
-  rejected for the same reason. pnpm overrides were partially proven
-  able to rewrite parts of this subtree, but a pnpm migration is
-  **deferred until after Codegeist judging** (recorded 22 Dec 2026):
-  swapping the package manager, lockfile, and CI install path hours
-  before the 23 Dec 2026 03:00 WIB deadline carries regression risk
-  against the exact `npm ci` reproduction judges are given, for a
-  dev-only remainder that is not in the deployed bundle. The
-  post-judging plan is in `docs/AUDIT-REPORT.md`. What was fixable was fixed: OSV
-  went 19 findings / 10 packages -> 17 / 8, including the only
-  production-reachable finding, `prosemirror-view` (via
-  @forge/bridge/@forge/react), pinned by npm override to the fixed
-  **1.42.3** (GHSA-c8x8-7fp4-3x9w); CodeQL alert #1
-  (`js/clear-text-logging`) was fixed by redacting every query value
-  in operator logs, with regression tests (150/150). Manifest,
-  scopes, installation link, and video unchanged.
+  CLI), **not in the deployed Forge bundle**, and the security item
+  was recorded **formal FAIL** while they stood. npm overrides
+  cannot rewrite a shrinkwrapped subtree (proven three ways — see
+  `docs/AUDIT-REPORT.md`), and deleting @forge/cli (or invoking it
+  via `npx`) would only hide the same CLI outside the lockfile —
+  hiding, not fixing, rejected. The fix that landed 22 Dec 2026,
+  ahead of the earlier after-Codegeist-judging deferral and only
+  after full verification in a separate copy: migrate to pnpm
+  (lockfile imported from the npm lock so versions are preserved,
+  typescript stays 5.9.2) with `pnpm.overrides` pinning every
+  vulnerable package to its fixed version (cross-spawn 7.1.1,
+  websocket-driver 0.8.3, css-what 8.1.0, semver 6.3.2/7.8.6,
+  minimatch 11.0.20, terser 5.51.3, diff 8.0.3, uuid 11.1.1,
+  http-cache-semantics 4.3.0, prosemirror-view 1.42.3). Verified
+  before landing: fresh-clone `pnpm install --frozen-lockfile`,
+  150/150 tests, security 6/6, Playwright 2/2, both receipt
+  verifiers, agent demo, `forge --version` 16.2.0 and `forge lint`
+  reaching the same point as under npm (blocked only by the revoked
+  operator API token, not by the migration). @forge/cli stays
+  declared in the lockfile. Manifest, scopes, installation link,
+  and video unchanged; the deployed bundle is unchanged because
+  this is a dev-tree/tooling change only.
 - **Revocation kills outstanding permits:** after the deploy mandate is
   revoked, the automatic deploy is rejected `permit_revoked`, executor
   0 (`npm run demo:agent` step 6).
@@ -436,13 +443,15 @@ SOP edit HOLDs on version/hash drift.
 ## Run locally (no Atlassian account needed)
 
 ```bash
-npm test                 # 150/150 unit + security tests
-npm run test:e2e         # Playwright: real frontend + core in Chromium (local harness)
-npm run demo             # ALLOW -> HOLD, executor-0 proofs, recovery loop
-npm run demo:agent       # agent through the gate: once, duplicate refused, ledger 1
-npm run verify:evidence  # both independent receipt verifiers (Node + Python)
-npm run verify:receipts  # independent Node receipt verifier (sample chain)
-npm run verify:receipts:py  # independent Python receipt verifier
+corepack enable          # once: pinned pnpm from the packageManager field
+pnpm install --frozen-lockfile  # exact locked dependencies (first step)
+pnpm test                # 150/150 unit + security tests
+pnpm run test:e2e        # Playwright: real frontend + core in Chromium (local harness)
+pnpm run demo            # ALLOW -> HOLD, executor-0 proofs, recovery loop
+pnpm run demo:agent      # agent through the gate: once, duplicate refused, ledger 1
+pnpm run verify:evidence # both independent receipt verifiers (Node + Python)
+pnpm run verify:receipts # independent Node receipt verifier (sample chain)
+pnpm run verify:receipts:py  # independent Python receipt verifier
 ```
 
 Full testing guide: [`docs/TESTING.md`](docs/TESTING.md) — Playwright
@@ -473,9 +482,10 @@ independent receipt verifiers, bound-evidence live-sync fail-closed,
 and receipt-chain window verification), all 4 installations Up-to-date
 (production on one-atlas-h3p9x.atlassian.net and
 mzul7734.atlassian.net, development on one-atlas-h3p9x.atlassian.net
-and freshmandate.atlassian.net); security verdict formal FAIL stated
-openly (OSV 17 dev-only findings in @forge/cli's shrinkwrap; CodeQL 0,
-Semgrep 0, Gitleaks no leaks); Rovo agent verified live 18 Dec 2026 on the
+and freshmandate.atlassian.net); security verdict PASS since the 22 Dec 2026 pnpm migration
+(OSV 0 findings; formerly 17 dev-only findings in @forge/cli's
+shrinkwrap, formal FAIL while they stood; CodeQL 0, Semgrep 0,
+Gitleaks no leaks); Rovo agent verified live 18 Dec 2026 on the
 enterprise demo site `one-atlas-h3p9x.atlassian.net` (Browse agents →
 FreshMandate → `check_mandate_freshness` invoked → ALLOW via labelled
 snapshot fallback, receipt hash self-check OK; four tools visible under
@@ -515,16 +525,16 @@ Still open, honestly unproven:
    runbook 1, authenticated MCP `tools/list`, closed proven
    20 Dec 2026) are in
    [`docs/VERIFICATION-RUNBOOKS.md`](docs/VERIFICATION-RUNBOOKS.md).
-4. **OSV remainder** — the 17 dev-only findings inside @forge/cli
-   16.2.0's shrinkwrap keep the security item formal FAIL until
-   Atlassian ships a CLI with a refreshed shrinkwrap; they are not in
-   the deployed bundle and npm overrides cannot rewrite them (proven,
-   see `docs/AUDIT-REPORT.md`). pnpm overrides are partially proven
-   able to rewrite parts of the subtree, but the pnpm migration is
-   deferred until after Codegeist judging — regression risk to the
-   `npm ci` judge-reproduction path before the 23 Dec 2026 03:00 WIB
-   deadline outweighs fixing a dev-only remainder now; removing the
-   CLI and using `npx` would only hide it and is rejected.
+4. **OSV remainder — closed 22 Dec 2026.** The 17 dev-only findings
+   inside @forge/cli 16.2.0's shrinkwrap (formal FAIL while they
+   stood; not in the deployed bundle; npm overrides cannot rewrite
+   them, proven — see `docs/AUDIT-REPORT.md`) were cleared by the
+   pnpm migration: `pnpm.overrides` pin every vulnerable package to
+   its fixed version and OSV re-scans at **0 findings**, with the
+   full suite re-verified (150/150, security 6/6, Playwright 2/2,
+   verifiers, forge CLI parity) in a separate copy before landing.
+   Removing the CLI and using `npx` would only have hidden it and
+   stays rejected; @forge/cli remains declared in `pnpm-lock.yaml`.
 5. **Distinct human second operator** — the attester proof is a
    distinct authenticated account operated by the same person; a real
    other-human run is not claimed.
